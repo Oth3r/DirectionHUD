@@ -1,4 +1,4 @@
-name: DirectionHUD
+name: JiuJiuCoordinates
 description: On screen HUD plugin that has many customizable features. Save coordinates, see death locations, track players, all at a glance!
 website: https://github.com/Oth3r/DirectionHUD
 version: '${version}'
@@ -10,20 +10,15 @@ depend: [OtterLib]
 libraries:
   - org.apache.commons:commons-configuration2:2.15.1
 commands:
-  destination:
-    description: "Handles everything to do with destinations, tracking, and sharing."
-    aliases: "dest"
-  hud:
-    description: "Handles all one.oth3r.directionhud.common.HUD actions"
-  directionhud:
-    description: "Base command"
-    aliases: "dhud"
+  jjcoor:
+    description: "坐标、导航与显示设置"
+    usage: "/jjcoor [hud|dest|inbox|preset|reload]"
 permissions:
   directionhud.hud:
-    description: "Permissions for the '/hud' command"
+    description: "Permissions for the '/jjcoor hud' command"
     default: true
   directionhud.destination:
-    description: "Permissions for the '/destination' command"
+    description: "Permissions for the '/jjcoor dest' command"
     default: true
   directionhud.destination.global-saving:
     description: "Permissions for saving global destinations"

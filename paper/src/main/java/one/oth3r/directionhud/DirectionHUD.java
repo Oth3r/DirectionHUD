@@ -1,8 +1,6 @@
 package one.oth3r.directionhud;
 
-import one.oth3r.directionhud.commands.DestinationCommand;
 import one.oth3r.directionhud.commands.DHUDCommand;
-import one.oth3r.directionhud.commands.HUDCommand;
 import one.oth3r.directionhud.common.Assets;
 import one.oth3r.directionhud.common.Events;
 import one.oth3r.directionhud.common.LoopManager;
@@ -29,21 +27,24 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
     @Override
     public void onEnable() {
         getData().setPlugin(this);
-        getData().setDataDirectory(this.getDataFolder().getPath()+"/");
-        getData().setConfigDirectory(this.getDataFolder().getPath()+"/");
-        getData().setVersion(Objects.requireNonNull(Bukkit.getServer().getPluginManager().getPlugin("DirectionHUD")).getPluginMeta().getVersion());
+        var folder = getDataFolder().toPath();
+        var previous = folder.resolveSibling("JiuJiuCoordinates");
+        if (!java.nio.file.Files.exists(folder) && java.nio.file.Files.isDirectory(previous)) {
+            getLogger().warning("Using existing DirectionHUD data directory: " + previous);
+            folder = previous;
+        }
+        getData().setDataDirectory(folder + "/");
+        getData().setConfigDirectory(folder + "/");
+        getData().setVersion(getPluginMeta().getVersion());
         LOGGER = this.getLogger();
 
         Events.init();
         Events.serverStart();
 
-        //COMMANDS
-        Objects.requireNonNull(getCommand("destination")).setExecutor(new DestinationCommand());
-        Objects.requireNonNull(getCommand("destination")).setTabCompleter(new DestinationCommand());
-        Objects.requireNonNull(getCommand("hud")).setExecutor(new HUDCommand());
-        Objects.requireNonNull(getCommand("hud")).setTabCompleter(new HUDCommand());
-        Objects.requireNonNull(getCommand("directionhud")).setExecutor(new DHUDCommand());
-        Objects.requireNonNull(getCommand("directionhud")).setTabCompleter(new DHUDCommand());
+        DHUDCommand handler = new DHUDCommand();
+        var root = Objects.requireNonNull(getCommand("jjcoor"));
+        root.setExecutor(handler);
+        root.setTabCompleter(handler);
 
         //LOOP & EVENTS
         getServer().getPluginManager().registerEvents(new EventManager(), this);

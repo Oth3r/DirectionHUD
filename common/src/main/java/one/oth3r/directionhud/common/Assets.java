@@ -46,25 +46,25 @@ public class Assets {
     }
 
     public static class cmdUsage {
-        public static final String hud = "/hud";
-        public static final String hudColor = "/hud color";
-        public static final String hudModules = "/hud modules (order, toggle, reset)";
-        public static final String hudModulesReset = "/hud modules reset <all, module> (confirm)";
-        public static final String hudSettings = "/hud settings";
-        public static final String dest = "/dest | /destination";
+        public static final String hud = "/jjcoor hud";
+        public static final String hudColor = "/jjcoor hud color";
+        public static final String hudModules = "/jjcoor hud modules (order, toggle, reset)";
+        public static final String hudModulesReset = "/jjcoor hud modules reset <all, module> (confirm)";
+        public static final String hudSettings = "/jjcoor hud settings";
+        public static final String dest = "/jjcoor dest";
         public static final String destAdd = "... add <name> (x) (y) (z) (dimension) (color)";
-        public static String destSet = "/dest set <x> (y) <z> (dimension) (convert)";
-        public static final String destLastdeath = "/dest lastdeath";
-        public static final String destClear = "/dest clear";
-        public static String destSaved = "/dest saved (add, delete, edit, set, send)";
-        public static String destGlobal = "/dest global (set) (name)";
-        public static String destGlobalPerms = "/dest global (add, delete, edit, set)";
-        public static final String destSettings = "/dest settings";
-        public static final String destSend = "/dest send <IGN> (name) (x) (y) (z) (dimension) (color)";
-        public static final String destTrack = "/dest track (set, accept, deny, cancel) <IGN> | /dest track clear";
-        public static final String destTrackClear = "/dest track clear";
-        public static final String reload = "/dhud reload";
-        public static final String inbox = "/dhud inbox";
+        public static String destSet = "/jjcoor dest set <x> (y) <z> (dimension) (convert)";
+        public static final String destLastdeath = "/jjcoor dest lastdeath";
+        public static final String destClear = "/jjcoor dest clear";
+        public static String destSaved = "/jjcoor dest saved (add, delete, edit, set, send)";
+        public static String destGlobal = "/jjcoor dest global (set) (name)";
+        public static String destGlobalPerms = "/jjcoor dest global (add, delete, edit, set)";
+        public static final String destSettings = "/jjcoor dest settings";
+        public static final String destSend = "/jjcoor dest send <IGN> (name) (x) (y) (z) (dimension) (color)";
+        public static final String destTrack = "/jjcoor dest track (set, accept, deny, cancel) <IGN> | /jjcoor dest track clear";
+        public static final String destTrackClear = "/jjcoor dest track clear";
+        public static final String reload = "/jjcoor reload";
+        public static final String inbox = "/jjcoor inbox";
     }
 
     public static class symbols {

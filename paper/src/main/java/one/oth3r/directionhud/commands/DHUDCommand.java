@@ -15,7 +15,7 @@ public class DHUDCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (!(sender instanceof org.bukkit.entity.Player plr)) {
-            if (args.length == 1 && args[0].equalsIgnoreCase("reload")) {
+            if (sender.hasPermission("directionhud.reload") && args.length == 1 && args[0].equalsIgnoreCase("reload")) {
                 DHud.reload(null);
             }
             return true;

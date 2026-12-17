@@ -17,7 +17,7 @@ public class BossBarManager {
      */
     public void addPlayer(DPlayer player) {
         if (bossBars.get(player) == null) {
-            BossBar bossBar = BossBar.bossBar(Component.text("DirectionHUD"),1, BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
+            BossBar bossBar = BossBar.bossBar(Component.text("JiuJiuCoordinates"),1, BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
             player.getPlayer().showBossBar(bossBar);
             bossBars.put(player, bossBar);
         }

@@ -148,7 +148,7 @@ public class ModuleManager {
                             LANG.msg("state.disabled").color(DColors.OFF),
                             new CTxT(module.toString()).color(CUtl.s())).append(" ")
                     .append(new CTxT(Assets.symbols.arrows.leftEnd).color(Assets.mainColors.back).wrapper()
-                            .click(ClickAction.of(ClickActions.RUN_COMMAND, "/hud modules enable "+module.getName()+" "+order)) // enable the module at the order it was at
+                            .click(ClickAction.of(ClickActions.RUN_COMMAND, "/jjcoor hud modules enable "+module.getName()+" "+order)) // enable the module at the order it was at
                             .hover(HoverAction.of(Hud.modules.Disabled.LANG.hover("undo").color(Assets.mainColors.back).append("\n")
                                     .append(Hud.modules.Disabled.LANG.hover("undo.click",new CTxT(module.getName()).color(CUtl.s()))))));
 
@@ -187,7 +187,7 @@ public class ModuleManager {
                     new CTxT(module.toString()).color(CUtl.s())).append(" ")
                     // edit pencil
                     .append(new CTxT(Assets.symbols.pencil).wrapper().color(Assets.mainColors.edit)
-                            .click(ClickAction.of(ClickActions.RUN_COMMAND,"/hud modules edit "+module.getName()))
+                            .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor hud modules edit "+module.getName()))
                             .hover(HoverAction.of(LANG.hover("edit").color(Assets.mainColors.edit)
                                     .append("\n").append(LANG.hover("edit.click",new CTxT(module.getName()).color(CUtl.s()))))));
 

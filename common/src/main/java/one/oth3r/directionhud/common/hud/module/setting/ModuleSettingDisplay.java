@@ -47,7 +47,7 @@ public class ModuleSettingDisplay {
     @SuppressWarnings("unchecked")
     public <T> CTxT getButton(String value) {
         Lang LANG = ModuleManager.Setting.LANG, moduleLang = new Lang(LANG,module.getName()+".");
-        String setCMD = "/hud modules setting-r "+module.getName()+" ";
+        String setCMD = "/jjcoor hud modules setting-r "+module.getName()+" ";
 
         String buttonString = buttonDisplay.getText(value);
         CTxT buttonTxT, exampleTxT = new CTxT(" - ").append(moduleLang.get(settingID+"."+value).color(DColors.GRAY));

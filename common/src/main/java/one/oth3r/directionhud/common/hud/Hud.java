@@ -367,7 +367,7 @@ public class Hud {
          * @return the button created
          */
         public static CTxT button() {
-            return LANG.btn().wrapper().color(Assets.mainColors.edit).click(ClickAction.of(ClickActions.RUN_COMMAND,"/hud modules"))
+            return LANG.btn().wrapper().color(Assets.mainColors.edit).click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor hud modules"))
                     .hover(HoverAction.of(new CTxT(Assets.cmdUsage.hudModules).color(Assets.mainColors.edit).append("\n").append(LANG.hover())));
         }
 
@@ -413,7 +413,7 @@ public class Hud {
                         }
                     } else {
                         // check for confirmation
-                        CUtl.confirmation(player, "/hud modules reset "+
+                        CUtl.confirmation(player, "/jjcoor hud modules reset "+
                                 (module.equals(Module.UNKNOWN) ? "all" : module.getName()),
                                 "reset");
                     }
@@ -706,7 +706,7 @@ public class Hud {
                 for (BaseModule mod : listPage.getPage(pg)) {
                     Module module = mod.getModuleType();
                     CTxT enable = new CTxT(Assets.symbols.toggle).wrapper().color(CUtl.toggleColor(false))
-                            .click(ClickAction.of(ClickActions.RUN_COMMAND, "/hud modules enable-r "+module))
+                            .click(ClickAction.of(ClickActions.RUN_COMMAND, "/jjcoor hud modules enable-r "+module))
                             .hover(HoverAction.of(LANG.hover("enable").color(CUtl.toggleColor(false)).append("\n")
                                     .append(LANG.hover("enable.click", new CTxT(module.getName()).color(CUtl.s())))));
 
@@ -728,8 +728,8 @@ public class Hud {
                 }
 
                 // back button and bar
-                msg.append("\n ").append(listPage.getNavButtons(pg,"/hud modules disabled "))
-                        .append(" ").append(CUtl.CButton.back("/hud modules")).append(line);
+                msg.append("\n ").append(listPage.getNavButtons(pg,"/jjcoor hud modules disabled "))
+                        .append(" ").append(CUtl.CButton.back("/jjcoor hud modules")).append(line);
 
                 player.sendMessage(msg);
             }
@@ -745,7 +745,7 @@ public class Hud {
              */
             public static void UI(DPlayer player, CTxT aboveTxT, Module module) {
                 // data
-                CTxT msg = new CTxT(), line = CUtl.makeLine(40), back = CUtl.CButton.back("/hud modules");
+                CTxT msg = new CTxT(), line = CUtl.makeLine(40), back = CUtl.CButton.back("/jjcoor hud modules");
 
                 // add the text above if available
                 if (aboveTxT != null) msg.append(aboveTxT).append("\n");
@@ -779,7 +779,7 @@ public class Hud {
                 //state
                 boolean state = mod.isEnabled();
                 CTxT toggle = new CTxT(Assets.symbols.toggle).wrapper().color(CUtl.toggleColor(state))
-                        .click(ClickAction.of(ClickActions.RUN_COMMAND,"/hud modules disable-r "+module))
+                        .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor hud modules disable-r "+module))
                         .hover(HoverAction.of(LANG.hover("toggle").color(Assets.mainColors.edit).append("\n").append(LANG.hover("toggle.click",
                                 new CTxT(module.getName()).color(CUtl.s()),
                                 CUtl.LANG.btn(!state?"on":"off").color(CUtl.toggleColor(!state))))));
@@ -803,7 +803,7 @@ public class Hud {
                 // enable if the module can be reset
                 if (ModuleManager.Reset.canResetSettings(mod)) {
                     reset.color(DColors.RESET)
-                            .click(ClickAction.of(ClickActions.RUN_COMMAND,"/hud modules reset-r "+module.getName()))
+                            .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor hud modules reset-r "+module.getName()))
                             .hover(HoverAction.of(new CTxT(CUtl.LANG.hover("reset").color(DColors.RESET))
                                     .append("\n").append(LANG.hover("reset.click",
                                             CUtl.LANG.hover("reset.fill").color(DColors.RESET),
@@ -825,7 +825,7 @@ public class Hud {
              */
             private static CTxT createPreviewBar(DPlayer player, Module module) {
                 CTxT refresh = new CTxT(arrows.repeat).wrapper().color(DColors.REFRESH)
-                        .click(ClickAction.of(ClickActions.RUN_COMMAND, "/hud modules edit "+module))
+                        .click(ClickAction.of(ClickActions.RUN_COMMAND, "/jjcoor hud modules edit "+module))
                         .hover(HoverAction.of(LANG.hover("refresh").color(DColors.REFRESH).append("\n")
                                 .append(LANG.hover("refresh.click",LANG.hover("refresh.click.fill").color(DColors.REFRESH)))));
 
@@ -854,11 +854,11 @@ public class Hud {
                 // add functionality if the button is enabled
                 if (leftEnabled) leftArrow.color(Assets.mainColors.edit)
                         .hover(HoverAction.of(new CTxT(hover).append(LANG.hover("cycle",LANG.hover("cycle.previous").color(CUtl.s())))))
-                        .click(ClickAction.of(ClickActions.RUN_COMMAND,"/hud modules edit "+modules.get(moduleIndex-1).getModuleType().getName()));
+                        .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor hud modules edit "+modules.get(moduleIndex-1).getModuleType().getName()));
 
                 if (rightEnabled) rightArrow.color(Assets.mainColors.edit)
                         .hover(HoverAction.of(new CTxT(hover).append(LANG.hover("cycle",LANG.hover("cycle.next").color(CUtl.s())))))
-                        .click(ClickAction.of(ClickActions.RUN_COMMAND,"/hud modules edit "+modules.get(moduleIndex+1).getModuleType().getName()));
+                        .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor hud modules edit "+modules.get(moduleIndex+1).getModuleType().getName()));
 
                 // get the module state color
                 String stateColor = stateColor(player, module);
@@ -877,7 +877,7 @@ public class Hud {
                                 .append("\n").append(LANG.hover("status",status))
                                 .append("\n").append(Hud.modules.LANG.get("info."+module.getName()).color(DColors.DESCRIPTION))
                                 .append("\n\n").append(LANG.hover("change"))))
-                        .click(ClickAction.of(ClickActions.SUGGEST_COMMAND, "/hud modules edit "));
+                        .click(ClickAction.of(ClickActions.SUGGEST_COMMAND, "/jjcoor hud modules edit "));
 
                 // build and return the module switcher
                 return new CTxT().append(leftArrow).append(" ").append(moduleTxT).append(" ").append(rightArrow);
@@ -924,7 +924,7 @@ public class Hud {
                 boolean leftEnabled = moduleIndex > 0, rightEnabled = moduleIndex < ModuleManager.State.getEnabled(player).size()-1;
 
                 // the start of the order command
-                final String cmd = "/hud modules order-r "+module.getName()+" ";
+                final String cmd = "/jjcoor hud modules order-r "+module.getName()+" ";
 
                 // Create each button
                 CTxT moveLeftMost = createOrderMoveButton(
@@ -969,13 +969,13 @@ public class Hud {
 
         public static CTxT getDisabledButton() {
             return LANG.btn("disabled").color(DColors.Hud.MODULE_DISABLED).wrapper()
-                    .click(ClickAction.of(ClickActions.RUN_COMMAND,"/hud modules disabled"))
+                    .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor hud modules disabled"))
                     .hover(HoverAction.of(LANG.hover("disabled").color(DColors.Hud.MODULE_DISABLED).append("\n").append(LANG.hover("disabled.click"))));
         }
 
         public static CTxT getEditButton() {
             return LANG.btn("edit").color(DColors.Hud.MODULE_EDIT).wrapper()
-                    .click(ClickAction.of(ClickActions.RUN_COMMAND,"/hud modules edit 0"))
+                    .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor hud modules edit 0"))
                     .hover(HoverAction.of(Edit.LANG.hover("edit").color(DColors.Hud.MODULE_EDIT).append("\n").append(LANG.hover("edit.click"))));
         }
 
@@ -999,7 +999,7 @@ public class Hud {
             // only make it clickable if any of the modules can reset
             if (player.getPCache().getHud().getModules().stream().anyMatch(ModuleManager.Reset::canReset)) {
                 reset.color(DColors.RESET)
-                        .click(ClickAction.of(ClickActions.RUN_COMMAND,"/hud modules reset-r all"))
+                        .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor hud modules reset-r all"))
                         .hover(HoverAction.of(CUtl.LANG.hover("reset").color(DColors.RESET).append("\n")
                                 // click to [reset] [all] modules.
                                 .append(LANG.hover("reset.all",
@@ -1009,7 +1009,7 @@ public class Hud {
 
             //BOTTOM ROW
             msg.append("\n ")
-                    .append(reset).append("  ").append(CUtl.CButton.back("/hud"))
+                    .append(reset).append("  ").append(CUtl.CButton.back("/jjcoor hud"))
                     .append(line);
 
             player.sendMessage(msg);
@@ -1035,7 +1035,7 @@ public class Hud {
          * @return the button created
          */
         public static CTxT button() {
-            return LANG.btn().wrapper().rainbow(new Rainbow(15f,45f)).click(ClickAction.of(ClickActions.RUN_COMMAND,"/hud color"))
+            return LANG.btn().wrapper().rainbow(new Rainbow(15f,45f)).click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor hud color"))
                     .hover(HoverAction.of(new CTxT().append(new CTxT(Assets.cmdUsage.hudColor).rainbow(new Rainbow(15f,45f)).b()).append("\n").append(LANG.hover())));
         }
 
@@ -1259,25 +1259,25 @@ public class Hud {
 
             // make the buttons
             CTxT reset = CUtl.LANG.btn("reset").wrapper().color(DColors.RESET)
-                    .click(ClickAction.of(ClickActions.RUN_COMMAND, String.format("/hud color reset-r %s %s",color,setting)))
+                    .click(ClickAction.of(ClickActions.RUN_COMMAND, String.format("/jjcoor hud color reset-r %s %s",color,setting)))
                     .hover(HoverAction.of(LANG.hover("reset",addColor(player,LANG.get(setting),color,new Rainbow(15,20)))));
             // bold
             CTxT boldButton = LANG.btn("bold").wrapper().color(CUtl.toggleColor(colorData.getBold()))
-                    .click(ClickAction.of(ClickActions.RUN_COMMAND,String.format("/hud color %s-r bold %s %s",color,(colorData.getBold()?"off":"on"),setting)))
+                    .click(ClickAction.of(ClickActions.RUN_COMMAND,String.format("/jjcoor hud color %s-r bold %s %s",color,(colorData.getBold()?"off":"on"),setting)))
                     .hover(HoverAction.of(LANG.hover("toggle",CUtl.toggleTxT(!colorData.getBold()),LANG.get("bold").bold(true))));
             // italics
             CTxT italicsButton = LANG.btn("italics").wrapper().color(CUtl.toggleColor(colorData.getItalics()))
-                    .click(ClickAction.of(ClickActions.RUN_COMMAND,String.format("/hud color %s-r italics %s %s",color,(colorData.getItalics()?"off":"on"),setting)))
+                    .click(ClickAction.of(ClickActions.RUN_COMMAND,String.format("/jjcoor hud color %s-r italics %s %s",color,(colorData.getItalics()?"off":"on"),setting)))
                     .hover(HoverAction.of(LANG.hover("toggle",CUtl.toggleTxT(!colorData.getItalics()),LANG.get("italics").italic(true))));
             // rainbow
             CTxT rgbButton = LANG.btn("rgb").wrapper().color(CUtl.toggleColor(colorData.getRainbow()))
-                    .click(ClickAction.of(ClickActions.RUN_COMMAND,String.format("/hud color %s-r rainbow %s %s",color,(colorData.getRainbow()?"off":"on"),setting)))
+                    .click(ClickAction.of(ClickActions.RUN_COMMAND,String.format("/jjcoor hud color %s-r rainbow %s %s",color,(colorData.getRainbow()?"off":"on"),setting)))
                     .hover(HoverAction.of(LANG.hover("toggle",CUtl.toggleTxT(!colorData.getRainbow()),LANG.get("rainbow").rainbow(new Rainbow(15f,20f)))));
 
             // build the message
-            msg.append(DHud.preset.colorEditor(colorData.getColor(), setting, DHud.preset.Type.hud, color.toString(),"/hud color "+ color +" edit %s"))
+            msg.append(DHud.preset.colorEditor(colorData.getColor(), setting, DHud.preset.Type.hud, color.toString(),"/jjcoor hud color "+ color +" edit %s"))
                     .append("\n\n ").append(boldButton).append(" ").append(italicsButton).append(" ").append(rgbButton)
-                    .append("\n\n     ").append(reset).append(" ").append(CUtl.CButton.back("/hud color")).append(line);
+                    .append("\n\n     ").append(reset).append(" ").append(CUtl.CButton.back("/jjcoor hud color")).append(line);
             player.sendMessage(msg);
         }
         /**
@@ -1290,19 +1290,19 @@ public class Hud {
             msg.append(" ").append(LANG.ui().rainbow(new Rainbow(15f,45f))).append(line).append("\n ")
                     //PRIMARY
                     .append(addColor(player,LANG.btn("primary"),HudColor.PRIMARY,new Rainbow(15,20)).wrapper()
-                            .click(ClickAction.of(ClickActions.RUN_COMMAND,"/hud color primary edit"))
+                            .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor hud color primary edit"))
                             .hover(HoverAction.of(LANG.hover("edit",addColor(player,LANG.get("primary"),HudColor.PRIMARY,new Rainbow(15,20))))))
                     .append(" ")
                     //SECONDARY
                     .append(addColor(player,LANG.btn("secondary"),HudColor.SECONDARY,new Rainbow(15,20)).wrapper()
-                            .click(ClickAction.of(ClickActions.RUN_COMMAND,"/hud color secondary edit"))
+                            .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor hud color secondary edit"))
                             .hover(HoverAction.of(LANG.hover("edit",addColor(player,LANG.get("secondary"),HudColor.SECONDARY,new Rainbow(15,20))))))
                     .append("\n\n      ")
                     //RESET
-                    .append(CUtl.LANG.btn("reset").wrapper().color(DColors.RESET).click(ClickAction.of(ClickActions.RUN_COMMAND,"/hud color reset-r all"))
+                    .append(CUtl.LANG.btn("reset").wrapper().color(DColors.RESET).click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor hud color reset-r all"))
                             .hover(HoverAction.of(LANG.hover("reset",LANG.get("all").color(DColors.RESET)))))
                     .append("  ")
-                    .append(CUtl.CButton.back("/hud")).append(line);
+                    .append(CUtl.CButton.back("/jjcoor hud")).append(line);
             player.sendMessage(msg);
         }
     }
@@ -1314,7 +1314,7 @@ public class Hud {
          */
         public static CTxT button() {
             return CUtl.LANG.btn("settings").wrapper().color(Assets.mainColors.setting)
-                    .click(ClickAction.of(ClickActions.RUN_COMMAND,"/hud settings"))
+                    .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor hud settings"))
                     .hover(HoverAction.of(new CTxT(Assets.cmdUsage.hudSettings).color(Assets.mainColors.setting).append("\n").append(CUtl.LANG.hover("settings",CUtl.LANG.get("hud")))));
         }
         public static void CMDExecutor(DPlayer player, String[] args) {
@@ -1488,7 +1488,7 @@ public class Hud {
             CTxT msg = new CTxT(Assets.symbols.x).wrapper().color(DColors.DISABLED);
             if (canBeReset(player,setting)) {
                 msg.color(DColors.RESET)
-                        .click(ClickAction.of(ClickActions.RUN_COMMAND, "/hud settings reset-r " + setting))
+                        .click(ClickAction.of(ClickActions.RUN_COMMAND, "/jjcoor hud settings reset-r " + setting))
                         .hover(HoverAction.of(LANG.hover("reset",
                                 CUtl.LANG.hover("reset.fill").color(DColors.RESET),
                                 LANG.get("category." + (setting.toString().startsWith("bossbar") ? "bossbar" : "hud")),
@@ -1505,12 +1505,12 @@ public class Hud {
             // if there's something in module the command 'end's in module, to return to the module command instead of the settings command
             CTxT button = new CTxT();
             if (setting.equals(Setting.state)) {
-                button.append(CUtl.toggleBtn((boolean) player.getPCache().getHud().getSetting(setting),"/hud settings set-r "+setting+" ")).append(" ");
+                button.append(CUtl.toggleBtn((boolean) player.getPCache().getHud().getSetting(setting),"/jjcoor hud settings set-r "+setting+" ")).append(" ");
             }
             if (setting.equals(Setting.type)) {
                 DisplayType nextType = DisplayType.valueOf((String) player.getPCache().getHud().getSetting(setting)).next();
                 button.append(LANG.get(setting+"."+ player.getPCache().getHud().getSetting(setting)).wrapper().color(CUtl.s())
-                        .click(ClickAction.of(ClickActions.RUN_COMMAND,"/hud settings set-r "+setting+" "+nextType))
+                        .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor hud settings set-r "+setting+" "+nextType))
                         .hover(HoverAction.of(LANG.hover("set",LANG.get("category",
                                         LANG.get("category.hud"),LANG.get(setting.toString())),
                                 LANG.get(setting+"."+nextType).color(CUtl.s())))));
@@ -1518,16 +1518,16 @@ public class Hud {
             if (setting.equals(Setting.bossbar__color)) {
                 button.append(LANG.get(setting+"."+player.getPCache().getHud().getSetting(setting)).wrapper()
                         .color(CUtl.color.format(Assets.barColor((BarColor.valueOf((String) player.getPCache().getHud().getSetting(setting))))))
-                        .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,"/hud settings set-r "+setting+" "))
+                        .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,"/jjcoor hud settings set-r "+setting+" "))
                         .hover(HoverAction.of(LANG.hover("set.custom",LANG.get("category",
                                 LANG.get("category.bossbar"),LANG.get(setting.toString()))))));
             }
             if (setting.equals(Setting.bossbar__distance)) {
                 boolean state = (boolean) player.getPCache().getHud().getSetting(setting);
-                button.append(CUtl.toggleBtn(state,"/hud settings set-r "+setting+" ")).append(" ");
+                button.append(CUtl.toggleBtn(state,"/jjcoor hud settings set-r "+setting+" ")).append(" ");
                 button.append(new CTxT(String.valueOf((int)player.getPCache().getHud().getSetting(Setting.bossbar__distance_max))).wrapper()
                         .color(CUtl.toggleColor((boolean) player.getPCache().getHud().getSetting(setting)))
-                        .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,"/hud settings set-r "+ Setting.bossbar__distance_max+" "))
+                        .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,"/jjcoor hud settings set-r "+ Setting.bossbar__distance_max+" "))
                         .hover(HoverAction.of(LANG.hover("set.custom",LANG.get("category",
                                         LANG.get("category.bossbar"),LANG.get(Setting.bossbar__distance_max.toString())))
                                 .append("\n").append(LANG.get(setting+"_max.hover").italic(true).color(DColors.DISABLED)))));
@@ -1580,9 +1580,9 @@ public class Hud {
                 if (resetOn) break;
                 resetOn = canBeReset(player,t);
             }
-            if (resetOn) reset.color(DColors.RESET).click(ClickAction.of(ClickActions.RUN_COMMAND,"/hud settings reset-r all"))
+            if (resetOn) reset.color(DColors.RESET).click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor hud settings reset-r all"))
                     .hover(HoverAction.of(CUtl.LANG.hover("reset.settings",CUtl.LANG.hover("reset.fill"),CUtl.LANG.btn("all").color(CUtl.s()))));
-            msg.append("\n    ").append(reset).append("  ").append(CUtl.CButton.back("/hud")).append(line);
+            msg.append("\n    ").append(reset).append("  ").append(CUtl.CButton.back("/jjcoor hud")).append(line);
             player.sendMessage(msg);
         }
     }
@@ -1590,7 +1590,7 @@ public class Hud {
      * creates the button for the main HUD UI
      */
     public static CTxT BUTTON = LANG.btn().wrapper().color(Assets.mainColors.hud)
-            .click(ClickAction.of(ClickActions.RUN_COMMAND,"/hud"))
+            .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor hud"))
             .hover(HoverAction.of(new CTxT(Assets.cmdUsage.hud).color(Assets.mainColors.hud).append("\n").append(LANG.hover())));
     /**
      * the main UI for the HUD
@@ -1607,7 +1607,7 @@ public class Hud {
         //MODULES
         msg.append(modules.button()).append(" ");
         //BACK
-        msg.append(CUtl.CButton.back("/dhud"));
+        msg.append(CUtl.CButton.back("/jjcoor"));
         msg.append(line);
         player.sendMessage(msg);
     }
