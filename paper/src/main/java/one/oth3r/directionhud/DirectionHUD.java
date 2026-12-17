@@ -1,6 +1,5 @@
 package one.oth3r.directionhud;
 
-import io.papermc.paper.threadedregions.scheduler.GlobalRegionScheduler;
 import one.oth3r.directionhud.commands.DestinationCommand;
 import one.oth3r.directionhud.commands.DHUDCommand;
 import one.oth3r.directionhud.commands.HUDCommand;
@@ -12,7 +11,6 @@ import one.oth3r.directionhud.utils.PluginData;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.plugin.messaging.PluginMessageListener;
-import org.bukkit.scheduler.BukkitRunnable;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
@@ -36,7 +34,7 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
         getData().setVersion(Objects.requireNonNull(Bukkit.getServer().getPluginManager().getPlugin("DirectionHUD")).getPluginMeta().getVersion());
         LOGGER = this.getLogger();
 
-        Events.init();
+        Events.init(false);
         Events.serverStart();
 
         //COMMANDS
@@ -49,17 +47,8 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
 
         //LOOP & EVENTS
         getServer().getPluginManager().registerEvents(new EventManager(), this);
-        if (isFolia()) {
-            GlobalRegionScheduler globalScheduler = this.getServer().getGlobalRegionScheduler();
-            globalScheduler.runAtFixedRate(this, (scheduledTask) -> LoopManager.tick(), 1L, 1L);
-        } else {
-            new BukkitRunnable() {
-                @Override
-                public void run() {
-                    LoopManager.tick();
-                }
-            }.runTaskTimerAsynchronously(this, 0L, 1L);
-        }
+        one.oth3r.directionhud.common.files.playerdata.PlayerFiles.start();
+        PlayerLoops.start(this);
 
         // register incoming and outgoing packets
         this.getServer().getMessenger().registerIncomingPluginChannel(this, PacketHelper.getChannel(Assets.packets.INITIALIZATION), this);
@@ -69,44 +58,41 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
 
     @Override
     public void onDisable() {
-        Events.serverEnd();
-        // unregister packet listeners on disable
-        this.getServer().getMessenger().unregisterOutgoingPluginChannel(this);
-        this.getServer().getMessenger().unregisterIncomingPluginChannel(this);
+        PlayerLoops.stop();
+        getServer().getGlobalRegionScheduler().cancelTasks(this);
+        getServer().getAsyncScheduler().cancelTasks(this);
+        org.bukkit.event.HandlerList.unregisterAll(this);
+        getServer().getMessenger().unregisterOutgoingPluginChannel(this);
+        getServer().getMessenger().unregisterIncomingPluginChannel(this);
+        try {
+            Events.serverEnd();
+        } finally {
+            one.oth3r.directionhud.common.files.playerdata.PlayerFiles.stop();
+            getData().getClientPlayers().clear();
+            getData().getBossBarManager().clear();
+            getData().setPlugin(null);
+        }
     }
 
     @Override
     public void onPluginMessageReceived(@NotNull String channel, org.bukkit.entity.@NotNull Player player, byte @NotNull [] message) {
-        // make sure packets only work on the supported minecraft version(s)
-        if (getMCVersion() < 20.6) return;
 
         if (channel.equals(PacketHelper.getChannel(Assets.packets.INITIALIZATION))) {
             // if the client has directionhud, add them to the list & send the data packets
-            DirectionHUD.LOGGER.info("Received initialization packet from "+player.getName()+", connecting to client.");
             DPlayer dPlayer = new DPlayer(player);
-            getData().getClientPlayers().add(dPlayer);
-            dPlayer.sendPDataPackets();
+            if (!getData().getClientPlayers().add(dPlayer)) return;
+            if (PlayerLoops.ready(player)) dPlayer.runOwned(dPlayer::sendPDataPackets);
         }
     }
 
-    /**
-     * gets the MC version as a float, removing the first decimal, eg 20.6
-     */
+    // plugin.yml already requires 26.2. Keep the previous accessor for API consumers.
     public static float getMCVersion() {
-        // like 1.20.6
-        String version = Bukkit.getServer().getBukkitVersion().split("-")[0];
-        // remove 1.
-        String last2 = version.substring(version.indexOf(".")+1);
-        // get as float, 20.6
-        return Float.parseFloat(last2);
+        return parseVersion(Bukkit.getMinecraftVersion());
     }
 
-    private static boolean isFolia() {
-        try {
-            Class.forName("io.papermc.paper.threadedregions.RegionizedServer");
-            return true;
-        } catch (ClassNotFoundException e) {
-            return false;
-        }
+    static float parseVersion(String version) {
+        String[] parts = version.split("\\.");
+        int start = parts[0].equals("1") ? 1 : 0;
+        return Float.parseFloat(parts[start] + "." + (parts.length > start + 1 ? parts[start+1] : "0"));
     }
 }

@@ -17,6 +17,7 @@ public class HUDCommand implements CommandExecutor, TabCompleter {
         if (!(sender instanceof org.bukkit.entity.Player plr)) {
             return true;
         }
+        if (!one.oth3r.directionhud.PlayerLoops.ready(plr)) return true;
         DPlayer player = new DPlayer(plr);
         Hud.CMDExecutor(player, Helper.Command.quoteHandler(args));
         return true;
@@ -28,6 +29,7 @@ public class HUDCommand implements CommandExecutor, TabCompleter {
             return new ArrayList<>();
         }
         DPlayer player = new DPlayer(plr);
+        if (!org.bukkit.Bukkit.isOwnedByCurrentRegion(plr) || !one.oth3r.directionhud.PlayerLoops.ready(plr)) return List.of();
         // fix args
         args = Helper.Command.quoteHandler(args);
         return Hud.CMDSuggester(player,args.length,args);

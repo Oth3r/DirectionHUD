@@ -3,10 +3,9 @@ package one.oth3r.directionhud.utils;
 
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
-import one.oth3r.directionhud.common.Assets;
+import one.oth3r.directionhud.common.Events;
 import one.oth3r.directionhud.common.utils.LangEntry;
 import one.oth3r.otterlib.chat.LoaderText;
-import one.oth3r.otterlib.registry.LanguageReg;
 
 import java.util.ArrayList;
 
@@ -80,7 +79,7 @@ public class CTxT extends LoaderText<CTxT> {
     public TextComponent b() {
         // if lang is not null, use the language registry to get the translated text
         if (lang != null) {
-            LoaderText<?> langText = LanguageReg.getLang(Assets.MOD_ID).translatable(lang.key(), lang.args());
+            LoaderText<?> langText = Events.language().translatable(lang.key(), lang.args());
             this.text = langText.getText();
             ArrayList<CTxT> arrayList = (ArrayList<CTxT>) langText.getAppends();
             arrayList.addAll(this.append);

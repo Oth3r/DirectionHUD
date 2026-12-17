@@ -138,11 +138,17 @@ public class CachedPData {
         private final Dest destination;
         private final PDDestination.Settings destSettings;
         private final String tracking;
+        private final String grant;
+        private final String revision;
+        public String grant() { return grant; }
+        public String revision() { return revision; }
 
         public CachedDestination(PDDestination destination) {
             this.destination = new Dest(destination.getDest());
             this.destSettings = new PDDestination.Settings(destination.getSetting());
             this.tracking = destination.getTracking();
+            grant = destination.grant();
+            revision = destination.revision();
         }
 
         public Dest getDestination() {

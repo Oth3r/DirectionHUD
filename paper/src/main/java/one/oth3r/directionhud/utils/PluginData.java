@@ -9,7 +9,7 @@ import java.util.ArrayList;
 
 public class PluginData extends DirectionHudData {
     private final BossBarManager bossBarManager = new BossBarManager();
-    private ArrayList<DPlayer> clientPlayers = new ArrayList<>();
+    private final java.util.Set<DPlayer> clientPlayers = java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private Plugin plugin;
 
@@ -32,12 +32,13 @@ public class PluginData extends DirectionHudData {
         return bossBarManager;
     }
 
-    public ArrayList<DPlayer> getClientPlayers() {
+    public java.util.Set<DPlayer> getClientPlayers() {
         return clientPlayers;
     }
 
     public void setClientPlayers(ArrayList<DPlayer> clientPlayers) {
-        this.clientPlayers = clientPlayers;
+        this.clientPlayers.clear();
+        this.clientPlayers.addAll(clientPlayers);
     }
 
     public Plugin getPlugin() {

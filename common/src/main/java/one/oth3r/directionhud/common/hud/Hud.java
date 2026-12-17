@@ -148,7 +148,8 @@ public class Hud {
             CTxT msg = new CTxT();
             // loop for all enabled modules
             int count = 0;
-            for (BaseModule mod: ModuleManager.State.getEnabled(player)) {
+            var enabled = ModuleManager.State.getEnabled(player);
+            for (BaseModule mod: enabled) {
                 Module module = mod.getModuleType();
                 count++;
                 // if module is empty, skip
@@ -156,7 +157,7 @@ public class Hud {
                 // append the parsed module text
                 msg.append(CUtl.parse(player,instructions.get(module)));
                 // if there's another module after the current one, add a space
-                if (count < ModuleManager.State.getEnabled(player).size()) msg.append(" ");
+                if (count < enabled.size()) msg.append(" ");
             }
             // if the built string is empty, just return
             if (msg.isEmpty()) return msg;
@@ -187,7 +188,7 @@ public class Hud {
         }
 
         private static boolean isEnabled(Module module) {
-            return Boolean.TRUE.equals(FileData.getConfig().getHud().getEnabledModules().get(module));
+            return FileData.enabled(module);
         }
 
         public static String getCoordinatesModule(DPlayer player) {
@@ -708,12 +709,12 @@ public class Hud {
                     CTxT enable = new CTxT(Assets.symbols.toggle).wrapper().color(CUtl.toggleColor(false))
                             .click(ClickAction.of(ClickActions.RUN_COMMAND, "/hud modules enable-r "+module))
                             .hover(HoverAction.of(LANG.hover("enable").color(CUtl.toggleColor(false)).append("\n")
-                                    .append(LANG.hover("enable.click", new CTxT(module.getName()).color(CUtl.s())))));
+                                    .append(LANG.hover("enable.click", new CTxT(module.displayName()).color(CUtl.s())))));
 
-                    CTxT moduleText = new CTxT(module.getName())
+                    CTxT moduleText = new CTxT(module.displayName())
                             .hover(HoverAction.of(new CTxT()
                                     .append(new CTxT(moduleExample(player, module)).append("\n")
-                                            .append(new CTxT(module.getName()).color(Assets.mainColors.edit)).append("\n")
+                                            .append(new CTxT(module.displayName()).color(Assets.mainColors.edit)).append("\n")
                                             .append(moduleInfo(module).color(DColors.DESCRIPTION)))));
 
                     msg.append(" ").append(enable).append(" ").append(moduleText).append("\n");
@@ -781,7 +782,7 @@ public class Hud {
                 CTxT toggle = new CTxT(Assets.symbols.toggle).wrapper().color(CUtl.toggleColor(state))
                         .click(ClickAction.of(ClickActions.RUN_COMMAND,"/hud modules disable-r "+module))
                         .hover(HoverAction.of(LANG.hover("toggle").color(Assets.mainColors.edit).append("\n").append(LANG.hover("toggle.click",
-                                new CTxT(module.getName()).color(CUtl.s()),
+                                new CTxT(module.displayName()).color(CUtl.s()),
                                 CUtl.LANG.btn(!state?"on":"off").color(CUtl.toggleColor(!state))))));
 
 
@@ -807,7 +808,7 @@ public class Hud {
                             .hover(HoverAction.of(new CTxT(CUtl.LANG.hover("reset").color(DColors.RESET))
                                     .append("\n").append(LANG.hover("reset.click",
                                             CUtl.LANG.hover("reset.fill").color(DColors.RESET),
-                                            new CTxT(module.getName()).color(CUtl.s())))));
+                                            new CTxT(module.displayName()).color(CUtl.s())))));
                 }
 
                 // bottom buttons
@@ -871,9 +872,9 @@ public class Hud {
                 status.color(stateColor);
 
                 // the middle button
-                CTxT moduleTxT = new CTxT(module.getName()).wrapper()
+                CTxT moduleTxT = new CTxT(module.displayName()).wrapper()
                         .color(stateColor(player, module))
-                        .hover(HoverAction.of(new CTxT().append(new CTxT(module.getName()).color(Assets.mainColors.edit))
+                        .hover(HoverAction.of(new CTxT().append(new CTxT(module.displayName()).color(Assets.mainColors.edit))
                                 .append("\n").append(LANG.hover("status",status))
                                 .append("\n").append(Hud.modules.LANG.get("info."+module.getName()).color(DColors.DESCRIPTION))
                                 .append("\n\n").append(LANG.hover("change"))))

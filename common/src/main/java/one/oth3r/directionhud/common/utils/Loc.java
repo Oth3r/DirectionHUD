@@ -139,14 +139,14 @@ public class Loc {
 
     private Integer yBounds(Integer s) {
         if (s == null) return null;
-        if (s > FileData.getConfig().getLocation().getMaxY()) return FileData.getConfig().getLocation().getMaxY();
-        return Math.max(s, FileData.getConfig().getLocation().getMaxY()*-1);
+        if (s > FileData.maxY()) return FileData.maxY();
+        return Math.max(s, FileData.maxY()*-1);
     }
 
     private Integer xzBounds(Integer s) {
         if (s == null) return null;
-        if (s > FileData.getConfig().getLocation().getMaxXZ()) return FileData.getConfig().getLocation().getMaxXZ();
-        return Math.max(s, FileData.getConfig().getLocation().getMaxXZ()*-1);
+        if (s > FileData.maxXZ()) return FileData.maxXZ();
+        return Math.max(s, FileData.maxXZ()*-1);
     }
 
     public void convertTo(String toDimension) {

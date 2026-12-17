@@ -31,6 +31,23 @@ public enum Module {
         this.displayArguments = displayArguments == null ? List.of() : displayArguments;
     }
 
+    public String displayName() {
+        if (!one.oth3r.directionhud.common.files.FileData.simplifiedChinese()) return name;
+        return switch (this) {
+            case COORDINATES -> "坐标";
+            case DESTINATION -> "目的地";
+            case DISTANCE -> "距离";
+            case TRACKING -> "追踪";
+            case DIRECTION -> "朝向";
+            case WEATHER -> "天气";
+            case TIME -> "时间";
+            case ANGLE -> "视角";
+            case SPEED -> "速度";
+            case LIGHT -> "光照";
+            case UNKNOWN -> "未知";
+        };
+    }
+
     public String getName() {
         return name;
     }
@@ -61,7 +78,7 @@ public enum Module {
      * gets a CTxT of the name of the module colored to DirectionHUD's secondary color
      */
     public CTxT getCTxT() {
-        return new CTxT(name).color(CUtl.s());
+        return new CTxT(displayName()).color(CUtl.s());
     }
 
     public Class<? extends BaseModule> getModuleClass() {

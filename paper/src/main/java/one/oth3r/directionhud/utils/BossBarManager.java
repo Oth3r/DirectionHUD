@@ -6,11 +6,11 @@ import one.oth3r.directionhud.common.Destination;
 import one.oth3r.directionhud.common.hud.Hud;
 import one.oth3r.directionhud.common.utils.Helper;
 
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 
 public class BossBarManager {
-    private final Map<DPlayer, BossBar> bossBars = new HashMap<>();
+    private final Map<DPlayer, BossBar> bossBars = new ConcurrentHashMap<>();
 
     /**
      * creates a bossbar for the player
@@ -71,6 +71,20 @@ public class BossBarManager {
             bossBar.overlay(BossBar.Overlay.PROGRESS);
         }
     }
+    public void clear() {
+        // During hot unload this plugin can no longer submit entity tasks. Let
+        // the required, still enabled library host only the final hide operation.
+        var library = org.bukkit.Bukkit.getPluginManager().getPlugin("OtterLib");
+        bossBars.forEach((owner, bar) -> {
+            var player = owner.getPlayer();
+            if (!player.isOnline()) return;
+            if (org.bukkit.Bukkit.isOwnedByCurrentRegion(player)) player.hideBossBar(bar);
+            else if (library != null && library.isEnabled() && !org.bukkit.Bukkit.isStopping())
+                player.getScheduler().run(library, ignored -> player.hideBossBar(bar), null);
+        });
+        bossBars.clear();
+    }
+
     private float getProgress(int current, double max) {
         double progress = (double) current/max;
         if (current > max) progress = 1.0;

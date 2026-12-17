@@ -6,7 +6,7 @@ import one.oth3r.directionhud.DirectionHUD;
 import one.oth3r.directionhud.common.utils.Helper;
 
 import java.io.BufferedReader;
-import java.io.BufferedWriter;
+import one.oth3r.directionhud.common.files.JsonStorage;
 import java.io.File;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -21,42 +21,28 @@ public interface CustomFile <T extends CustomFile<T>> {
      * saves the current instance to file
      */
     default void save() {
-        if (!Files.exists(getFile().toPath())) {
-            DirectionHUD.LOGGER.info(String.format("Creating new `%s`", getFile().getName()));
-        }
-        try (BufferedWriter writer = Files.newBufferedWriter(getFile().toPath(), StandardCharsets.UTF_8)) {
-            writer.write(Helper.getGson().toJson(this));
-        }
-        // if the file doesn't exist at this stage it would be because of a bad directory, try fileNotExist() to create the directory
-        catch (NoSuchFileException ignored) {
-            fileNotExist();
-        }
-        catch (Exception e) {
-            DirectionHUD.LOGGER.info(String.format("ERROR SAVING '%s`: %s", getFile().getName(), e));
+        try {
+            JsonStorage.replace(getFile().toPath(), Helper.getGson().toJson(this));
+        } catch (Exception e) {
+            DirectionHUD.LOGGER.severe("Cannot save " + getFile().getName() + ": " + e);
         }
     }
 
-    /**
-     * loads the file to the current instance using updateFromReader()
-     */
     default void load() {
         File file = getFile();
-        if (!Files.exists(getFile().toPath())) fileNotExist();
-
-        // try reading the file
         try (BufferedReader reader = Files.newBufferedReader(file.toPath(), StandardCharsets.UTF_8)) {
             updateFromReader(reader);
-        }
-        // rare, but if the file doesn't exist at this stage, try again
-        catch (NoSuchFileException ignored) {
+            JsonStorage.loaded(file.toPath());
+        } catch (NoSuchFileException missing) {
+            JsonStorage.loaded(file.toPath());
             fileNotExist();
+            if (Files.isRegularFile(file.toPath())) updateFileInstance();
+            return;
+        } catch (Exception e) {
+            JsonStorage.failed(file.toPath());
+            DirectionHUD.LOGGER.severe("Cannot load " + file.getName() + "; preserving original: " + e);
+            return;
         }
-        // cant load for some reason
-        catch (Exception e) {
-            DirectionHUD.LOGGER.info(String.format("ERROR LOADING '%s': %s", file.getName(),e));
-        }
-        // save after loading
-        save();
     }
 
     default void updateFromReader(BufferedReader reader) {

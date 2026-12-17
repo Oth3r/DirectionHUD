@@ -18,7 +18,6 @@ import one.oth3r.directionhud.common.hud.module.modules.*;
 import one.oth3r.directionhud.common.template.CustomFile;
 import one.oth3r.directionhud.common.utils.CUtl;
 import one.oth3r.directionhud.common.utils.Helper;
-import one.oth3r.otterlib.registry.LanguageReg;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
@@ -36,7 +35,7 @@ public class Config implements CustomFile<Config> {
     private String lang = "en_us";
     @SerializedName("lang-options") @SuppressWarnings("unused")
     private final String[] lang_options = {"English - en_us (100%)","Slovak - sk_sk (100%)","Russian - ru_ru (100%)","German - de_de (77%)",
-            "Chinese Simplified - zh_cn (65%)","Chinese Traditional - zh_tw (64%)"};
+            "Chinese Simplified - zh_cn (100%)","Chinese Traditional - zh_tw (64%)"};
     @SerializedName("online-mode")
     private Boolean online = true;
     @SerializedName("location")
@@ -462,7 +461,7 @@ public class Config implements CustomFile<Config> {
         }
 
         // update the language file
-        LanguageReg.getLang(Assets.MOD_ID).updateLanguage(this.lang);
+        one.oth3r.directionhud.common.Events.language().updateLanguage(this.lang);
     }
 
     /**

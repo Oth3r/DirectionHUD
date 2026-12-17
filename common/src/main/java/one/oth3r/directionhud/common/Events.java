@@ -25,7 +25,17 @@ import java.nio.file.Paths;
 import java.util.List;
 
 public class Events {
+    private static volatile LanguageReader<CTxT> language;
+
+    public static LanguageReader<CTxT> language() {
+        return language;
+    }
+
     public static void init() {
+        init(true);
+    }
+
+    public static void registerDisplays() {
         // register the module text
         List<BaseModule> modules = List.of(
                 new ModuleAngle(),new ModuleCoordinates(),new ModuleDestination(),new ModuleDirection(),
@@ -34,8 +44,12 @@ public class Events {
         );
         modules.forEach(bm -> DisplayRegistry.registerModuleDisplay(bm.getModuleType(),bm.getDisplaySettings()));
 
+    }
+
+    public static void init(boolean sharedRegistry) {
+        registerDisplays();
         // register the main language file
-        LanguageReg.registerLang(Assets.MOD_ID,new LanguageReader<CTxT>(
+        language = new LanguageReader<CTxT>(
                 DirectionHUD.getData().getDefaultLanguageLocation(),
                 new ResourceReader(DirectionHUD.getData().getConfigDirectory()),
                 "en_us", FileData.getConfig().getLang(),
@@ -54,7 +68,9 @@ public class Events {
                     public CTxT fromObject(Object obj) {
                         return DirectionHUD.getData().getCTxTFromObj(obj);
                     }
-                }));
+                });
+        // External registries keep the reader's factory and plugin class loader alive.
+        if (sharedRegistry) LanguageReg.registerLang(Assets.MOD_ID, language);
     }
 
     public static void serverStart() {
@@ -69,7 +85,8 @@ public class Events {
     }
 
     public static void serverEnd() {
-        for (DPlayer player: Utl.getPlayers()) playerLeave(player);
+        if (one.oth3r.directionhud.common.files.playerdata.PlayerFiles.active()) PlayerData.flushSessions();
+        else for (DPlayer player: Utl.getPlayers()) playerLeave(player);
         // clear everything as serverEnd on client can just be exiting single-player
         FileData.clearServerData();
         PlayerData.clearPlayerData();
@@ -79,7 +96,7 @@ public class Events {
     }
 
     public static void playerJoin(DPlayer player) {
-        PlayerData.addPlayer(player);
+        if (!PlayerData.loaded(player)) PlayerData.addPlayer(player);
 
         // add the bossbar on player join to fix duplicate boss bar issue on spigot
         if (player.getPCache().getHud().getSetting().getType().equals(Hud.Setting.DisplayType.bossbar.toString())) {
@@ -88,17 +105,19 @@ public class Events {
     }
 
     public static void playerLeave(DPlayer player) {
-        playerSoftLeave(player);
-        DirectionHUD.getData().getClientPlayers().remove(player);
+        try { playerSoftLeave(player); }
+        finally { DirectionHUD.getData().getClientPlayers().remove(player); }
     }
 
     /**
      * effectively reloads the player without deleting certain required maps (like clientPlayers)
      */
     public static void playerSoftLeave(DPlayer player) {
-        DHud.inbox.removeAllTracking(player);
-        PlayerData.removePlayer(player);
-        DirectionHUD.getData().getBossBarManager().removePlayer(player);
+        try { DHud.inbox.removeAllTracking(player); }
+        finally {
+            try { PlayerData.removePlayer(player); }
+            finally { DirectionHUD.getData().getBossBarManager().removePlayer(player); }
+        }
     }
 
     public static void playerChangeWorld(DPlayer player, String fromDIM, String toDIM) {

@@ -190,6 +190,7 @@ public class Destination {
             return new Dest(dest);
         }
         public static boolean inAutoClearRadius(DPlayer player, Loc loc) {
+            if (loc.getDimension() != null && !loc.getDimension().equals(player.getDimension())) return false;
             if ((boolean) player.getPData().getDEST().getSetting(Setting.autoclear))
                 return player.getVec().distanceTo(loc.getVec(player)) <= (int) player.getPData().getDEST().getSetting(Setting.autoclear_rad);
             else return false;
@@ -266,14 +267,19 @@ public class Destination {
          * @param convert to convert to the players dimension or not
          */
         public static void playerSet(DPlayer player, Dest dest, boolean convert) {
+            trySet(player, dest, convert);
+        }
+
+        /** Report whether navigation actually started, for menu and command feedback. */
+        public static boolean trySet(DPlayer player, Dest dest, boolean convert) {
             // handle bad data
             if (!dest.hasXYZ()) {
                 player.sendMessage(CUtl.error("coordinates"));
-                return;
+                return false;
             }
             if (dest.getDimension() == null) {
                 player.sendMessage(CUtl.error("dimension"));
-                return;
+                return false;
             }
 
             CTxT convertTag = new CTxT("");
@@ -286,11 +292,12 @@ public class Destination {
             // check if already in autoclear radius
             if (inAutoClearRadius(player,dest)) {
                 player.sendMessage(LANG.err("already_at"));
-                return;
+                return false;
             }
             // set the destination and send the message
             set(player, dest);
             setMSG(player,dest.getBadge().append(convertTag));
+            return true;
         }
 
         /**
@@ -355,6 +362,7 @@ public class Destination {
          * @return the destination from the args
          */
         public static Dest getDestArgs(DPlayer player, String[] args, boolean reqName) {
+            if (args.length == 0) return new Dest();
             // <xyz or xy> (dimension) (color)
             // (name) <xyz or xy> (dimension) (color)
 
@@ -586,6 +594,10 @@ public class Destination {
                 destArgs = Arrays.copyOf(args, args.length-1);
             }
 
+            if (destArgs.length == 0) {
+                player.sendMessage(CUtl.usage(Assets.cmdUsage.destSet));
+                return;
+            }
             // set the destination
             playerSet(player, getDestArgs(player, destArgs, false), convert);
         }
@@ -779,7 +791,7 @@ public class Destination {
                     if (pos == 1) suggester.addAll(getCMDNames(FileData.getGlobal().getDestinations()));
                 }
                 case "add" -> {
-                    return addCMDSuggester(player,pos-1, Helper.trimStart(args,1));
+                    return addCMDSuggester(player,pos-1, Helper.trimStart(args,1),true);
                 }
                 case "edit" -> {
                     return editCMDSuggester(player,true,pos-1, Helper.trimStart(args,1));
@@ -881,7 +893,7 @@ public class Destination {
         }
 
         public static void addCMDExecutor(DPlayer player, String[] args, boolean global) {
-            if (!Helper.checkEnabled(player).saving() && !Helper.checkEnabled(player).globalEditing()) {
+            if (global ? !Helper.checkEnabled(player).globalEditing() : !Helper.checkEnabled(player).saving()) {
                 return;
             }
             // if the arguments are empty, send a usage message and don't execute
@@ -893,7 +905,10 @@ public class Destination {
             add(player,new DestEntry(player,dest.getDestArgs(player,args,true),global));
         }
         public static ArrayList<String> addCMDSuggester(DPlayer player, int pos, String[] args) {
-            if (!Helper.checkEnabled(player).saving() && !Helper.checkEnabled(player).globalEditing()) {
+            return addCMDSuggester(player, pos, args, false);
+        }
+        private static ArrayList<String> addCMDSuggester(DPlayer player, int pos, String[] args, boolean global) {
+            if (global ? !Helper.checkEnabled(player).globalEditing() : !Helper.checkEnabled(player).saving()) {
                 return new ArrayList<>();
             }
             return dest.destSuggester(player,pos,args,true);
@@ -1036,10 +1051,8 @@ public class Destination {
                 if (order > list.size()) order = list.size();
                 // set the index
                 index = order;
-                // add the dest back if empty, setting throws an error
-                if (list.isEmpty()) list.add(getThis());
-                // set the new order in the list
-                else list.set(index,getThis());
+                // Reinsert without overwriting the destination already at this index.
+                list.add(index,getThis());
                 // save the list
                 update();
             }
@@ -1495,9 +1508,17 @@ public class Destination {
             public static void CMDExecutor(DPlayer player, String[] args) {
                 // enabled check
                 if (!Helper.checkEnabled(player).send()) return;
+                if (args.length == 0 || args[0].isBlank()) {
+                    player.sendMessage(CUtl.usage(Assets.cmdUsage.destSend));
+                    return;
+                }
                 // send <IGN>
                 if (args.length == 1) {
                     logic(player,args[0],new Dest(player,null,null));
+                    return;
+                }
+                if (args[1].equalsIgnoreCase("saved") && args.length != 3) {
+                    player.sendMessage(CUtl.usage(Assets.cmdUsage.destSend));
                     return;
                 }
                 // send <IGN> <name>
@@ -1562,12 +1583,12 @@ public class Destination {
                     player.sendMessage(CUtl.LANG.err("player", new CTxT(targetPlayer).color(CUtl.s())));
                     return;
                 }
-                if (target == player) {
+                if (target.equals(player)) {
                     player.sendMessage(LANG.err("self"));
                     return;
                 }
-                // target doesn't have sending enabled
-                if (!Helper.checkEnabled(player).send()) {
+                // Check both endpoints before sharing a location.
+                if (!player.allows("send") || !target.allows("send")) {
                     player.sendMessage(LANG.err("target_disabled",new CTxT(target.getName()).color(CUtl.s())));
                     return;
                 }
@@ -1593,12 +1614,15 @@ public class Destination {
                 // add the cooldown
                 player.getPCache().setSocialCooldown(FileData.getConfig().getSocial().getCooldown());
 
-                player.sendMessage(CUtl.tag().append(LANG.msg("sent",new CTxT(target.getName()).color(CUtl.s()),
-                        new CTxT("\n ").append(dest.getBadge()))));
-
-                target.sendMessage(CUtl.tag().append(LANG.msg("sent_target",new CTxT(player.getName()).color(CUtl.s()),getSendTxt(target,dest))));
-
-                DHud.inbox.addDest(target,player,999,dest);
+                Dest shared = new Dest(dest);
+                target.runOwned(() -> {
+                    if (!target.allows("send") || !player.allows("send")) return;
+                    DHud.inbox.addDest(target, player, 999, shared);
+                    target.sendMessage(CUtl.tag().append(LANG.msg("sent_target",
+                            new CTxT(player.getName()).color(CUtl.s()), getSendTxt(target, shared))));
+                    player.runOwned(() -> player.sendMessage(CUtl.tag().append(LANG.msg("sent",
+                            new CTxT(target.getName()).color(CUtl.s()), new CTxT("\n ").append(shared.getBadge())))));
+                });
             }
 
             /**
@@ -1717,7 +1741,10 @@ public class Destination {
                 // get from cache, called from loop
                 String track = player.getPCache().getDEST().getTracking();
                 if (track == null) return new DPlayer();
-                return new DPlayer(track);
+                DPlayer target = new DPlayer(track);
+                String key = target.trackingKey();
+                return key != null && key.equals(player.getPCache().getDEST().grant()) && player.allows("track")
+                        ? target : new DPlayer();
             }
 
             /**
@@ -1766,9 +1793,14 @@ public class Destination {
              * @param target the target
              */
             public static void set(DPlayer player, DPlayer target) {
-                // if online, use UUID, if not use the target NAME
-                if (FileData.getConfig().getOnline()) player.getPData().getDEST().setTracking(target.getUUID());
-                else player.getPData().getDEST().setTracking(target.getName());
+                String key = target.trackingKey();
+                if (key != null && target.allows("instant")) grant(player, target, key);
+            }
+
+            private static void grant(DPlayer player, DPlayer target, String key) {
+                if (key == null || !key.equals(target.trackingKey()) || !player.allows("track")) return;
+                String id = FileData.getConfig().getOnline() ? target.getUUID() : target.getName();
+                player.getPData().getDEST().setTracking(id, key);
                 // get both players as CTxT
                 CTxT playerTxT = new CTxT(player.getName()).color(CUtl.s()), targetTxT = new CTxT(target.getName()).color(CUtl.s());
                 // send messages to both target and tracker
@@ -1794,12 +1826,12 @@ public class Destination {
                     player.sendMessage(LANG.err("self"));
                     return;
                 }
-                if (!(boolean) player.getPData().getDEST().getSetting(Setting.features__track)) {
+                if (!player.allows("track") || !target.allows("track")) {
                     player.sendMessage(LANG.err("target_disabled",target.getHighlightedName()));
                     return;
                 }
                 // tracking request already pending
-                if (DHud.inbox.search(player, DHud.inbox.Type.track_pending,"player_name",target_string) != null) {
+                if (DHud.inbox.search(player, DHud.inbox.Type.track_pending,"player_uuid",target.getUUID()) != null) {
                     player.sendMessage(LANG.err("pending",target.getHighlightedName()));
                     return;
                 }
@@ -1814,10 +1846,8 @@ public class Destination {
                 // add the cooldown
                 player.getPCache().setSocialCooldown(FileData.getConfig().getSocial().getCooldown());
 
-                // target has instant tracking
-                if (Enums.get(player.getPData().getDEST().getSetting(Setting.features__track_request_mode),Setting.TrackingRequestMode.class)
-                        .equals(Setting.TrackingRequestMode.instant)) {
-                    set(player,target);
+                if (target.allows("instant")) {
+                    set(player, target);
                     return;
                 }
                 // add the tracking to the inbox
@@ -1850,50 +1880,40 @@ public class Destination {
                     player.sendMessage(CUtl.LANG.err("player",new CTxT(tracker).color(CUtl.s())));
                     return;
                 }
-                if (player == target) {
+                if (player.equals(target)) {
                     player.sendMessage(LANG.err("self"));
                     return;
                 }
 
-                // get the entry from the player inbox
-                // tracK_request if accept or deny, track_pending if canceling
-                HashMap<String, String> entry = DHud.inbox.search(player, DHud.inbox.Type.track_request,"player_name", tracker);
-                if (type.equals(ProcessType.cancel)) entry = DHud.inbox.search(player, DHud.inbox.Type.track_pending,"player_name", tracker);
-
-                // entry doesn't exist
+                boolean cancel = type == ProcessType.cancel;
+                var localType = cancel ? DHud.inbox.Type.track_pending : DHud.inbox.Type.track_request;
+                var opposite = cancel ? DHud.inbox.Type.track_request : DHud.inbox.Type.track_pending;
+                var entry = DHud.inbox.search(player, localType, "player_uuid", target.getUUID());
                 if (entry == null) {
-                    player.sendMessage(LANG.err("none",target.getHighlightedName()));
+                    player.sendMessage(LANG.err("none", target.getHighlightedName()));
                     return;
                 }
-                // get the ID
-                String ID = entry.get("id");
-                // the IDs don't match - SYNC ERROR
-                if (DHud.inbox.search(target, null,"id", ID) ==null) {
-                    DHud.inbox.removeEntry(player,entry);
-                    player.sendMessage(CUtl.tag().append("SYNC ERROR - REPORT IT! (ID-MISMATCH)"));
-                    return;
-                }
-                // if the target has tracking turned off - SYNC ERROR
-                if (!(boolean) player.getPData().getDEST().getSetting(Setting.features__track)) {
-                    DHud.inbox.removeEntry(player,entry);
-                    player.sendMessage(CUtl.tag().append("SYNC ERROR - REPORT IT! (TARGET-TRACK-OFF)"));
-                    return;
-                }
-
-                // remove from both inboxes
-                DHud.inbox.delete(player,ID,false);
-                DHud.inbox.delete(target,ID,false);
-
-                //different message based on the type
-                if (type.equals(ProcessType.accept)) {
-                    set(target,player);
-                } else if (type.equals(ProcessType.deny)) {
-                    target.sendMessage(CUtl.tag().append(LANG.msg("denied",player.getHighlightedName())));
-                    player.sendMessage(CUtl.tag().append(LANG.msg("deny",target.getHighlightedName())));
-                } else if (type.equals(ProcessType.cancel)) {
-                    player.sendMessage(CUtl.tag().append(LANG.msg("cancel",target.getHighlightedName())));
-                    target.sendMessage(CUtl.tag().append(LANG.msg("canceled",player.getHighlightedName())));
-                }
+                String id = entry.get("id");
+                String acceptedKey = player.trackingKey();
+                DHud.inbox.removeEntry(player, entry);
+                target.runOwned(() -> {
+                    var match = DHud.inbox.search(target, opposite, "id", id);
+                    if (match == null || !player.getUUID().equals(match.get("player_uuid"))) {
+                        player.sendMessage(LANG.err("none", target.getHighlightedName()));
+                        return;
+                    }
+                    DHud.inbox.removeEntry(target, match);
+                    if (type == ProcessType.accept) {
+                        if (!target.allows("track") || !player.allows("track")) return;
+                        grant(target, player, acceptedKey);
+                    } else if (type == ProcessType.deny) {
+                        target.sendMessage(CUtl.tag().append(LANG.msg("denied", player.getHighlightedName())));
+                        player.sendMessage(CUtl.tag().append(LANG.msg("deny", target.getHighlightedName())));
+                    } else {
+                        player.sendMessage(CUtl.tag().append(LANG.msg("cancel", target.getHighlightedName())));
+                        target.sendMessage(CUtl.tag().append(LANG.msg("canceled", player.getHighlightedName())));
+                    }
+                });
                 if (Return) player.performCommand("dhud inbox");
             }
             /**
@@ -1901,7 +1921,7 @@ public class Destination {
              */
             public static void logic(DPlayer player) {
                 // if there isn't an entry in the tracking
-                if (!getTarget(player).isValid()) return;
+                if (!hasTargetEntry(player)) return;
                 // INFO (null if not sent, not if otherwise)
                 // tracking.offline = target offline
                 // tracking.dimension = not in same dimension & cant convert (trail cold)
@@ -1912,7 +1932,7 @@ public class Destination {
                     Destination.social.track.clear(player, 2);
                     return;
                 }
-                DPlayer target = Destination.social.track.getTarget(player);
+                DPlayer target = new DPlayer(player.getPCache().getDEST().getTracking());
                 // clear if tracking oneself, dunno how its possible, but it happened before
                 if (target.equals(player)) {
                     Destination.social.track.clear(player);
@@ -1931,7 +1951,7 @@ public class Destination {
                     return;
                 }
                 // target turned off tracking
-                if (!Helper.checkEnabled(player).track()) {
+                if (!target.allows("track") || !java.util.Objects.equals(target.trackingKey(), player.getPCache().getDEST().grant())) {
                     Destination.social.track.clear(player,3);
                     return;
                 }
