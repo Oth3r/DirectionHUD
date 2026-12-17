@@ -101,6 +101,11 @@ final class PlaceBoard implements Listener, AutoCloseable {
     }
 
     private static char glyph(int index){return (char)(0xe100+index);}
+    static Component menuTitle(Tab tab,int page,int pages){
+        // Inventory titles default to dark gray, which tints the entire bitmap.
+        return Component.text(title(tab,page,pages),TextColor.color(0xFFFFFF)).font(FONT);
+    }
+
     static String title(Tab tab,int page,int pages){
         StringBuilder b=new StringBuilder().append(glyph(32));
         for(int row:new int[]{0,2+tab.ordinal()*2,10,12}){
@@ -130,7 +135,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         int count=Math.max(1,(entries.size()+27)/28);
         int page=Math.clamp(request.page,0,count-1);
         View view=new View(request.tab,page,request.search);
-        GuiWindow w=gui.create(Component.text(title(view.tab,page,count)).font(FONT),6)
+        GuiWindow w=gui.create(menuTitle(view.tab,page,count),6)
                 .cancelClicks(true).acceptedClicks(Set.of(ClickType.LEFT,ClickType.RIGHT,ClickType.SHIFT_LEFT,ClickType.SHIFT_RIGHT));
         button(w,0,2,"select",()->show(p,new View(Tab.ALL)));
         button(w,3,4,"select",()->show(p,new View(Tab.MINE)));

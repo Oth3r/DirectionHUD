@@ -1,4 +1,4 @@
-# JiuJiuCoordinates 1.8.4.5+26.2
+# JiuJiuCoordinates 1.8.4.6+26.2
 
 基于 Oth3r/DirectionHUD 50a912d，保留上游许可及作者信息。当前分支交付 Paper / Folia 26.2 版，仅使用 common 和 paper 模块，非 Fabric 构建。本地提交 c2c4029 为本分支的通用修复基线。
 
