@@ -586,7 +586,11 @@ public class Helper {
      */
     public static Gson getGson() {
 
-        return new GsonBuilder()
+        return GsonHolder.INSTANCE;
+    }
+
+    private static final class GsonHolder {
+        static final Gson INSTANCE = new GsonBuilder()
                 .registerTypeAdapter(BaseModule.class, new BaseModuleAdapter())
                 .registerTypeAdapterFactory(new ModuleSettingAdapterFactory())
                 .registerTypeAdapterFactory(new LenientTypeAdapterFactory())

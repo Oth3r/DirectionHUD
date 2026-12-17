@@ -18,7 +18,7 @@ import one.oth3r.directionhud.utils.Utl;
 
 public class LoopManager {
 
-    public static int rainbowF;
+    public static volatile int rainbowF;
     private static int secondTick;
     private static int HUDTick;
     private static int ParticleTick;
@@ -27,6 +27,28 @@ public class LoopManager {
         rainbowF += 10;
         // reset the rainbow at 360
         if (rainbowF >= 360) rainbowF = 0;
+    }
+
+    /** One clock per Paper player. Called only on that player's entity scheduler. */
+    public static final class PlayerClock {
+        private int hud, particles, second;
+
+        public void tick(DPlayer player) {
+            if (++hud >= FileData.hudInterval()) {
+                hud = 0;
+                HUDTickLogic(player);
+            }
+            if (++particles >= FileData.particleInterval()) {
+                particles = 0;
+                particles(player);
+            }
+            if (++second % 2 == 0) speedUpdate(player);
+            if (second >= 20) {
+                second = 0;
+                secondLoop(player);
+                PlayerData.Queue.tick(player);
+            }
+        }
     }
 
     public static void tick() {
@@ -79,7 +101,7 @@ public class LoopManager {
         */
 
         // only update the speed if the module and hud is on AND the speed module is enabled
-        if (FileData.getConfig().getHud().getEnabledModules().get(Module.SPEED) &&
+        if (FileData.speedEnabled() &&
                 (boolean) player.getPCache().getHud().getSetting(Hud.Setting.state) && player.getPCache().getHud().getModule(Module.SPEED).isEnabled()) {
             CachedPData.SpeedData speedData = player.getPCache().getSpeedData();
 
@@ -88,7 +110,8 @@ public class LoopManager {
 
             // replace with players current speed
             speedData.setVec(pos);
-            speedData.setWorldTime(player.getWorldTime());
+            speedData.setWorldTime(worldTime);
+            if (worldTime <= oldWorldTime) return;
 
             // only do x and y if 3d is off
             if (player.getPCache().getHud().getModule(Module.SPEED).getSettingValue(ModuleSpeed.calculation2DID)) {

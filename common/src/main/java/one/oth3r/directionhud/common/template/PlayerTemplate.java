@@ -10,6 +10,7 @@ import one.oth3r.directionhud.common.utils.*;
 import one.oth3r.directionhud.utils.CTxT;
 
 public abstract class PlayerTemplate {
+    public void runOwned(Runnable action) { action.run(); }
     @Override
     public String toString() {
         return "DirectionHUD Player: "+getName();

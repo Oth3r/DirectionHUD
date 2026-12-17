@@ -88,17 +88,19 @@ public class Events {
     }
 
     public static void playerLeave(DPlayer player) {
-        playerSoftLeave(player);
-        DirectionHUD.getData().getClientPlayers().remove(player);
+        try { playerSoftLeave(player); }
+        finally { DirectionHUD.getData().getClientPlayers().remove(player); }
     }
 
     /**
      * effectively reloads the player without deleting certain required maps (like clientPlayers)
      */
     public static void playerSoftLeave(DPlayer player) {
-        DHud.inbox.removeAllTracking(player);
-        PlayerData.removePlayer(player);
-        DirectionHUD.getData().getBossBarManager().removePlayer(player);
+        try { DHud.inbox.removeAllTracking(player); }
+        finally {
+            try { PlayerData.removePlayer(player); }
+            finally { DirectionHUD.getData().getBossBarManager().removePlayer(player); }
+        }
     }
 
     public static void playerChangeWorld(DPlayer player, String fromDIM, String toDIM) {

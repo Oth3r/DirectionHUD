@@ -1,6 +1,5 @@
 package one.oth3r.directionhud;
 
-import io.papermc.paper.threadedregions.scheduler.GlobalRegionScheduler;
 import one.oth3r.directionhud.commands.DestinationCommand;
 import one.oth3r.directionhud.commands.DHUDCommand;
 import one.oth3r.directionhud.commands.HUDCommand;
@@ -12,7 +11,6 @@ import one.oth3r.directionhud.utils.PluginData;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.plugin.messaging.PluginMessageListener;
-import org.bukkit.scheduler.BukkitRunnable;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Objects;
@@ -49,17 +47,7 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
 
         //LOOP & EVENTS
         getServer().getPluginManager().registerEvents(new EventManager(), this);
-        if (isFolia()) {
-            GlobalRegionScheduler globalScheduler = this.getServer().getGlobalRegionScheduler();
-            globalScheduler.runAtFixedRate(this, (scheduledTask) -> LoopManager.tick(), 1L, 1L);
-        } else {
-            new BukkitRunnable() {
-                @Override
-                public void run() {
-                    LoopManager.tick();
-                }
-            }.runTaskTimerAsynchronously(this, 0L, 1L);
-        }
+        PlayerLoops.start(this);
 
         // register incoming and outgoing packets
         this.getServer().getMessenger().registerIncomingPluginChannel(this, PacketHelper.getChannel(Assets.packets.INITIALIZATION), this);
@@ -69,7 +57,14 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
 
     @Override
     public void onDisable() {
-        Events.serverEnd();
+        PlayerLoops.stop();
+        try {
+            Events.serverEnd();
+        } finally {
+            getData().getClientPlayers().clear();
+            getData().getBossBarManager().clear();
+            getData().setPlugin(null);
+        }
         // unregister packet listeners on disable
         this.getServer().getMessenger().unregisterOutgoingPluginChannel(this);
         this.getServer().getMessenger().unregisterIncomingPluginChannel(this);
@@ -84,7 +79,7 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
             // if the client has directionhud, add them to the list & send the data packets
             DirectionHUD.LOGGER.info("Received initialization packet from "+player.getName()+", connecting to client.");
             DPlayer dPlayer = new DPlayer(player);
-            getData().getClientPlayers().add(dPlayer);
+            if (!getData().getClientPlayers().add(dPlayer)) return;
             dPlayer.sendPDataPackets();
         }
     }
@@ -101,12 +96,4 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
         return Float.parseFloat(last2);
     }
 
-    private static boolean isFolia() {
-        try {
-            Class.forName("io.papermc.paper.threadedregions.RegionizedServer");
-            return true;
-        } catch (ClassNotFoundException e) {
-            return false;
-        }
-    }
 }

@@ -10,6 +10,13 @@ public class FileData {
      */
     private static final Config config = new Config();
 
+    public static int hudInterval() { return config.getHud().getLoop(); }
+    public static int particleInterval() { return config.getDestination().getLoop(); }
+    public static boolean speedEnabled() {
+        return Boolean.TRUE.equals(config.getHud().getEnabledModules().get(
+                one.oth3r.directionhud.common.hud.module.Module.SPEED));
+    }
+
     public static Config getConfig() {
         return new Config(config);
     }

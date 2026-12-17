@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import one.oth3r.directionhud.DirectionHUD;
 import one.oth3r.directionhud.PacketHelper;
+import one.oth3r.directionhud.PlayerLoops;
 import one.oth3r.directionhud.common.Assets;
 import one.oth3r.directionhud.common.files.playerdata.CachedPData;
 import one.oth3r.directionhud.common.files.playerdata.PlayerData;
@@ -22,6 +23,7 @@ import java.util.concurrent.CompletableFuture;
 
 public class DPlayer extends PlayerTemplate {
     private org.bukkit.entity.Player player;
+    private PlayerLoops.Position remote;
     @Override
     public boolean equals(Object obj) {
         if (this == obj) {
@@ -35,7 +37,7 @@ public class DPlayer extends PlayerTemplate {
     }
     @Override
     public int hashCode() {
-        return Objects.hash(player);
+        return Objects.hashCode(player);
     }
 
     public DPlayer() {}
@@ -47,11 +49,24 @@ public class DPlayer extends PlayerTemplate {
     public DPlayer(String identifier) {
         if (identifier.contains("-")) player = Bukkit.getPlayer(UUID.fromString(identifier));
         else player = Bukkit.getPlayer(identifier);
+        if (player != null && !Bukkit.isOwnedByCurrentRegion(player)) {
+            remote = PlayerLoops.snapshot(player);
+            if (remote == null) player = null;
+        }
     }
 
     @Override
     public boolean isValid() {
         return player != null;
+    }
+
+    @Override
+    public void runOwned(Runnable action) {
+        if (Bukkit.isOwnedByCurrentRegion(player)) action.run();
+        else if (DirectionHUD.getData().getPlugin().isEnabled())
+            player.getScheduler().run(DirectionHUD.getData().getPlugin(), ignored -> {
+                if (player.isOnline()) action.run();
+            }, null);
     }
 
     @Override
@@ -61,7 +76,8 @@ public class DPlayer extends PlayerTemplate {
 
     @Override
     public void sendMessage(CTxT message) {
-        player.sendMessage(message.b());
+        var text = message.b();
+        runOwned(() -> player.sendMessage(text));
     }
 
     @Override
@@ -121,22 +137,24 @@ public class DPlayer extends PlayerTemplate {
     public CompletableFuture<String> getRespawnLocationAsync() {
         CompletableFuture<String> future = new CompletableFuture<>();
 
-        Bukkit.getGlobalRegionScheduler().run(DirectionHUD.getData().getPlugin(), task -> {
-            // Perform logic on the global thread
+        var task = player.getScheduler().run(DirectionHUD.getData().getPlugin(), ignored -> {
+            try {
             Location location = player.getRespawnLocation();
             World world;
             if (location == null) world = Bukkit.getWorlds().getFirst();
             else world = location.getWorld();
 
             future.complete(Utl.dim.format(world));
-        });
+            } catch (RuntimeException ex) { future.completeExceptionally(ex); }
+        }, () -> future.cancel(false));
+        if (task == null) future.cancel(false);
 
         return future;
     }
 
     @Override
     public String getDimension() {
-        return Utl.dim.format(player.getWorld());
+        return remote != null ? remote.dimension() : Utl.dim.format(player.getWorld());
     }
 
     @Override
@@ -215,12 +233,14 @@ public class DPlayer extends PlayerTemplate {
 
     @Override
     public Vec getVec() {
-        return new Vec(player.getLocation().getX(),player.getLocation().getY(),player.getLocation().getZ());
+        if (remote != null) return remote.vector();
+        Location loc = player.getLocation();
+        return new Vec(loc.getX(), loc.getY(), loc.getZ());
     }
 
     @Override
     public Loc getLoc() {
-        if (isValid()) return new Loc(new DPlayer(player));
+        if (isValid()) return new Loc(this);
         else return new Loc();
     }
 

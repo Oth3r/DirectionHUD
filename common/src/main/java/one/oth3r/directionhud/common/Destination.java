@@ -1882,11 +1882,11 @@ public class Destination {
 
                 // remove from both inboxes
                 DHud.inbox.delete(player,ID,false);
-                DHud.inbox.delete(target,ID,false);
+                target.runOwned(() -> DHud.inbox.delete(target,ID,false));
 
                 //different message based on the type
                 if (type.equals(ProcessType.accept)) {
-                    set(target,player);
+                    target.runOwned(() -> set(target,player));
                 } else if (type.equals(ProcessType.deny)) {
                     target.sendMessage(CUtl.tag().append(LANG.msg("denied",player.getHighlightedName())));
                     player.sendMessage(CUtl.tag().append(LANG.msg("deny",target.getHighlightedName())));

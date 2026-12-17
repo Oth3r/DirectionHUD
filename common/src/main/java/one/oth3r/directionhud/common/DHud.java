@@ -82,8 +82,10 @@ public class DHud {
         FileData.loadFiles();
         // fully reload the players
         for (DPlayer pl: Utl.getPlayers()) {
-            Events.playerSoftLeave(pl);
-            Events.playerJoin(pl);
+            pl.runOwned(() -> {
+                Events.playerSoftLeave(pl);
+                Events.playerJoin(pl);
+            });
         }
         if (player == null) DirectionHUD.LOGGER.info(LANG.msg("reload").toString());
         else player.sendMessage(CUtl.tag().append(LANG.msg("reload").color(DColors.REFRESH)));
@@ -170,7 +172,9 @@ public class DHud {
                     if (!FileData.getConfig().getOnline()) target = new DPlayer(entry.get("player_name"));
                     if (target.isValid()) {
                         // search for the opposite type of the player and the id to match it in target inbox and remove
-                        removeEntry(target, DHud.inbox.search(target, type,"id",entry.get("id")));
+                        DPlayer recipient = target;
+                        String id = entry.get("id");
+                        recipient.runOwned(() -> removeEntry(recipient, search(recipient, type, "id", id)));
                     }
                     //remove from player
                     iterator.remove();
@@ -219,17 +223,16 @@ public class DHud {
         public static void addTracking(DPlayer target, DPlayer from, int time) {
             String ID = Helper.createID();
             // create the track request for the target
-            ArrayList<HashMap<String, String>> inbox = target.getPCache().getInbox();
             HashMap<String, String> entry = new HashMap<>();
             entry.put("type", Type.track_request.toString());
             entry.put("player_name",from.getName());
             entry.put("player_uuid",from.getUUID());
             entry.put("id",ID);
             entry.put("expire", String.valueOf(time));
-            inbox.add(0,entry);
-            target.getPCache().setInbox(inbox);
+            HashMap<String, String> request = entry;
+            target.runOwned(() -> target.getPCache().getInbox().add(0, request));
             // create the track pending for the requester
-            inbox = from.getPCache().getInbox();
+            ArrayList<HashMap<String, String>> inbox = from.getPCache().getInbox();
             entry = new HashMap<>();
             entry.put("type", Type.track_pending.toString());
             entry.put("player_name",target.getName());
@@ -250,7 +253,6 @@ public class DHud {
         public static void addDest(DPlayer target, DPlayer from, int time, Dest dest) {
             if (!dest.hasXYZ() || dest.getDimension() == null) return;
 
-            ArrayList<HashMap<String, String>> inbox = target.getPCache().getInbox();
             HashMap<String, String> entry = new HashMap<>();
             entry.put("type", Type.destination.name());
             entry.put("player_name",from.getName());
@@ -259,7 +261,7 @@ public class DHud {
             entry.put("expire",String.valueOf(time));
             entry.put("dest",dest.toString());
             // add to the top of the list
-            inbox.add(0,entry);
+            target.runOwned(() -> target.getPCache().getInbox().add(0, entry));
         }
 
         /**

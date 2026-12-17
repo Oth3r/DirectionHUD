@@ -13,13 +13,15 @@ import org.bukkit.event.player.PlayerQuitEvent;
 public class EventManager implements Listener {
     @EventHandler
     public static void playerJoin(PlayerJoinEvent event) {
-        Events.playerJoin(new DPlayer(event.getPlayer()));
+        DPlayer player = new DPlayer(event.getPlayer());
+        Events.playerJoin(player);
+        PlayerLoops.join(player);
     }
 
     @EventHandler
     public static void playerQuit(PlayerQuitEvent event) {
+        PlayerLoops.quit(event.getPlayer());
         Events.playerLeave(new DPlayer(event.getPlayer()));
-        DirectionHUD.getData().getClientPlayers().remove(new DPlayer(event.getPlayer()));
     }
 
     @EventHandler
