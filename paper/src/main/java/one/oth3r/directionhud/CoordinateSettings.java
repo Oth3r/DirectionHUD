@@ -71,10 +71,10 @@ final class CoordinateSettings {
             case "saved" -> board.mine(p);
             case "global" -> s.saved(true,0);
             case "lastdeath" -> s.deaths(0);
-            case "navigation" -> s.navigation();
+            case "navigation", "settings" -> s.navigation();
             case "inbox" -> s.inbox(0);
             case "preset" -> s.presets(0);
-            default -> s.home();
+            default -> back.run();
             }
         }catch(IllegalArgumentException ex){board.error(p,ex.getMessage());}
     }
@@ -117,7 +117,7 @@ final class CoordinateSettings {
                 int index=actions.size();
                 actions.add(fn);
                 return ActionButton.create(text(name,color),null,145,
-                        DialogAction.customClick(Key.key("jjcoor","settings/"+token+"/"+index),null));
+                        DialogAction.customClick(Key.key("jjwarp","settings/"+token+"/"+index),null));
             }
             void show(String title,String detail,List<DialogInput> inputs,List<ActionButton> buttons,Runnable back){
                 var cancel=button(inputs.isEmpty()?"返回":"取消",WHITE,v->{board.sound(p,"back");back.run();});
@@ -191,17 +191,6 @@ final class CoordinateSettings {
                 try{run.run();}catch(IllegalArgumentException e){board.error(p,e.getMessage());}
             });
         }
-        void home(){
-            List<Choice> entries=new ArrayList<>(List.of(opt("信息栏",this::hud),opt("目的地",this::dest),
-                    opt("收件箱",()->inbox(0)),opt("颜色预设",()->presets(0))));
-            if(Helper.checkEnabled(d).reload())entries.add(opt("重载配置",()->confirm("重新加载坐标插件配置？",this::home,()->{
-                require(Helper.checkEnabled(d).reload());DHud.reload(d);home();
-            })));
-            if(!p.hasResourcePack()){menu("坐标设置","",()->p.closeInventory(),entries.toArray(Choice[]::new));return;}
-            var w=frame(0,List.of(),exit);
-            for(int i=0;i<entries.size();i++)bind(w,new int[]{9,14,27,32,39}[i],i==4?3:4,entries.get(i).run);
-            w.open(p);
-        }
         void hud(){
             require(Helper.checkEnabled(d).hud());
             var cfg=d.getPData().getHud().getSetting();
@@ -214,8 +203,8 @@ final class CoordinateSettings {
                 opt("恢复默认",()->confirm("恢复信息栏显示设置？",this::hud,()->{
                     require(Helper.checkEnabled(d).hud());Hud.settings.reset(d,Hud.Setting.none,false);hud();
                 })));
-            if(!p.hasResourcePack()){menu("信息栏","",this::home,options.toArray(Choice[]::new));return;}
-            var w=frame(1,List.of(),this::home);
+            if(!p.hasResourcePack()){menu("信息栏","",exit,options.toArray(Choice[]::new));return;}
+            var w=frame(1,List.of(),exit);
             for(int i=0;i<6;i++)bind(w,new int[]{9,12,15,27,32,37}[i],i<3?3:i==5?7:4,options.get(i).run);
             w.open(p);
         }
@@ -282,7 +271,7 @@ final class CoordinateSettings {
                         require(d.getPData().getColorPresets().contains(entry));DHud.preset.custom.delete(d,name,false);again.run();
                     })))));
             }
-            page("颜色预设",list,n,this::presets,this::home,opt("新增预设",()->input("预设名称","",again,name->
+            page("颜色预设",list,n,this::presets,exit,opt("新增预设",()->input("预设名称","",again,name->
                     palette(again,v->{DHud.preset.custom.save(d,name,v,false);again.run();}))));
         }
         void modules(int page){
@@ -374,10 +363,10 @@ final class CoordinateSettings {
                 opt("停止导航",()->{Destination.dest.clear(d,1);dest();}),
                 opt("我的坐标",()->board.mine(p)),
                 opt("发布坐标",()->board.publish(p)),
-                opt("死亡记录",()->deaths(0)),opt("导航设置",this::navigation),
+                opt("死亡记录",()->deaths(0)),opt("导航设置",()->navigation(this::dest)),
                 opt("发送坐标",()->send(new Dest(d,null,null),this::dest)),opt("追踪玩家",this::track));
-            if(!p.hasResourcePack()){menu("目的地","",this::home,options.toArray(Choice[]::new));return;}
-            var w=frame(2,List.of(),this::home);
+            if(!p.hasResourcePack()){menu("目的地","",exit,options.toArray(Choice[]::new));return;}
+            var w=frame(2,List.of(),exit);
             for(int i=0;i<8;i++)bind(w,i/2*9+i%2*5,4,options.get(i).run);
             w.open(p);
         }
@@ -452,7 +441,8 @@ final class CoordinateSettings {
                 choices.add(opt(Dimension.getName(loc.getDimension())+" "+loc.getXYZ(),()->detail(new Dest(loc,"死亡位置",null),false,()->deaths(n))));
             page("死亡记录",choices,n,this::deaths,this::dest);
         }
-        void navigation(){
+        void navigation(){navigation(exit);}
+        void navigation(Runnable back){
             require(Helper.checkEnabled(d).destination());
             List<Choice> list=new ArrayList<>();
             for(var key:Destination.Setting.values()){
@@ -477,23 +467,23 @@ final class CoordinateSettings {
                 };
                 Consumer<String> change=v->{
                     require(Helper.checkEnabled(d).destination());
-                    Destination.settings.change(d,key,v,false);navigation();
+                    Destination.settings.change(d,key,v,false);navigation(back);
                 };
                 if(value instanceof Boolean flag)list.add(opt(label+"："+toggle(flag),()->change.accept(flag?"off":"on")));
-                else if(Destination.Setting.colors().contains(key))list.add(opt(label+" "+value,()->palette(this::navigation,change)));
+                else if(Destination.Setting.colors().contains(key))list.add(opt(label+" "+value,()->palette(()->navigation(back),change)));
                 else if(key==Destination.Setting.autoclear_rad)
-                    list.add(opt(label+"："+value,()->input("抵达半径（1～15 格）",""+value,this::navigation,v->change.accept(""+number(v,1,15)))));
+                    list.add(opt(label+"："+value,()->input("抵达半径（1～15 格）",""+value,()->navigation(back),v->change.accept(""+number(v,1,15)))));
                 else{
                     boolean instant="instant".equals(value);
                     list.add(opt(label+"："+(instant?"直接":"申请"),()->{
-                        if(instant)change.accept("request");else confirm("允许其他玩家无需申请直接追踪你？",this::navigation,()->change.accept("instant"));
+                        if(instant)change.accept("request");else confirm("允许其他玩家无需申请直接追踪你？",()->navigation(back),()->change.accept("instant"));
                     }));
                 }
             }
-            list.add(opt("恢复默认",()->confirm("重置全部导航设置？",this::navigation,()->{
-                Destination.settings.reset(d,Destination.Setting.none,false);navigation();
+            list.add(opt("恢复默认",()->confirm("重置全部导航设置？",()->navigation(back),()->{
+                Destination.settings.reset(d,Destination.Setting.none,false);navigation(back);
             })));
-            menu("导航设置","",this::dest,list.toArray(Choice[]::new));
+            menu("导航设置","",back,list.toArray(Choice[]::new));
         }
         void send(Dest target,Runnable back){
             require(Helper.checkEnabled(d).send());
@@ -536,7 +526,7 @@ final class CoordinateSettings {
                     }
                 }));
             }
-            page("收件箱",list,n,this::inbox,this::home);
+            page("收件箱",list,n,this::inbox,exit);
         }
     }
 }

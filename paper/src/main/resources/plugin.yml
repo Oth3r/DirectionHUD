@@ -1,19 +1,19 @@
-name: JiuJiuCoordinates
-description: 显示坐标、导航、追踪与死亡记录。
+name: JiuJiuwarp
+description: 全服玩家传送点与导航。
 website: https://github.com/Oth3r/DirectionHUD
 version: '${version}'
 author: "Oth3r"
 main: one.oth3r.directionhud.DirectionHUD
 api-version: 26.2
 folia-supported: true
-depend: [OtterLib]
-softdepend: [JiuJiuLib]
+depend: [OtterLib, JiuJiuLib]
+softdepend: [WorldGuard, Vault, PlaceholderAPI, JiuJiuEco]
 libraries:
   - org.apache.commons:commons-configuration2:2.15.1
 commands:
-  jjcoor:
-    description: 坐标、导航与显示设置
-    usage: "/jjcoor [hud|dest|inbox|preset|reload]"
+  jjwarp:
+    description: 全服传送点
+    usage: "/jjwarp [create|go|list|help|reload]"
 permissions:
   directionhud.hud:
     description: 使用信息栏

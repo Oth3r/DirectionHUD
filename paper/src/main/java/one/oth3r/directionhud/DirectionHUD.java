@@ -14,10 +14,11 @@ import org.jetbrains.annotations.NotNull;
 import java.util.Objects;
 import java.util.logging.Logger;
 
-public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
+public class DirectionHUD extends com.artillexstudios.jiujiuwarps.JiuJiuWarps implements PluginMessageListener {
     public static Logger LOGGER;
     private PlaceBoard board;
 
+    public void publish(org.bukkit.entity.Player player){ if(board!=null) board.publish(player); }
     public boolean hasBoard(){return board!=null;}
     public void openSettings(org.bukkit.entity.Player player,String page){
         if(board!=null)board.settings(player,page);
@@ -37,7 +38,7 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
     }
 
     @Override
-    public void onEnable() {
+    public void enable() {
         getData().setPlugin(this);
         var folder = getDataFolder().toPath();
         var previous = folder.resolveSibling("DirectionHUD");
@@ -62,8 +63,10 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
                 getLogger().log(java.util.logging.Level.SEVERE, "无法加载玩家坐标，已保留原文件。", e);
             }
         }
+        super.enable();
+        if (board != null) board.connect();
         DHUDCommand handler = new DHUDCommand();
-        var root = Objects.requireNonNull(getCommand("jjcoor"));
+        var root = Objects.requireNonNull(getCommand("jjwarp"));
         root.setExecutor(handler);
         root.setTabCompleter(handler);
 
@@ -79,8 +82,10 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
     }
 
     @Override
-    public void onDisable() {
+    public void disable() {
         if (board != null) { board.close(); board = null; }
+        WarpBridge.ready=false;
+        super.disable();
         PlayerLoops.stop();
         getServer().getGlobalRegionScheduler().cancelTasks(this);
         getServer().getAsyncScheduler().cancelTasks(this);
@@ -98,7 +103,7 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
     }
 
     @Override
-    public void onPluginMessageReceived(@NotNull String channel, org.bukkit.entity.@NotNull Player player, byte @NotNull [] message) {
+    public void onPluginMessageReceived(@NotNull String channel, org.bukkit.entity.Player player, byte[] message) {
 
         if (channel.equals(PacketHelper.getChannel(Assets.packets.INITIALIZATION))) {
             // if the client has directionhud, add them to the list & send the data packets

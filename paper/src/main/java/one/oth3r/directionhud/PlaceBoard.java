@@ -106,7 +106,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
                 && p.hasPermission("directionhud.destination") && p.hasPermission("jjcoor.board");
     }
     private boolean publishing(Player p){
-        return p.hasPermission("jjcoor.publish") && !excluded.contains(p.getWorld().getName());
+        return p.hasPermission("jiujiuwarps.create") && p.hasPermission("jjcoor.publish") && !excluded.contains(p.getWorld().getName());
     }
     void later(Player p,Runnable action){
         if(!closed && plugin.isEnabled())p.getScheduler().run(plugin,t->{
@@ -152,10 +152,11 @@ final class PlaceBoard implements Listener, AutoCloseable {
     }
 
     void mine(Player p){show(p,new View(Tab.MINE));}
+    void connect(){store.connect();}
     void publish(Player p){publish(p,new View(Tab.MINE));}
     private void publish(Player p,View view){
         if(!allowed(p))return;
-        if(!publishing(p) || !Dimension.checkValid(p.getWorld().getName())){error(p,"当前位置不能发布。");return;}
+        if(!WarpBridge.ready || !publishing(p) || !Dimension.checkValid(p.getWorld().getName())){error(p,"当前位置不能发布。");return;}
         var loc=p.getLocation();
         Place draft=new Place(UUID.randomUUID(),p.getUniqueId(),p.getName(),"","",
                 "PLAYER_HEAD",
@@ -170,7 +171,8 @@ final class PlaceBoard implements Listener, AutoCloseable {
         settings.forget(user);
         prompts.remove(user);
         capture(p);
-        State state=store.read();
+        if(!WarpBridge.ready){error(p,"传送点正在加载，请稍后再试。");return;}
+        State state=store.read(p);
         List<Place> entries=state.find(user,request.tab,request.search);
         int count=Math.max(1,(entries.size()+27)/28);
         int page=Math.clamp(request.page,0,count-1);
@@ -205,8 +207,8 @@ final class PlaceBoard implements Listener, AutoCloseable {
         int degrees=Math.floorMod(Math.round(yaw+180),360);
         return compass(degrees)+"（"+degrees+"°）";
     }
-    private static Component mouse(boolean right,String what){
-        return text(right?"\ue001":"\ue000",0xffffff).font(MOUSE).append(text(" "+what,WHITE).font(Key.key("minecraft:default")));
+    static Component mouse(boolean right,String what){
+        return Component.empty().font(Key.key("minecraft:default")).append(text(right?"\ue001":"\ue000",0xffffff).font(MOUSE)).append(text(" "+what,WHITE));
     }
     static Component placeName(Place e){
         return Component.empty().append(text(e.name(),0xffffff).decorate(TextDecoration.BOLD))
@@ -240,7 +242,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         }
         return lines;
     }
-    enum Operation { NAVIGATE, FAVORITE, EDIT, CONFIRM_DELETE, NONE }
+    enum Operation { TELEPORT, FAVORITE, EDIT, CONFIRM_DELETE, NONE }
     static Operation operation(Tab tab,ClickType click,boolean own,boolean moderator){
         if(tab==Tab.MINE){
             if(!own)return Operation.NONE;
@@ -251,7 +253,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
             };
         }
         return switch(click){
-            case LEFT -> Operation.NAVIGATE;
+            case LEFT -> Operation.TELEPORT;
             case RIGHT -> Operation.FAVORITE;
             case SHIFT_RIGHT -> !own && moderator ? Operation.CONFIRM_DELETE : Operation.NONE;
             default -> Operation.NONE;
@@ -266,7 +268,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         if(tab==Tab.MINE){
             lines.add(mouse(false,"编辑").appendSpace().append(mouse(true,"删除")));
         }else{
-            lines.add(mouse(false,"导航").appendSpace().append(mouse(true,starred?"取消收藏":"收藏")));
+            lines.add(mouse(false,"传送").appendSpace().append(mouse(true,starred?"取消收藏":"收藏")));
             if(!e.owner().equals(p.getUniqueId()) && p.hasPermission("jjcoor.moderate"))
                 lines.add(text("Shift + 右键下架",GRAY));
         }
@@ -281,19 +283,17 @@ final class PlaceBoard implements Listener, AutoCloseable {
         Player p=c.player();
         if(!allowed(p))return;
         UUID user=p.getUniqueId();
-        if(!store.read().places().contains(place)){
+        if(WarpBridge.resolve(place)==null){
             error(p,"坐标已变化，请重新选择。");
             show(p,view);return;
         }
         boolean own=user.equals(place.owner());
         switch(operation(view.tab,c.type(),own,c.type()==ClickType.SHIFT_RIGHT && p.hasPermission("jjcoor.moderate"))){
-            case NAVIGATE -> {
-                if(!Dimension.checkValid(place.world())){error(p,"目标世界不可用。");return;}
+            case TELEPORT -> {
+                var warp=WarpBridge.resolve(place);
+                if(warp==null || !p.hasPermission("jiujiuwarps.use")){error(p,"该传送点已失效或无权使用。");return;}
                 p.closeInventory();
-                DPlayer player=new DPlayer(p);
-                Dest target=new Dest(place.x(),place.y(),place.z(),place.world(),place.name(),"#A2E4DD");
-                boolean success=Destination.dest.trySet(player,target,false);
-                sound(p,success?"success":"error");
+                warp.teleportPlayer(p);
             }
             case FAVORITE -> {
                 if(place.visible())write(p,view,s->s.star(user,place,!starred),starred?"已取消收藏":"已收藏");
@@ -316,7 +316,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         var before=p.getOpenInventory().getTopInventory();
         var session=new java.lang.ref.WeakReference<>(p);
         var screen=new java.lang.ref.WeakReference<>(before);
-        store.submit(change,added,price,wallet,err->{
+        store.submit(p,change,added,price,wallet,err->{
             saving.remove(id);
             Player viewer=session.get();
             if(viewer!=null)later(viewer,()->{
@@ -330,7 +330,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
     }
     private static ActionButton option(String token,String key,String label,int color){
         return ActionButton.create(text(label,color),null,125,
-                DialogAction.customClick(Key.key("jjcoor",token+"/"+key),null));
+                DialogAction.customClick(Key.key("jjwarp",token+"/"+key),null));
     }
     private void ask(Player p,View view,Action action,Place e){
         String token=UUID.randomUUID().toString();
@@ -378,7 +378,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
     }
     @EventHandler public void response(PlayerCustomClickEvent event){
         Key id=event.getIdentifier();
-        if(!id.namespace().equals("jjcoor") || !(event.getCommonConnection() instanceof PlayerGameConnection conn))return;
+        if(!id.namespace().equals("jjwarp") || !(event.getCommonConnection() instanceof PlayerGameConnection conn))return;
         Player p=conn.getPlayer();
         UUID user=p.getUniqueId();
         if(id.value().startsWith("settings/")){settings.response(p,event);return;}

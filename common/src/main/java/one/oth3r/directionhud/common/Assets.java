@@ -46,25 +46,25 @@ public class Assets {
     }
 
     public static class cmdUsage {
-        public static final String hud = "/jjcoor hud";
-        public static final String hudColor = "/jjcoor hud color";
-        public static final String hudModules = "/jjcoor hud modules (order, toggle, reset)";
-        public static final String hudModulesReset = "/jjcoor hud modules reset <all 或模块标识> (confirm)";
-        public static final String hudSettings = "/jjcoor hud settings";
-        public static final String dest = "/jjcoor dest";
+        public static final String hud = "/jjwarp hud";
+        public static final String hudColor = "/jjwarp hud color";
+        public static final String hudModules = "/jjwarp hud modules (order, toggle, reset)";
+        public static final String hudModulesReset = "/jjwarp hud modules reset <all 或模块标识> (confirm)";
+        public static final String hudSettings = "/jjwarp hud settings";
+        public static final String dest = "/jjwarp dest";
         public static final String destAdd = "... add <名称> (x) (y) (z) (维度) (颜色)";
-        public static String destSet = "/jjcoor dest set <x> (y) <z> (维度) (convert)";
-        public static final String destLastdeath = "/jjcoor dest lastdeath";
-        public static final String destClear = "/jjcoor dest clear";
-        public static String destSaved = "/jjcoor dest saved (add, delete, edit, set, send)";
-        public static String destGlobal = "/jjcoor dest global (set) (名称)";
-        public static String destGlobalPerms = "/jjcoor dest global (add, delete, edit, set)";
-        public static final String destSettings = "/jjcoor dest settings";
-        public static final String destSend = "/jjcoor dest send <玩家名> (名称) (x) (y) (z) (维度) (颜色)";
-        public static final String destTrack = "/jjcoor dest track (set, accept, deny, cancel) <玩家名> | /jjcoor dest track clear";
-        public static final String destTrackClear = "/jjcoor dest track clear";
-        public static final String reload = "/jjcoor reload";
-        public static final String inbox = "/jjcoor inbox";
+        public static String destSet = "/jjwarp dest set <x> (y) <z> (维度) (convert)";
+        public static final String destLastdeath = "/jjwarp dest lastdeath";
+        public static final String destClear = "/jjwarp dest clear";
+        public static String destSaved = "/jjwarp dest saved (add, delete, edit, set, send)";
+        public static String destGlobal = "/jjwarp dest global (set) (名称)";
+        public static String destGlobalPerms = "/jjwarp dest global (add, delete, edit, set)";
+        public static final String destSettings = "/jjwarp dest settings";
+        public static final String destSend = "/jjwarp dest send <玩家名> (名称) (x) (y) (z) (维度) (颜色)";
+        public static final String destTrack = "/jjwarp dest track (set, accept, deny, cancel) <玩家名> | /jjwarp dest track clear";
+        public static final String destTrackClear = "/jjwarp dest track clear";
+        public static final String reload = "/jjwarp reload";
+        public static final String inbox = "/jjwarp inbox";
     }
 
     public static class symbols {

@@ -28,6 +28,7 @@ final class SharedPlaces implements AutoCloseable {
         }
         boolean starred(UUID user, UUID id) { return stars.getOrDefault(user,Set.of()).contains(id); }
         List<Place> find(UUID user, Tab tab, String query) {
+            if(tab==Tab.ALL && places.stream().allMatch(Place::visible))return places;
             String q = query.strip().toLowerCase(Locale.ROOT);
             return places.stream().filter(p -> switch(tab) {
                 case MINE -> p.visible && p.owner.equals(user);
@@ -57,9 +58,9 @@ final class SharedPlaces implements AutoCloseable {
             if (!next.visible || (old!=null && !old.visible) || !next.owner.equals(user) || next.name.isBlank() || next.name.length()>18 || next.note.length()>40
                     || (old!=null && (!old.id.equals(next.id) || next.version!=old.version+1)))
                 throw new IllegalArgumentException("坐标信息无效。");
-            if (places.stream().anyMatch(p -> p.owner.equals(user) && !p.equals(old)
+            if (places.stream().anyMatch(p -> !p.equals(old)
                     && (p.id.equals(next.id) || p.visible && p.name.equalsIgnoreCase(next.name))))
-                throw new IllegalArgumentException("你已有同名坐标。");
+                throw new IllegalArgumentException("已有同名坐标。");
             if (old == null) {
                 if (places.stream().filter(Place::visible).count()>=10000 || places.stream().filter(p->p.visible && p.owner.equals(user)).count()>=limit)
                     throw new IllegalArgumentException("已达到坐标数量上限。");
@@ -96,11 +97,14 @@ final class SharedPlaces implements AutoCloseable {
         }
         worker.allowCoreThreadTimeOut(true);
     }
+    private boolean connected;
+    void connect(){ connected=true; state=new State(List.of(),Map.of()); }
+    State read(org.bukkit.entity.Player p){return connected?WarpBridge.read(p):state;}
     State read() { return state; }
-    private void save(State changed,Place added,int price,CurrencyService wallet) throws IOException {
-        String data=json.toJson(changed);
+    private void save(org.bukkit.entity.Player player, State before,State changed,Place added,int price,CurrencyService wallet) throws IOException {
+        String data=connected?null:json.toJson(changed);
         if(added==null || price==0){
-            JsonStorage.replace(file,data);
+            if(connected)WarpBridge.persist(player,before,changed,added); else JsonStorage.replace(file,data);
             return;
         }
         UUID user=added.owner();
@@ -120,7 +124,7 @@ final class SharedPlaces implements AutoCloseable {
                         ?"J 点不足，发布需要 "+price+" J点。":"扣款失败，未发布坐标。");
             }
             try {
-                JsonStorage.replace(file,data);
+                if(connected)WarpBridge.persist(player,before,changed,added); else JsonStorage.replace(file,data);
                 settled=true;
             } catch(IOException | RuntimeException failure){
                 log.severe("坐标保存失败 "+added.id()+": "+failure);
@@ -142,13 +146,17 @@ final class SharedPlaces implements AutoCloseable {
         submit(edit,null,0,null,done);
     }
     void submit(UnaryOperator<State> edit,Place added,int price,CurrencyService wallet,Consumer<String> done) {
+        submit(null,edit,added,price,wallet,done);
+    }
+    void submit(org.bukkit.entity.Player player,UnaryOperator<State> edit,Place added,int price,CurrencyService wallet,Consumer<String> done) {
         try {
             worker.execute(() -> {
                 String error = null;
                 try {
-                    State changed = edit.apply(state);
-                    save(changed,added,price,wallet);
-                    state = changed;
+                    State before=read(player);
+                    State changed = edit.apply(before);
+                    save(player,before,changed,added,price,wallet);
+                    if(!connected)state = changed;
                 } catch (IllegalArgumentException invalid) {
                     error = Objects.requireNonNullElse(invalid.getMessage(),"操作无效。");
                 } catch (Exception | LinkageError failed) {

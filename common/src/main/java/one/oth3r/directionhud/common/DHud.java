@@ -70,7 +70,7 @@ public class DHud {
     }
 
     public static CTxT RELOAD_BUTTON = LANG.btn("reload").wrapper().color(Assets.mainColors.reload)
-            .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor reload"))
+            .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjwarp reload"))
             .hover(HoverAction.of(new CTxT(Assets.cmdUsage.reload).color(Assets.mainColors.reload).append("\n").append(LANG.hover("reload"))));
 
     /**
@@ -93,7 +93,7 @@ public class DHud {
         public static final Lang LANG = new Lang("dhud.inbox.");
 
         public static CTxT BUTTON = LANG.btn().wrapper().color(Assets.mainColors.inbox)
-                .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor inbox"))
+                .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjwarp inbox"))
                 .hover(HoverAction.of(new CTxT(Assets.cmdUsage.inbox).color(Assets.mainColors.inbox).append("\n").append(LANG.hover())));
 
         public static void CMDExecutor(DPlayer player, String[] args) {
@@ -322,11 +322,11 @@ public class DHud {
                             // accept & deny buttons
                             .append(CUtl.LANG.btn("accept").wrapper().color(DColors.YES)
                                     .hover(HoverAction.of(CUtl.LANG.hover("accept").color(DColors.YES)))
-                                    .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor dest track accept-r "+name)))
+                                    .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjwarp dest track accept-r "+name)))
                             .append(" ")
                             .append(CUtl.LANG.btn("deny").wrapper().color(DColors.NO)
                                     .hover(HoverAction.of(CUtl.LANG.hover("deny").color(DColors.NO)))
-                                    .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor dest track deny-r "+name)));
+                                    .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjwarp dest track deny-r "+name)));
                 case track_pending ->
                         msg.append(LANG.ui("track_pending",time).color(CUtl.p())).append(" ")
                             // to / from
@@ -334,13 +334,13 @@ public class DHud {
                             // cancel button
                             .append(CUtl.LANG.btn("cancel").wrapper().color(DColors.DELETE)
                                     .hover(HoverAction.of(CUtl.LANG.hover("cancel").color(DColors.DELETE)))
-                                    .click(ClickAction.of(ClickActions.RUN_COMMAND, "/jjcoor dest track cancel-r "+name)));
+                                    .click(ClickAction.of(ClickActions.RUN_COMMAND, "/jjwarp dest track cancel-r "+name)));
                 case destination ->
                         msg.append(LANG.ui("destination",time).color(CUtl.p())).append(" ")
                             // x button
                             .append(new CTxT(Assets.symbols.x).wrapper().color(DColors.DELETE)
                                     .hover(HoverAction.of(LANG.hover("clear").color(DColors.DELETE)))
-                                    .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor inbox clear "+entry.get("id"))))
+                                    .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjwarp inbox clear "+entry.get("id"))))
                             // to / from
                             .append("\n  ").append(from).append("\n   ")
                             // destination badge
@@ -361,8 +361,8 @@ public class DHud {
             if (listPage.getList().isEmpty()) msg.append("\n ").append(LANG.ui("empty").color(DColors.DESCRIPTION).italic(true)).append("\n");
             // bottom row
             msg.append("\n ")
-                    .append(listPage.getNavButtons(pg,"/jjcoor inbox ")).append(" ")
-                    .append(CUtl.CButton.back("/jjcoor")).append(line);
+                    .append(listPage.getNavButtons(pg,"/jjwarp inbox ")).append(" ")
+                    .append(CUtl.CButton.back("/jjwarp")).append(line);
             player.sendMessage(msg);
         }
     }
@@ -375,12 +375,12 @@ public class DHud {
         public static final Lang LANG = new Lang("dhud.preset.");
 
         public static CTxT BUTTON = LANG.btn().wrapper().color(Assets.mainColors.presets)
-                .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjcoor preset"))
-                .hover(HoverAction.of(new CTxT("/jjcoor presets").color(Assets.mainColors.presets).append("\n").append(LANG.hover())));
+                .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjwarp preset"))
+                .hover(HoverAction.of(new CTxT("/jjwarp presets").color(Assets.mainColors.presets).append("\n").append(LANG.hover())));
 
         public static void colorCMDExecutor(DPlayer player, String[] args) {
             if (args.length != 5) return;
-            // /jjcoor color (settings) (type) (subtype) (set/preset) (color/page)
+            // /jjwarp color (settings) (type) (subtype) (set/preset) (color/page)
             if (Enums.toStringList(Type.values()).contains(args[1])) {
                 Type type = Type.get(args[1]);
                 if (args[3].equals("set")) setColor(player,args[0],type,args[2],args[4]);
@@ -472,7 +472,7 @@ public class DHud {
          * @param color the color to set
          */
         public static void setColor(DPlayer player, String UISettings, Type type, String subtype, String color) {
-            // /jjcoor color (settings) (type) (subtype) set (color)
+            // /jjwarp color (settings) (type) (subtype) set (color)
             switch (type) {
                 case hud -> {
                     Hud.color.setColor(player,UISettings,subtype,color,true);
@@ -504,14 +504,14 @@ public class DHud {
         public static CTxT colorEditor(String color, String UISettings, Type type, String subtype, String stepCMD) {
             CTxT presetsButton = new CTxT("")
                     .append(new CTxT("+").wrapper().color(DColors.ADD)
-                            .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,String.format("/jjcoor preset save \"%s\" ",color)))
+                            .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,String.format("/jjwarp preset save \"%s\" ",color)))
                             .hover(HoverAction.of(LANG.hover("preset.plus",LANG.hover("preset.plus_2").color(color)))))
                     .append(LANG.btn().color(Assets.mainColors.presets).wrapper()
-                            .click(ClickAction.of(ClickActions.RUN_COMMAND,String.format("/jjcoor color %s %s \"%s\" preset default",UISettings,type,subtype)))
+                            .click(ClickAction.of(ClickActions.RUN_COMMAND,String.format("/jjwarp color %s %s \"%s\" preset default",UISettings,type,subtype)))
                             .hover(HoverAction.of(LANG.hover("preset.editor",LANG.hover("preset.editor_2").color(Assets.mainColors.presets)))));
 
             CTxT customButton = LANG.btn("custom").wrapper().color(Assets.mainColors.custom)
-                    .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,String.format("/jjcoor color %s %s \"%s\" set ",UISettings,type,subtype)))
+                    .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,String.format("/jjwarp color %s %s \"%s\" set ",UISettings,type,subtype)))
                     .hover(HoverAction.of(LANG.hover("custom",LANG.hover("custom.2").color(Assets.mainColors.custom))));
 
             CTxT defaultSquare = new CTxT(Assets.symbols.square).color(color).hover(HoverAction.of(CUtl.color.getBadge(color)));
@@ -550,7 +550,7 @@ public class DHud {
                     hsbList.get(plus).color(editedColor.equals(color)?Assets.mainColors.gray:editedColor);
                     if (!editedColor.equals(color)) {
                         hsbList.get(plus).hover(HoverAction.of(LANG.get("color.hover.set",CUtl.color.getBadge(editedColor))));
-                        hsbList.get(plus).click(ClickAction.of(ClickActions.RUN_COMMAND,String.format("/jjcoor color %s %s \"%s\" set \"%s\"",UISettings,type,subtype,editedColor)));
+                        hsbList.get(plus).click(ClickAction.of(ClickActions.RUN_COMMAND,String.format("/jjwarp color %s %s \"%s\" set \"%s\"",UISettings,type,subtype,editedColor)));
                     }
                 }
                 i = i+2;
@@ -587,7 +587,7 @@ public class DHud {
         public static void UI(DPlayer player, String UISettings, Type type, String subtype, String page) {
             if (player.openSettings("preset")) return;
             // top button initialization
-            String clickCMD = String.format("/jjcoor color %s %s \"%s\" ",UISettings,type,subtype);
+            String clickCMD = String.format("/jjwarp color %s %s \"%s\" ",UISettings,type,subtype);
 
             CTxT defaultBtn = LANG.btn("default").color(CUtl.s()).click(ClickAction.of(ClickActions.RUN_COMMAND,clickCMD+"preset default")).wrapper(),
                     minecraftBtn = LANG.btn("minecraft").color(CUtl.s()).click(ClickAction.of(ClickActions.RUN_COMMAND,clickCMD+"preset minecraft")).wrapper(),
@@ -650,11 +650,11 @@ public class DHud {
             }
             // get the correct back button
             String backCMD = switch (type) {
-                case hud -> "/jjcoor hud color "+subtype+" edit "+UISettings;
-                case dest -> "/jjcoor dest settings colorui "+subtype+" "+UISettings;
-                case saved -> "/jjcoor dest saved edit colorui \""+subtype+"\" "+UISettings;
-                case preset -> "/jjcoor preset colorui \""+subtype+"\" "+UISettings;
-                default -> "/jjcoor";
+                case hud -> "/jjwarp hud color "+subtype+" edit "+UISettings;
+                case dest -> "/jjwarp dest settings colorui "+subtype+" "+UISettings;
+                case saved -> "/jjwarp dest saved edit colorui \""+subtype+"\" "+UISettings;
+                case preset -> "/jjwarp preset colorui \""+subtype+"\" "+UISettings;
+                default -> "/jjwarp";
             };
             // final building of the message
             CTxT msg = new CTxT(" ").append(LANG.ui().color(Assets.mainColors.presets))
@@ -750,7 +750,7 @@ public class DHud {
                 msg.append(LANG.ui("custom").color(Assets.mainColors.presets)).append(line);
 
                 CTxT addBtn = new CTxT("+").wrapper().color(DColors.ADD)
-                        .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,"/jjcoor preset save-r "))
+                        .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,"/jjwarp preset save-r "))
                         .hover(HoverAction.of(LANG.hover("save").color(DColors.ADD)));
                 // disable if max saved colors reached
                 if (player.getPData().getColorPresets().size() >= FileData.getConfig().getMaxColorPresets())
@@ -763,16 +763,16 @@ public class DHud {
                     msg.append("\n ")
                             // X BUTTON
                             .append(new CTxT(Assets.symbols.x).color(DColors.DELETE).wrapper()
-                                    .click(ClickAction.of(ClickActions.RUN_COMMAND,String.format("/jjcoor preset delete-r \"%s\"",name)))
+                                    .click(ClickAction.of(ClickActions.RUN_COMMAND,String.format("/jjwarp preset delete-r \"%s\"",name)))
                                     .hover(HoverAction.of(LANG.hover("delete",getBadge(preset,true)).color(DColors.DELETE))))
                             .append(" ")
                             // COLOR
                             .append(new CTxT(Assets.symbols.square).color(color).wrapper()
-                                    .click(ClickAction.of(ClickActions.RUN_COMMAND,String.format("/jjcoor preset colorui \"%s\" normal",name)))
+                                    .click(ClickAction.of(ClickActions.RUN_COMMAND,String.format("/jjwarp preset colorui \"%s\" normal",name)))
                                     .hover(HoverAction.of(LANG.hover("color",CUtl.color.getBadge(color)))))
                             // NAME
                             .append(new CTxT(name).color(color).wrapper()
-                                    .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,String.format("/jjcoor preset rename-r \"%s\" ",name)))
+                                    .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,String.format("/jjwarp preset rename-r \"%s\" ",name)))
                                     .hover(HoverAction.of(LANG.hover("rename",getBadge(preset,false)))));
                 }
 
@@ -783,8 +783,8 @@ public class DHud {
                 }
                 msg.append("\n\n ")
                         .append(addBtn).append(" ")
-                        .append(listPage.getNavButtons(pg,"/jjcoor preset "))
-                        .append(" ").append(CUtl.CButton.back("/jjcoor"))
+                        .append(listPage.getNavButtons(pg,"/jjwarp preset "))
+                        .append(" ").append(CUtl.CButton.back("/jjwarp"))
                         .append(line);
                 player.sendMessage(msg);
             }
@@ -807,8 +807,8 @@ public class DHud {
 
                 msg.append(" ").append(LANG.ui("color").color(currentColor))
                         .append(line).append("\n")
-                        .append(preset.colorEditor(currentColor,UISettings,Type.preset,name,"/jjcoor preset colorui \""+name+"\" %s"))
-                        .append("\n\n           ").append(CUtl.CButton.back(String.format("/jjcoor preset \"%s\"",name))).append(line);
+                        .append(preset.colorEditor(currentColor,UISettings,Type.preset,name,"/jjwarp preset colorui \""+name+"\" %s"))
+                        .append("\n\n           ").append(CUtl.CButton.back(String.format("/jjwarp preset \"%s\"",name))).append(line);
                 player.sendMessage(msg);
             }
 

@@ -1,0 +1,112 @@
+# 文档： https://docs.artillex-studios.com/axplayerwarps.html
+# 物品配置文档： https://docs.artillex-studios.com/item-builder.html
+
+title: "&0&l啾啾传送点 · &8白名单 · %warp%"
+# 界面行数，可选1～6。
+rows: 5
+# 每页显示的传送点数量，不应超过界面可用槽位。
+page-size: 21
+# 界面自动刷新间隔。
+# 单位为游戏刻，20刻约1秒。
+# 设为-1关闭自动刷新。
+auto-update-ticks: -1
+
+# ----- 固定按钮 -----
+
+whitelisted:
+  material: WHITE_CANDLE
+  name: "&#33EEBB&l%player%"
+  lore:
+    - "&#AAAAAA此玩家已加入白名单。"
+    - " "
+    - "&#33EEBB加入时间： &#BBFFDD%added-date%"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD移出白名单"
+
+# 可添加装饰项，使用互不冲突的槽位。
+filler:
+  name: " "
+  slot:
+    - "0-9"
+    - "17-18"
+    - "26-27"
+    - "35-44"
+  type: WHITE_STAINED_GLASS_PANE
+
+add:
+  slot: 0
+  # 以下名称使用小型大写装饰字符。
+  name: "&#33EEBB&l添加白名单"
+  type: NAME_TAG
+  lore:
+    - "&#AAAAAA设为白名单模式时，"
+    - "&#AAAAAA仅白名单内的玩家可以使用。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD添加白名单玩家"
+    - "&#33EEBB&l蹲下 + 右键 &#DDDDDD» &#BBFFDD清空白名单"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+
+back:
+  slot: 8
+  name: "&#33EEBB&l返回"
+  type: BARRIER
+  lore:
+    - " "
+    - " &f点击返回"
+    - " &f上一级菜单。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD返回上一级"
+  actions:
+    - "[BACK]"
+    - "[SOUND] ui.button.click|1|1"
+
+previous-page:
+  slot: 39
+  material: "ARROW"
+  name: "&#33EEBB&l上一页"
+  lore:
+    - " "
+    - " &f点击返回"
+    - " &f上一页。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD上一页"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+    - "[PAGE] previous"
+
+refresh:
+  slot: 40
+  material: "SUNFLOWER"
+  name: "&#33EEBB&l刷新"
+  lore:
+    - " "
+    - " &f点击"
+    - " &f刷新当前页面。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD刷新页面"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+    - "[REFRESH]"
+
+next-page:
+  slot: 41
+  material: "ARROW"
+  name: "&#33EEBB&l下一页"
+  lore:
+    - " "
+    - " &f点击前往"
+    - " &f下一页。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD下一页"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+    - "[PAGE] next"
+
+#decoration-example:
+#  slot: 10
+#  type: STONE
+#  name: "&e装饰示例"
+#  actions:
+#    - "[MENU] close"
+#    - "[MESSAGE] &#FF0000提示示例"

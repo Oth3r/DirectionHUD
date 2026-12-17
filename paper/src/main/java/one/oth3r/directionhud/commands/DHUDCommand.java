@@ -14,11 +14,16 @@ import java.util.List;
 public class DHUDCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        String sub = args.length == 0 ? "" : args[0].toLowerCase(java.util.Locale.ROOT);
+        if (List.of("list","help","open","go","warp","edit","delete","info","settings").contains(sub)) {
+            String routed = sub.equals("list") ? "jjwarpplus" : "jjwarpplus " + String.join(" ",args);
+            return org.bukkit.Bukkit.dispatchCommand(sender,routed);
+        }
         if (!(sender instanceof org.bukkit.entity.Player plr)) {
             if (sender.hasPermission("directionhud.reload") && args.length == 1 && args[0].equalsIgnoreCase("reload")) {
                 DHud.reload(null);
             } else {
-                sender.sendMessage("请在游戏内使用 /jjcoor。控制台可使用 jjcoor reload 重载配置。");
+                sender.sendMessage("请在游戏内使用 /jjwarp。控制台可使用 jjwarp reload 重载配置。");
             }
             return true;
         }
@@ -28,6 +33,10 @@ public class DHUDCommand implements CommandExecutor, TabCompleter {
         }
         if (!one.oth3r.directionhud.PlayerLoops.ready(plr)) {
             plr.sendMessage("§e坐标数据未就绪，请稍后再试。");
+            return true;
+        }
+        if (sub.equals("create") || sub.equals("set")) {
+            one.oth3r.directionhud.DirectionHUD.getPlugin(one.oth3r.directionhud.DirectionHUD.class).publish(plr);
             return true;
         }
         if (args.length == 0 && one.oth3r.directionhud.DirectionHUD.getPlugin(
@@ -46,6 +55,9 @@ public class DHUDCommand implements CommandExecutor, TabCompleter {
         if (!org.bukkit.Bukkit.isOwnedByCurrentRegion(plr) || !one.oth3r.directionhud.PlayerLoops.ready(plr)) return List.of();
         // fix args
         args = Helper.Command.quoteHandler(args);
-        return DHud.CMDSuggester(player,args.length,args);
+        var choices = new ArrayList<>(DHud.CMDSuggester(player,args.length,args));
+        if(args.length==1) for(String key:List.of("create","go","list","edit","info","help","delete"))
+            if(key.startsWith(args[0])) choices.add(key);
+        return choices;
     }
 }

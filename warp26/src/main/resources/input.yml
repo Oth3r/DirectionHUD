@@ -1,0 +1,151 @@
+# 文档： https://docs.artillex-studios.com/axplayerwarps.html
+#
+# 输入方式，可选以下三种：
+#  - sign：告示牌输入
+#  - anvil：铁砧输入
+#  - chat：聊天栏输入
+#
+# 仅使用当前选定方式对应的配置，未选方式可以保留。
+
+# 聊天输入时，发送以下任一词语可取消操作。
+# 修改取消词时，请同步修改下方聊天提示。
+chat-cancel-words:
+  - "cancel"
+  - "取消"
+
+rate:
+  type: "anvil"
+  # 使用告示牌输入时，第一行须留空。
+  sign:
+    - ""
+    - "-----------"
+    - "请输入评分"
+    - "有效范围：1～5星"
+  anvil:
+    title: "&0传送点评分"
+    item:
+      material: PAPER
+      glow: true
+      name: "&f在此输入评分"
+      lore:
+        - "&#33EEBB有效范围：1～5星"
+  chat:
+    - "&#33EEBB请输入评分（1～5）：&#DDDDDD输入 &#33EEBB取消 &#DDDDDD可退出。"
+    - "&#DDDDDD有效范围：1～5星"
+
+search:
+  type: "chat"
+  # 使用告示牌输入时，第一行须留空。
+  sign:
+    - ""
+    - "-----------"
+    - "请输入搜索内容"
+    - "填写在第一行"
+  anvil:
+    title: "&0搜索传送点"
+    item:
+      material: PAPER
+      glow: true
+      name: "&f在此输入搜索内容"
+      lore:
+        - "&#33EEBB↑ 搜索内容"
+  chat:
+    - "&#33EEBB请输入要搜索的传送点或主人名称：&#DDDDDD输入 &#33EEBB取消 &#DDDDDD可退出。"
+
+rename:
+  type: "anvil"
+  # 使用告示牌输入时，第一行须留空。
+  sign:
+    - ""
+    - "-----------"
+    - "请输入新名称"
+    - "填写在第一行"
+  anvil:
+    title: "&0重命名传送点"
+    item:
+      material: PAPER
+      glow: true
+      name: "&f在此输入新名称"
+      lore:
+        - "&#33EEBB↑ 新名称"
+  chat:
+    - "&#33EEBB请输入传送点的新名称：&#DDDDDD输入 &#33EEBB取消 &#DDDDDD可退出。"
+
+price:
+  type: "anvil"
+  # 使用告示牌输入时，第一行须留空。
+  sign:
+    - ""
+    - "-----------"
+    - "请输入新费用"
+    - "填写在第一行"
+  anvil:
+    title: "&0设置传送费用"
+    item:
+      material: PAPER
+      glow: true
+      name: "&f在此输入费用"
+      lore:
+        - "&#33EEBB↑ 传送费用"
+  chat:
+    - "&#33EEBB请输入新的传送费用：&#DDDDDD输入 &#33EEBB取消 &#DDDDDD可退出。"
+
+add-line:
+  type: "chat"
+  # 使用告示牌输入时，第一行须留空。
+  sign:
+    - ""
+    - "-----------"
+    - "请输入描述文字"
+    - "填写在第一行"
+  anvil:
+    title: "&0添加一行描述"
+    item:
+      material: PAPER
+      glow: true
+      name: "&f在此输入新描述"
+      lore:
+        - "&#33EEBB↑ 新描述"
+  chat:
+    - "&#33EEBB请输入要添加的一行描述：&#DDDDDD输入 &#33EEBB取消 &#DDDDDD可退出。"
+
+add-player:
+  type: "anvil"
+  # 使用告示牌输入时，第一行须留空。
+  sign:
+    - ""
+    - "-----------"
+    - "请输入玩家名"
+    - "填写在第一行"
+  anvil:
+    title: "&0输入玩家名称"
+    item:
+      material: PAPER
+      glow: true
+      name: "&f在此输入玩家名"
+      lore:
+        - "&#33EEBB↑ 玩家名称"
+  chat:
+    - "&#33EEBB请输入要添加的玩家名：&#DDDDDD输入 &#33EEBB取消 &#DDDDDD可退出。"
+
+transfer:
+  type: "anvil"
+  # 使用告示牌输入时，第一行须留空。
+  sign:
+    - ""
+    - "-----------"
+    - "请输入玩家名"
+    - "填写在第一行"
+  anvil:
+    title: "&0输入玩家名称"
+    item:
+      material: PAPER
+      glow: true
+      name: "&f在此输入玩家名"
+      lore:
+        - "&#33EEBB↑ 玩家名称"
+  chat:
+    - "&#33EEBB请输入接收传送点的玩家名：&#DDDDDD输入 &#33EEBB取消 &#DDDDDD可退出。"
+
+# 配置版本，请勿手动修改。
+version: 1
