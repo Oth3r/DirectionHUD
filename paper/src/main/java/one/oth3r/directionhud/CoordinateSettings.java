@@ -68,7 +68,7 @@ final class CoordinateSettings {
             case "modules" -> s.modules(0);
             case "color" -> s.colors();
             case "dest" -> s.dest();
-            case "saved" -> s.saved(false,0);
+            case "saved" -> board.mine(p);
             case "global" -> s.saved(true,0);
             case "lastdeath" -> s.deaths(0);
             case "navigation" -> s.navigation();
@@ -372,8 +372,8 @@ final class CoordinateSettings {
             var options=List.of(
                 opt("设置目标",()->location("设置目标",d.getLoc(),this::dest,v->navigate(new Dest(v,null,null),false))),
                 opt("停止导航",()->{Destination.dest.clear(d,1);dest();}),
-                opt("已存地点",()->saved(!Helper.checkEnabled(d).saving(),0)),
-                opt("新增地点",()->add(d.getLoc(),this::dest)),
+                opt("我的坐标",()->board.mine(p)),
+                opt("发布坐标",()->board.publish(p)),
                 opt("死亡记录",()->deaths(0)),opt("导航设置",this::navigation),
                 opt("发送坐标",()->send(new Dest(d,null,null),this::dest)),opt("追踪玩家",this::track));
             if(!p.hasResourcePack()){menu("目的地","",this::home,options.toArray(Choice[]::new));return;}

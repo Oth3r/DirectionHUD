@@ -1,6 +1,7 @@
 package one.oth3r.directionhud;
 
 import com.google.gson.Gson;
+import city.jiujiu.lib.services.CurrencyService;
 import one.oth3r.directionhud.common.files.JsonStorage;
 import java.io.IOException;
 import java.nio.file.*;
@@ -29,7 +30,7 @@ final class SharedPlaces implements AutoCloseable {
         List<Place> find(UUID user, Tab tab, String query) {
             String q = query.strip().toLowerCase(Locale.ROOT);
             return places.stream().filter(p -> switch(tab) {
-                case MINE -> p.owner.equals(user);
+                case MINE -> p.visible && p.owner.equals(user);
                 case ALL -> p.visible;
                 case STARS -> p.visible && starred(user,p.id);
                 case SEARCH -> p.visible && (p.name.toLowerCase(Locale.ROOT).contains(q) ||
@@ -53,14 +54,14 @@ final class SharedPlaces implements AutoCloseable {
                 });
                 return new State(copy,remaining);
             }
-            if (!next.owner.equals(user) || next.name.isBlank() || next.name.length()>18 || next.note.length()>40
+            if (!next.visible || (old!=null && !old.visible) || !next.owner.equals(user) || next.name.isBlank() || next.name.length()>18 || next.note.length()>40
                     || (old!=null && (!old.id.equals(next.id) || next.version!=old.version+1)))
                 throw new IllegalArgumentException("坐标信息无效。");
             if (places.stream().anyMatch(p -> p.owner.equals(user) && !p.equals(old)
-                    && (p.id.equals(next.id) || p.name.equalsIgnoreCase(next.name))))
+                    && (p.id.equals(next.id) || p.visible && p.name.equalsIgnoreCase(next.name))))
                 throw new IllegalArgumentException("你已有同名坐标。");
             if (old == null) {
-                if (places.size()>=10000 || places.stream().filter(p->p.owner.equals(user)).count()>=limit)
+                if (places.stream().filter(Place::visible).count()>=10000 || places.stream().filter(p->p.visible && p.owner.equals(user)).count()>=limit)
                     throw new IllegalArgumentException("已达到坐标数量上限。");
                 copy.addFirst(next);
             } else copy.set(copy.indexOf(old),next);
@@ -96,17 +97,61 @@ final class SharedPlaces implements AutoCloseable {
         worker.allowCoreThreadTimeOut(true);
     }
     State read() { return state; }
+    private void save(State changed,Place added,int price,CurrencyService wallet) throws IOException {
+        String data=json.toJson(changed);
+        if(added==null || price==0){
+            JsonStorage.replace(file,data);
+            return;
+        }
+        UUID user=added.owner();
+        Path receipt=file.resolveSibling("pending-"+user+".json");
+        if(Files.exists(receipt))throw new IllegalArgumentException("上一笔发布费用待核对，请联系管理员。");
+        if(!wallet.available("j"))throw new IllegalArgumentException("J 点钱包暂不可用。");
+        // Never retry an uncertain transfer. Keep the receipt across restarts for reconciliation.
+        Files.createDirectories(file.getParent());
+        Files.writeString(receipt,json.toJson(Map.of("owner",user,"place",added.id(),"cost",price,
+                "time",System.currentTimeMillis())),StandardOpenOption.CREATE_NEW);
+        boolean settled=false;
+        try {
+            var payment=wallet.withdrawAndGetBalance(user,"j",price);
+            if(!payment.success()){
+                settled=true;
+                throw new IllegalArgumentException("Insufficient funds".equals(payment.failureReason())
+                        ?"J 点不足，发布需要 "+price+" J点。":"扣款失败，未发布坐标。");
+            }
+            try {
+                JsonStorage.replace(file,data);
+                settled=true;
+            } catch(IOException | RuntimeException failure){
+                log.severe("坐标保存失败 "+added.id()+": "+failure);
+                settled=wallet.depositAndGetBalance(user,"j",price).success();
+                if(!settled)throw new IllegalStateException("退款未确认");
+                throw new IllegalArgumentException("坐标保存失败，已退回 "+price+" J点。");
+            }
+        } catch(RuntimeException | LinkageError failure){
+            if(settled && failure instanceof IllegalArgumentException rejected)throw rejected;
+            log.severe("请核对 J 点流水 "+receipt+": "+failure);
+            throw new IllegalArgumentException("交易结果待核对，请联系管理员。");
+        } finally {
+            if(settled)try{Files.deleteIfExists(receipt);}
+            catch(IOException failure){log.severe("结算已完成，无法移除凭据 "+receipt+": "+failure);}
+        }
+    }
+
     void submit(UnaryOperator<State> edit, Consumer<String> done) {
+        submit(edit,null,0,null,done);
+    }
+    void submit(UnaryOperator<State> edit,Place added,int price,CurrencyService wallet,Consumer<String> done) {
         try {
             worker.execute(() -> {
                 String error = null;
                 try {
                     State changed = edit.apply(state);
-                    JsonStorage.replace(file,json.toJson(changed));
+                    save(changed,added,price,wallet);
                     state = changed;
                 } catch (IllegalArgumentException invalid) {
                     error = Objects.requireNonNullElse(invalid.getMessage(),"操作无效。");
-                } catch (Exception failed) {
+                } catch (Exception | LinkageError failed) {
                     log.severe("坐标保存失败："+failed);
                     error = "保存失败，请稍后再试。";
                 }
