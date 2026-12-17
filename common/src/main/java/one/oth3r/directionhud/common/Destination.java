@@ -1051,10 +1051,8 @@ public class Destination {
                 if (order > list.size()) order = list.size();
                 // set the index
                 index = order;
-                // add the dest back if empty, setting throws an error
-                if (list.isEmpty()) list.add(getThis());
-                // set the new order in the list
-                else list.set(index,getThis());
+                // Reinsert without overwriting the destination already at this index.
+                list.add(index,getThis());
                 // save the list
                 update();
             }
