@@ -43,10 +43,15 @@ public class ModuleDirection extends BaseModule {
     @Override
     public DisplaySettings getDisplaySettings() {
         DisplaySettings display = new DisplaySettings();
-        display.addAssetGroup(ASSET_CARDINAl, DirectionAssetGroup.create(
-                "NE","N","NW","W","SW","S","SE","E"));
-        display.addDisplay(DISPLAY_FACING,"&1%s");
-
+        if (one.oth3r.directionhud.common.files.FileData.simplifiedChinese()) {
+            display.addAssetGroup(ASSET_CARDINAl, DirectionAssetGroup.create(
+                    "东北","北","西北","西","西南","南","东南","东"));
+            display.addDisplay(DISPLAY_FACING,"&1%s");
+        } else {
+            display.addAssetGroup(ASSET_CARDINAl, DirectionAssetGroup.create(
+                    "NE","N","NW","W","SW","S","SE","E"));
+            display.addDisplay(DISPLAY_FACING,"&1%s");
+        }
         return display;
     }
 }

@@ -72,7 +72,7 @@ public final class PlayerFiles {
             failed.remove(path);
         } catch (Exception error) {
             if (failed.size() < 256 || failed.containsKey(path)) failed.put(path, json);
-            DirectionHUD.LOGGER.severe("Player save failed for " + path + ": " + error);
+            DirectionHUD.LOGGER.severe("玩家存档写入失败：" + path + ": " + error);
         }
     }
 
@@ -82,7 +82,7 @@ public final class PlayerFiles {
         lane.shutdown();
         try {
             if (!lane.awaitTermination(15, TimeUnit.SECONDS)) {
-                DirectionHUD.LOGGER.severe("Player file flush timed out; check storage before restarting");
+                DirectionHUD.LOGGER.severe("玩家存档写入超时，请在重启前检查磁盘。");
                 return;
             }
             pending.keySet().forEach(PlayerFiles::drain);

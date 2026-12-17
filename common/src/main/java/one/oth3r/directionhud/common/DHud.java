@@ -927,7 +927,7 @@ public class DHud {
      */
     public static void UI(DPlayer player) {
         CTxT msg = new CTxT(" "), line = new CTxT("\n                             ").strikethrough(true);
-        msg.append(new CTxT("JiuJiuCoordinates").color(CUtl.p())
+        msg.append(new CTxT("啾啾坐标").color(CUtl.p())
                         .hover(HoverAction.of(new CTxT(DirectionHUD.getData().getVersion()+Assets.symbols.link).color(CUtl.s())))
                         .click(ClickAction.of(ClickActions.OPEN_URL,"https://modrinth.com/mod/directionhud/changelog")))
                 .append(line).append("\n ");

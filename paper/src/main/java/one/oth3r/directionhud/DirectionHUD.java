@@ -30,7 +30,7 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
         var folder = getDataFolder().toPath();
         var previous = folder.resolveSibling("DirectionHUD");
         if (!java.nio.file.Files.exists(folder) && java.nio.file.Files.isDirectory(previous)) {
-            getLogger().warning("Using existing DirectionHUD data directory: " + previous);
+            getLogger().warning("使用已有的 DirectionHUD 数据目录：" + previous);
             folder = previous;
         }
         getData().setDataDirectory(folder + "/");
@@ -38,7 +38,7 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
         getData().setVersion(getPluginMeta().getVersion());
         LOGGER = this.getLogger();
 
-        Events.init();
+        Events.init(false);
         Events.serverStart();
 
         DHUDCommand handler = new DHUDCommand();
@@ -60,6 +60,11 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
     @Override
     public void onDisable() {
         PlayerLoops.stop();
+        getServer().getGlobalRegionScheduler().cancelTasks(this);
+        getServer().getAsyncScheduler().cancelTasks(this);
+        org.bukkit.event.HandlerList.unregisterAll(this);
+        getServer().getMessenger().unregisterOutgoingPluginChannel(this);
+        getServer().getMessenger().unregisterIncomingPluginChannel(this);
         try {
             Events.serverEnd();
         } finally {
@@ -68,9 +73,6 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
             getData().getBossBarManager().clear();
             getData().setPlugin(null);
         }
-        // unregister packet listeners on disable
-        this.getServer().getMessenger().unregisterOutgoingPluginChannel(this);
-        this.getServer().getMessenger().unregisterIncomingPluginChannel(this);
     }
 
     @Override

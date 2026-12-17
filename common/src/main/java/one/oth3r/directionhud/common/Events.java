@@ -25,7 +25,17 @@ import java.nio.file.Paths;
 import java.util.List;
 
 public class Events {
+    private static volatile LanguageReader<CTxT> language;
+
+    public static LanguageReader<CTxT> language() {
+        return language;
+    }
+
     public static void init() {
+        init(true);
+    }
+
+    public static void registerDisplays() {
         // register the module text
         List<BaseModule> modules = List.of(
                 new ModuleAngle(),new ModuleCoordinates(),new ModuleDestination(),new ModuleDirection(),
@@ -34,8 +44,12 @@ public class Events {
         );
         modules.forEach(bm -> DisplayRegistry.registerModuleDisplay(bm.getModuleType(),bm.getDisplaySettings()));
 
+    }
+
+    public static void init(boolean sharedRegistry) {
+        registerDisplays();
         // register the main language file
-        LanguageReg.registerLang(Assets.MOD_ID,new LanguageReader<CTxT>(
+        language = new LanguageReader<CTxT>(
                 DirectionHUD.getData().getDefaultLanguageLocation(),
                 new ResourceReader(DirectionHUD.getData().getConfigDirectory()),
                 "en_us", FileData.getConfig().getLang(),
@@ -54,7 +68,9 @@ public class Events {
                     public CTxT fromObject(Object obj) {
                         return DirectionHUD.getData().getCTxTFromObj(obj);
                     }
-                }));
+                });
+        // External registries keep the reader's factory and plugin class loader alive.
+        if (sharedRegistry) LanguageReg.registerLang(Assets.MOD_ID, language);
     }
 
     public static void serverStart() {
@@ -62,10 +78,10 @@ public class Events {
         try {
             Files.createDirectories(Paths.get(DirectionHUD.getData().getDataDirectory()+"playerdata/"));
         } catch (Exception e) {
-            DirectionHUD.LOGGER.info("Failed to create playerdata directory.");
+            DirectionHUD.LOGGER.info("无法创建玩家数据目录。");
         }
         FileData.loadFiles();
-        DirectionHUD.LOGGER.info("Started server!");
+        DirectionHUD.LOGGER.info("啾啾坐标已启动。");
     }
 
     public static void serverEnd() {
@@ -76,7 +92,7 @@ public class Events {
         PlayerData.clearPlayerData();
         PlayerData.clearPlayerCache();
         DirectionHUD.getData().clear();
-        DirectionHUD.LOGGER.info("Safely shutdown DirectionHUD server!");
+        DirectionHUD.LOGGER.info("啾啾坐标已安全停用。");
     }
 
     public static void playerJoin(DPlayer player) {

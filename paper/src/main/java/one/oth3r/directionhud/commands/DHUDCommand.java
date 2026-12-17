@@ -17,6 +17,8 @@ public class DHUDCommand implements CommandExecutor, TabCompleter {
         if (!(sender instanceof org.bukkit.entity.Player plr)) {
             if (sender.hasPermission("directionhud.reload") && args.length == 1 && args[0].equalsIgnoreCase("reload")) {
                 DHud.reload(null);
+            } else {
+                sender.sendMessage("请在游戏内使用 /jjcoor。控制台可使用 jjcoor reload 重载配置。");
             }
             return true;
         }

@@ -177,7 +177,7 @@ public class PData extends BasePData implements CustomFile<PData> {
         if (storedVersion < 2) {
             if (sessionPath != null) throw new IllegalArgumentException("Legacy data needs offline conversion");
             // unsupported playerdata version
-            DirectionHUD.LOGGER.info("Pre 2.0 PlayerData version detected! Trying to load from legacy...");
+            DirectionHUD.LOGGER.info("检测到 2.0 以前的玩家数据，正在尝试兼容读取。");
             // use the legacy updater
             json = new legacy(getFile()).update();
         }
@@ -229,7 +229,7 @@ public class PData extends BasePData implements CustomFile<PData> {
                 Gson gson = new GsonBuilder().create();
                 return gson.fromJson(reader,new TypeToken<Map<String, Object>>() {}.getType());
             } catch (Exception e) {
-                DirectionHUD.LOGGER.info("ERROR READING PLAYER DATA (LEGACY) - PLEASE REPORT WITH THE ERROR LOG");
+                DirectionHUD.LOGGER.info("读取旧版玩家数据失败，请附上错误日志反馈。");
                 DirectionHUD.LOGGER.info(e.getMessage());
             }
             return new HashMap<>();
@@ -243,7 +243,7 @@ public class PData extends BasePData implements CustomFile<PData> {
                 Gson gson = new GsonBuilder().setPrettyPrinting().create();
                 writer.write(gson.toJson(map));
             } catch (Exception e) {
-                DirectionHUD.LOGGER.info("ERROR WRITING PLAYER DATA - PLEASE REPORT WITH THE ERROR LOG");
+                DirectionHUD.LOGGER.info("写入玩家数据失败，请附上错误日志反馈。");
                 DirectionHUD.LOGGER.info(e.getMessage());
             }
         }

@@ -18,7 +18,6 @@ import one.oth3r.directionhud.common.hud.module.modules.*;
 import one.oth3r.directionhud.common.template.CustomFile;
 import one.oth3r.directionhud.common.utils.CUtl;
 import one.oth3r.directionhud.common.utils.Helper;
-import one.oth3r.otterlib.registry.LanguageReg;
 import org.jetbrains.annotations.NotNull;
 
 import java.io.File;
@@ -33,10 +32,10 @@ public class Config implements CustomFile<Config> {
     @SerializedName("version")
     private double version = 1.8;
     @SerializedName("lang")
-    private String lang = "en_us";
+    private String lang = "zh_cn";
     @SerializedName("lang-options") @SuppressWarnings("unused")
-    private final String[] lang_options = {"English - en_us (100%)","Slovak - sk_sk (100%)","Russian - ru_ru (100%)","German - de_de (77%)",
-            "Chinese Simplified - zh_cn (65%)","Chinese Traditional - zh_tw (64%)"};
+    private final String[] lang_options = {"英语 - en_us (100%)","斯洛伐克语 - sk_sk (100%)","俄语 - ru_ru (100%)","德语 - de_de (77%)",
+            "简体中文 - zh_cn (100%)","繁体中文 - zh_tw (64%)"};
     @SerializedName("online-mode")
     private Boolean online = true;
     @SerializedName("location")
@@ -379,7 +378,7 @@ public class Config implements CustomFile<Config> {
         Legacy legacy = new Legacy();
         // if the check for the legacy file hasn't happened yet & the legacy file exists, update it to the new version
         if (!legacyCheck && legacy.getLegacyFile().exists()) {
-            DirectionHUD.LOGGER.info("Updating DirectionHUD.properties to directionhud/config.json");
+            DirectionHUD.LOGGER.info("正在将旧版配置迁移到 config.json");
             // run the legacy updater
             legacy.run();
             // copy over the config that the legacy updater created
@@ -462,7 +461,7 @@ public class Config implements CustomFile<Config> {
         }
 
         // update the language file
-        LanguageReg.getLang(Assets.MOD_ID).updateLanguage(this.lang);
+        one.oth3r.directionhud.common.Events.language().updateLanguage(this.lang);
     }
 
     /**
@@ -518,16 +517,16 @@ public class Config implements CustomFile<Config> {
                 loadVersion(properties,Float.parseFloat(version));
 
             } catch (Exception e) {
-                DirectionHUD.LOGGER.info("ERROR LOADING LEGACY CONFIG: "+e.getMessage());
+                DirectionHUD.LOGGER.info("加载旧版配置失败："+e.getMessage());
                 e.printStackTrace();
             }
 
             // delete the old file
             try {
                 Files.delete(file.toPath());
-                DirectionHUD.LOGGER.info("Deleted " + file.getName());
+                DirectionHUD.LOGGER.info("已删除 " + file.getName());
             } catch (Exception e) {
-                DirectionHUD.LOGGER.info("Failed to delete the old DirectionHUD config.");
+                DirectionHUD.LOGGER.info("删除旧版 DirectionHUD 配置失败。");
             }
         }
 
@@ -777,7 +776,7 @@ public class Config implements CustomFile<Config> {
                 this.config.copyFileData(config);
                 PlayerData.setDefaults(DEFAULTS, true);
             } catch (Exception e) {
-                DirectionHUD.LOGGER.info("ERROR LOADING CONFIG - PLEASE REPORT WITH THE ERROR LOG");
+                DirectionHUD.LOGGER.info("配置加载失败，请附上错误日志反馈。");
                 e.printStackTrace();
             }
         }

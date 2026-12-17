@@ -24,7 +24,7 @@ public interface CustomFile <T extends CustomFile<T>> {
         try {
             JsonStorage.replace(getFile().toPath(), Helper.getGson().toJson(this));
         } catch (Exception e) {
-            DirectionHUD.LOGGER.severe("Cannot save " + getFile().getName() + ": " + e);
+            DirectionHUD.LOGGER.severe("无法保存 " + getFile().getName() + ": " + e);
         }
     }
 
@@ -40,7 +40,7 @@ public interface CustomFile <T extends CustomFile<T>> {
             return;
         } catch (Exception e) {
             JsonStorage.failed(file.toPath());
-            DirectionHUD.LOGGER.severe("Cannot load " + file.getName() + "; preserving original: " + e);
+            DirectionHUD.LOGGER.severe("无法加载 " + file.getName() + "，已保留原文件：" + e);
             return;
         }
     }
@@ -95,7 +95,7 @@ public interface CustomFile <T extends CustomFile<T>> {
         try {
             Files.createDirectories(Paths.get(getDirectory()));
         } catch (Exception e) {
-            DirectionHUD.LOGGER.info("Failed to create config directory. Canceling all config loading...");
+            DirectionHUD.LOGGER.info("无法创建配置目录，已停止加载配置。");
             return;
         }
         save();

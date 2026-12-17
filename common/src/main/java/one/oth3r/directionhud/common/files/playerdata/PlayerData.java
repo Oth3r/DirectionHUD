@@ -132,7 +132,7 @@ public class PlayerData {
     public static void flushSessions() {
         for (DPlayer player : playerData.keySet()) {
             try { removePlayer(player); }
-            catch (RuntimeException e) { one.oth3r.directionhud.DirectionHUD.LOGGER.severe("Flush failed: " + e); }
+            catch (RuntimeException e) { one.oth3r.directionhud.DirectionHUD.LOGGER.severe("存档写入失败：" + e); }
         }
     }
 

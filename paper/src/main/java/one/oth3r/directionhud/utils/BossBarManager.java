@@ -17,7 +17,7 @@ public class BossBarManager {
      */
     public void addPlayer(DPlayer player) {
         if (bossBars.get(player) == null) {
-            BossBar bossBar = BossBar.bossBar(Component.text("JiuJiuCoordinates"),1, BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
+            BossBar bossBar = BossBar.bossBar(Component.text("啾啾坐标"),1, BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
             player.getPlayer().showBossBar(bossBar);
             bossBars.put(player, bossBar);
         }
@@ -71,7 +71,19 @@ public class BossBarManager {
             bossBar.overlay(BossBar.Overlay.PROGRESS);
         }
     }
-    public void clear() { bossBars.clear(); }
+    public void clear() {
+        // During hot unload this plugin can no longer submit entity tasks. Let
+        // the required, still enabled library host only the final hide operation.
+        var library = org.bukkit.Bukkit.getPluginManager().getPlugin("OtterLib");
+        bossBars.forEach((owner, bar) -> {
+            var player = owner.getPlayer();
+            if (!player.isOnline()) return;
+            if (org.bukkit.Bukkit.isOwnedByCurrentRegion(player)) player.hideBossBar(bar);
+            else if (library != null && library.isEnabled() && !org.bukkit.Bukkit.isStopping())
+                player.getScheduler().run(library, ignored -> player.hideBossBar(bar), null);
+        });
+        bossBars.clear();
+    }
 
     private float getProgress(int current, double max) {
         double progress = (double) current/max;

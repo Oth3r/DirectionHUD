@@ -43,9 +43,13 @@ public class ModuleCoordinates extends BaseModule {
     @Override
     public DisplaySettings getDisplaySettings() {
         DisplaySettings display = new DisplaySettings();
-        display.addDisplay(DISPLAY_XYZ,"&1XYZ: &2%s %s %s");
-        display.addDisplay(DISPLAY_XZ,"&1XZ: &2%s %s");
-
+        if (one.oth3r.directionhud.common.files.FileData.simplifiedChinese()) {
+            display.addDisplay(DISPLAY_XYZ,"&1坐标：&2%s %s %s");
+            display.addDisplay(DISPLAY_XZ,"&1水平坐标：&2%s %s");
+        } else {
+            display.addDisplay(DISPLAY_XYZ,"&1XYZ: &2%s %s %s");
+            display.addDisplay(DISPLAY_XZ,"&1XZ: &2%s %s");
+        }
         return display;
     }
 }

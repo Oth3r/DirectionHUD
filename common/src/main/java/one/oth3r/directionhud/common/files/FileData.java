@@ -1,6 +1,7 @@
 package one.oth3r.directionhud.common.files;
 
 import one.oth3r.directionhud.DirectionHUD;
+import one.oth3r.directionhud.common.Events;
 import one.oth3r.directionhud.common.files.dimension.Dimension;
 import one.oth3r.directionhud.common.files.playerdata.PlayerData;
 
@@ -10,6 +11,7 @@ public class FileData {
      */
     private static final Config config = new Config();
 
+    public static boolean simplifiedChinese() { return "zh_cn".equalsIgnoreCase(config.getLang()); }
     public static int maxY() { return config.getLocation().getMaxY(); }
     public static int maxXZ() { return config.getLocation().getMaxXZ(); }
     public static int hudInterval() { return config.getHud().getLoop(); }
@@ -55,6 +57,7 @@ public class FileData {
 
     public static void loadFiles() {
         config.load();
+        Events.registerDisplays();
         PlayerData.loadDefaults();
         LangReader.loadLanguageFile();
         Dimension.loadDimensionSettings();

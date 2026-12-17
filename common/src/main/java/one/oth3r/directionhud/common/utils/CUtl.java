@@ -24,7 +24,7 @@ import java.util.regex.Pattern;
 public class CUtl {
     public static final Lang LANG = new Lang(""), DLANG = new Lang("directionhud."); // need to migrate everything back to dlang
     public static CTxT tag() {
-        return new CTxT().append(new CTxT("JiuJiuCoordinates").wrapper().color(p())).append(" ");
+        return new CTxT().append(new CTxT("啾啾坐标").wrapper().color(p())).append(" ");
     }
     public static String p() {
         return DirectionHUD.getData().getPrimary();

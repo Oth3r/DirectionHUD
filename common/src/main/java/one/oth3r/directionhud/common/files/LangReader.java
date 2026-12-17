@@ -88,7 +88,7 @@ public class LangReader {
             Reader defaultReader = new InputStreamReader(getInputStream(true), StandardCharsets.UTF_8);
             defaultLangMap.putAll(new Gson().fromJson(defaultReader, tToken));
         } catch (Exception e) {
-            DirectionHUD.LOGGER.info("ERROR WITH LANGUAGE FILE - PLEASE REPORT WITH THE ERROR LOG");
+            DirectionHUD.LOGGER.info("语言文件加载失败，请附上错误日志反馈。");
             DirectionHUD.LOGGER.info(e.getMessage());
         }
     }
