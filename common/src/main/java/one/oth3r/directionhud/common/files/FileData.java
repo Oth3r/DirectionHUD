@@ -10,8 +10,15 @@ public class FileData {
      */
     private static final Config config = new Config();
 
+    public static int maxY() { return config.getLocation().getMaxY(); }
+    public static int maxXZ() { return config.getLocation().getMaxXZ(); }
     public static int hudInterval() { return config.getHud().getLoop(); }
     public static int particleInterval() { return config.getDestination().getLoop(); }
+    public static boolean enabled(one.oth3r.directionhud.common.hud.module.Module module) {
+        return Boolean.TRUE.equals(config.getHud().getEnabledModules().get(module));
+    }
+
+    public static boolean socialEnabled() { return config.getSocial().getEnabled(); }
     public static boolean speedEnabled() {
         return Boolean.TRUE.equals(config.getHud().getEnabledModules().get(
                 one.oth3r.directionhud.common.hud.module.Module.SPEED));

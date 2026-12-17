@@ -18,6 +18,7 @@ public class DestinationCommand implements CommandExecutor, TabCompleter {
         if (!(sender instanceof org.bukkit.entity.Player plr)) {
             return true;
         }
+        if (!one.oth3r.directionhud.PlayerLoops.ready(plr)) return true;
         DPlayer player = new DPlayer(plr);
         assert player != null;
         Destination.commandExecutor.logic(player, Helper.Command.quoteHandler(args));
@@ -30,6 +31,7 @@ public class DestinationCommand implements CommandExecutor, TabCompleter {
             return new ArrayList<>();
         }
         DPlayer player = new DPlayer(plr);
+        if (!org.bukkit.Bukkit.isOwnedByCurrentRegion(plr) || !one.oth3r.directionhud.PlayerLoops.ready(plr)) return List.of();
         // fix args
         args = Helper.Command.quoteHandler(args);
         return Destination.commandSuggester.logic(player,args.length,args);

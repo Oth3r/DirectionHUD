@@ -148,7 +148,8 @@ public class Hud {
             CTxT msg = new CTxT();
             // loop for all enabled modules
             int count = 0;
-            for (BaseModule mod: ModuleManager.State.getEnabled(player)) {
+            var enabled = ModuleManager.State.getEnabled(player);
+            for (BaseModule mod: enabled) {
                 Module module = mod.getModuleType();
                 count++;
                 // if module is empty, skip
@@ -156,7 +157,7 @@ public class Hud {
                 // append the parsed module text
                 msg.append(CUtl.parse(player,instructions.get(module)));
                 // if there's another module after the current one, add a space
-                if (count < ModuleManager.State.getEnabled(player).size()) msg.append(" ");
+                if (count < enabled.size()) msg.append(" ");
             }
             // if the built string is empty, just return
             if (msg.isEmpty()) return msg;
@@ -187,7 +188,7 @@ public class Hud {
         }
 
         private static boolean isEnabled(Module module) {
-            return Boolean.TRUE.equals(FileData.getConfig().getHud().getEnabledModules().get(module));
+            return FileData.enabled(module);
         }
 
         public static String getCoordinatesModule(DPlayer player) {

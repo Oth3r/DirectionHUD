@@ -17,7 +17,7 @@ import java.util.stream.Collectors;
 public abstract class BasePData {
 
     @SerializedName("version")
-    protected Double version = 2.2;
+    protected Double version = 2.3;
     @SerializedName("hud")
     protected PDHud hud = new PDHud();
     @SerializedName("destination")
