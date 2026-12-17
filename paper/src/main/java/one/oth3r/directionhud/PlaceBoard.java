@@ -2,6 +2,9 @@ package one.oth3r.directionhud;
 
 import city.jiujiu.lib.api.JiuJiuLibApi;
 import city.jiujiu.lib.gui.*;
+import io.papermc.paper.datacomponent.DataComponentTypes;
+import io.papermc.paper.datacomponent.item.ResolvableProfile;
+import org.bukkit.event.player.PlayerJoinEvent;
 import io.papermc.paper.connection.PlayerGameConnection;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.event.player.PlayerCustomClickEvent;
@@ -43,7 +46,13 @@ final class PlaceBoard implements Listener, AutoCloseable {
     private final Map<UUID,Prompt> prompts=new ConcurrentHashMap<>();
     private final Set<UUID> saving=ConcurrentHashMap.newKeySet();
     private final Map<UUID,Long> cooldown=new ConcurrentHashMap<>();
-    private final Map<Material,String> icons=new LinkedHashMap<>();
+    // Only immutable profile snapshots; never retain Player instances or fetch skins on a region thread.
+    private final Map<UUID,ResolvableProfile> heads=Collections.synchronizedMap(
+            new LinkedHashMap<>(128,0.75f,true){
+                @Override protected boolean removeEldestEntry(Map.Entry<UUID,ResolvableProfile> eldest){
+                    return size()>2048;
+                }
+            });
     private final int limit, waitMs;
     private final float volume;
     private final String soundPrefix;
@@ -64,15 +73,19 @@ final class PlaceBoard implements Listener, AutoCloseable {
         volume=(float)Math.clamp(cfg.getDouble("volume",0.4),0,1);
         soundPrefix=cfg.getString("sound-prefix","jiujiu_mall_manage_20261124:ui.");
         excluded=Set.copyOf(cfg.getStringList("blocked-worlds"));
-        var section=cfg.getConfigurationSection("icons");
-        if(section!=null) for(String key:section.getKeys(false)){
-            Material type=Material.matchMaterial(key);
-            if(type!=null && type.isItem() && !type.isAir() && icons.size()<32)
-                icons.put(type,section.getString(key,key));
-        }
-        if(icons.isEmpty()) icons.put(Material.COMPASS,"指南针");
         store=new SharedPlaces(Path.of(DirectionHUD.getData().getDataDirectory(),"shared-places.json"),plugin.getLogger());
         plugin.getServer().getPluginManager().registerEvents(this,plugin);
+        for(Player online:Bukkit.getOnlinePlayers())captureLater(online);
+    }
+    @EventHandler public void joined(PlayerJoinEvent event){captureLater(event.getPlayer());}
+    private void captureLater(Player player){
+        player.getScheduler().runDelayed(plugin,task->{
+            if(!closed && player.isOnline())capture(player);
+        },null,20L);
+    }
+    private void capture(Player player){
+        var profile=player.getPlayerProfile();
+        if(profile.hasTextures())heads.put(player.getUniqueId(),ResolvableProfile.resolvableProfile(profile));
     }
 
     private static Component text(String s,int color){
@@ -130,6 +143,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
     private void show(Player p,View request){
         UUID user=p.getUniqueId();
         prompts.remove(user);
+        capture(p);
         State state=store.read();
         List<Place> entries=state.find(user,request.tab,request.search);
         int count=Math.max(1,(entries.size()+27)/28);
@@ -148,9 +162,8 @@ final class PlaceBoard implements Listener, AutoCloseable {
         button(w,48,50,null,()->{
             if(!publishing(p) || !Dimension.checkValid(p.getWorld().getName())){error(p,"当前位置不能发布。");return;}
             var loc=p.getLocation();
-            Material hand=p.getInventory().getItemInMainHand().getType();
             Place draft=new Place(UUID.randomUUID(),user,p.getName(),"","",
-                    (icons.containsKey(hand)?hand:icons.keySet().iterator().next()).name(),
+                    "PLAYER_HEAD",
                     p.getWorld().getName(),loc.getBlockX(),loc.getBlockY(),loc.getBlockZ(),true,1);
             sound(p,"click");
             ask(p,view,Action.ADD,draft);
@@ -173,9 +186,18 @@ final class PlaceBoard implements Listener, AutoCloseable {
     private static Component mouse(boolean right,String what){
         return text(right?"\ue001":"\ue000",0xffffff).font(MOUSE).append(text(" "+what,WHITE).font(Key.key("minecraft:default")));
     }
+    static Component placeName(Place e){
+        return Component.empty().append(text(e.name(),0xffffff).decorate(TextDecoration.BOLD))
+                .append(text("   "+(e.visible()?e.author():"仅自己"),GRAY).decoration(TextDecoration.BOLD,false));
+    }
+    static Component description(Place e){
+        return text(e.note(),0xffffff).decoration(TextDecoration.BOLD,false);
+    }
     private ItemStack icon(Player p,Place e,boolean starred){
-        Material type=Material.matchMaterial(e.icon());
-        ItemStack item=new ItemStack(icons.containsKey(type)?type:Material.COMPASS);
+        ItemStack item=new ItemStack(Material.PLAYER_HEAD);
+        var head=heads.get(e.owner());
+        if(head==null)head=ResolvableProfile.resolvableProfile().uuid(e.owner()).build();
+        item.setData(DataComponentTypes.PROFILE,head);
         var here=p.getLocation();
         String range="";
         if(here.getWorld().getName().equals(e.world())){
@@ -183,7 +205,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
             range="   "+Math.round(Math.sqrt(dx*dx+dy*dy+dz*dz))+" 格";
         }
         List<Component> lines=new ArrayList<>();
-        if(!e.note().isEmpty())lines.add(text(e.note(),GRAY));
+        if(!e.note().isEmpty())lines.add(description(e));
         lines.add(text(world(e)+range,MINT));
         lines.add(text(coords(e),WHITE));
         Component actions=mouse(false,"导航");
@@ -192,7 +214,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         if(e.owner().equals(p.getUniqueId()))lines.add(text("Shift+左键编辑 · Shift+右键删除",GRAY));
         else if(p.hasPermission("jjcoor.moderate"))lines.add(text("Shift + 右键下架",GRAY));
         item.editMeta(m->{
-            m.displayName(text(e.name(),GOLD).append(text("   "+(e.visible()?e.author():"仅自己"),GRAY)));
+            m.displayName(placeName(e));
             m.lore(lines);
             m.addItemFlags(org.bukkit.inventory.ItemFlag.values());
         });
@@ -269,9 +291,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
             }else{
                 inputs.add(DialogInput.text("name",text("名称",WHITE)).initial(e.name()).maxLength(18).build());
                 inputs.add(DialogInput.text("note",text("简介（选填）",WHITE)).initial(e.note()).maxLength(40).build());
-                List<SingleOptionDialogInput.OptionEntry> choices=new ArrayList<>();
-                icons.forEach((m,n)->choices.add(SingleOptionDialogInput.OptionEntry.create(m.name(),text(n,GOLD),m.name().equals(e.icon()))));
-                inputs.add(DialogInput.singleOption("icon",210,choices,text("图标",WHITE),true));
+                body.add(DialogBody.plainMessage(text("名称和简介统一为白色，名称加粗，不支持颜色码。",GRAY)));
                 inputs.add(DialogInput.bool("visible",text("公开给全服玩家",WHITE),e.visible(),"true","false"));
             }
         }
@@ -319,15 +339,14 @@ final class PlaceBoard implements Listener, AutoCloseable {
                         if(data==null || !user.equals(e.owner()) || (adding && (!publishing(p) ||
                                 !p.getWorld().getName().equals(e.world()))))throw new IllegalArgumentException("请在原位置重新发布。");
                         String name=clean(data.getText("name"),18),note=clean(data.getText("note"),40);
-                        String icon=clean(data.getText("icon"),64);
                         Boolean visible=data.getBoolean("visible");
                         if (visible==null && Set.of("true","false").contains(Objects.toString(data.getText("visible"),"")))
                             visible=Boolean.valueOf(data.getText("visible"));
-                        if(name.isBlank() || icons.keySet().stream().noneMatch(m->m.name().equals(icon)) || visible==null)
-                            throw new IllegalArgumentException("请填写名称并选择图标。");
+                        if(name.isBlank() || visible==null)
+                            throw new IllegalArgumentException("请填写坐标名称。");
                         if(visible && (!p.hasPermission("jjcoor.publish") || excluded.contains(e.world())))
                             throw new IllegalArgumentException("该坐标不能公开。");
-                        Place changed=e.edit(name,note,icon,visible);
+                        Place changed=e.edit(name,note,"PLAYER_HEAD",visible);
                         write(p,new View(Tab.MINE),s->s.change(user,adding?null:e,changed,false,limit),
                                 visible?"已公开坐标":"已保存为私人坐标");
                     }
@@ -341,6 +360,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
     }
     public void close(){
         closed=true;
+        heads.clear();
         prompts.clear();cooldown.clear();
         store.close();
         saving.clear();
