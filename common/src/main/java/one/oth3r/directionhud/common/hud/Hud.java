@@ -694,6 +694,7 @@ public class Hud {
             }
 
             public static void UI(DPlayer player, CTxT aboveTxT, int pg) {
+                if (player.openSettings("modules")) return;
                 ListPage<BaseModule> listPage = getList(player);
                 CTxT msg = new CTxT(), line = CUtl.makeLine(30);
 
@@ -745,6 +746,7 @@ public class Hud {
              * @param module the module to edit
              */
             public static void UI(DPlayer player, CTxT aboveTxT, Module module) {
+                if (player.openSettings("modules")) return;
                 // data
                 CTxT msg = new CTxT(), line = CUtl.makeLine(40), back = CUtl.CButton.back("/jjcoor hud modules");
 
@@ -985,6 +987,7 @@ public class Hud {
          * @param aboveTxT a messages that displays above the UI
          */
         public static void UI(DPlayer player, CTxT aboveTxT) {
+            if (player.openSettings("modules")) return;
             CTxT msg = new CTxT(), line = CUtl.makeLine(25);
 
             // add the text above if available
@@ -1243,6 +1246,7 @@ public class Hud {
          * @param aboveTxT text that gets placed above the UI
          */
         public static void changeUI(DPlayer player, String setting, HudColor color, CTxT aboveTxT) {
+            if (player.openSettings("color")) return;
             // if invalid
             if (color == null) {
                 player.sendMessage(CUtl.error("args"));
@@ -1286,6 +1290,7 @@ public class Hud {
          * @param aboveTxT text that gets placed above the UI
          */
         public static void UI(DPlayer player, CTxT aboveTxT) {
+            if (player.openSettings("color")) return;
             CTxT msg = new CTxT(), line = new CTxT("\n                                ").strikethrough(true);
             if (aboveTxT != null) msg.append(aboveTxT).append("\n");
             msg.append(" ").append(LANG.ui().rainbow(new Rainbow(15f,45f))).append(line).append("\n ")
@@ -1541,6 +1546,7 @@ public class Hud {
          * @param aboveTxT the TxT that appears above the UI, can be null
          */
         public static void UI(DPlayer player, CTxT aboveTxT) {
+            if (player.openSettings("hud")) return;
             CTxT msg = new CTxT(), line = CUtl.makeLine(30);
             if (aboveTxT != null) msg.append(aboveTxT).append("\n");
             msg.append(" ").append(LANG.ui().color(Assets.mainColors.setting)).append(line).append("\n");
@@ -1598,6 +1604,7 @@ public class Hud {
      * @param aboveTxT TxT that shows up before the UI
      */
     public static void UI(DPlayer player, CTxT aboveTxT) {
+        if (player.openSettings("hud")) return;
         CTxT msg = new CTxT(), line = new CTxT("\n                            ").strikethrough(true);
         if (aboveTxT != null) msg.append(aboveTxT).append("\n");
         msg.append(" ").append(LANG.ui("commands").color(CUtl.p())).append(line).append("\n ");

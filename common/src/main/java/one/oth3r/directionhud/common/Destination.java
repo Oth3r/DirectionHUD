@@ -1051,10 +1051,8 @@ public class Destination {
                 if (order > list.size()) order = list.size();
                 // set the index
                 index = order;
-                // add the dest back if empty, setting throws an error
-                if (list.isEmpty()) list.add(getThis());
-                // set the new order in the list
-                else list.set(index,getThis());
+                // Reinsert without overwriting the destination already at this index.
+                list.add(index,getThis());
                 // save the list
                 update();
             }
@@ -1269,6 +1267,7 @@ public class Destination {
          * @param name the name of the destination to edit
          */
         public static void colorUI(DPlayer player, String UISettings, String name) {
+            if (player.openSettings("saved")) return;
             DestEntry destination = new DestEntry(player,name,false);
             // if errors were sent (invalid), return
             if (destination.sendErrors()) return;
@@ -1290,6 +1289,7 @@ public class Destination {
          * @param destination the destination to edit
          */
         public static void editUI(DPlayer player, DestEntry destination) {
+            if (player.openSettings("saved")) return;
             // if errors were sent (invalid), return
             if (destination.sendErrors()) return;
             ListPage<Dest> listPage = new ListPage<>(new ArrayList<>(destination.getList()),PER_PAGE);
@@ -1344,6 +1344,7 @@ public class Destination {
          * @param pg page to show
          */
         public static void UI(DPlayer player, int pg) {
+            if (player.openSettings("saved")) return;
             ListPage<Dest> listPage = new ListPage<>(new ArrayList<>(getList(player)),PER_PAGE);
             // build the message
             CTxT msg = new CTxT(" "), line = new CTxT("\n                                             ").strikethrough(true);
@@ -1387,6 +1388,7 @@ public class Destination {
          * @param pg page to show
          */
         public static void globalUI(DPlayer player, int pg) {
+            if (player.openSettings("global")) return;
             ListPage<Dest> listPage = new ListPage<>(new ArrayList<>(FileData.getGlobal().getDestinations()), PER_PAGE);
             // build the message
             CTxT msg = new CTxT(" "), line = new CTxT("\n                                             ").strikethrough(true);
@@ -1462,6 +1464,7 @@ public class Destination {
          * @param pg pg to display
          */
         public static void UI(DPlayer player, int pg) {
+            if (player.openSettings("lastdeath")) return;
             Helper.ListPage<Loc> listPage = new Helper.ListPage<>((ArrayList<Loc>)player.getPData().getDEST().getLastdeath(),PER_PAGE);
             CTxT msg = new CTxT(""), line = new CTxT("\n                                   ").strikethrough(true);
             msg.append(" ").append(LANG.ui().color(Assets.mainColors.lastdeath)).append(line).append("\n ");
@@ -2252,6 +2255,7 @@ public class Destination {
          * @param setting the particle color to edit
          */
         public static void colorUI(DPlayer player, String UISettings, Setting setting) {
+            if (player.openSettings("navigation")) return;
             // return if not a color setting
             if (!Setting.colors().contains(setting)) return;
             String currentColor = (String) player.getPData().getDEST().getSetting(setting);
@@ -2284,6 +2288,7 @@ public class Destination {
          * @param aboveTxT the TxT to show above the UI
          */
         public static void UI(DPlayer player, CTxT aboveTxT) {
+            if (player.openSettings("navigation")) return;
             CTxT msg = new CTxT(""), line = new CTxT("\n                                ").strikethrough(true);
             if (aboveTxT != null) msg.append(aboveTxT).append("\n");
             msg.append(" ").append(LANG.ui().color(Assets.mainColors.setting)).append(line).append("\n");
@@ -2381,6 +2386,7 @@ public class Destination {
      * main chatUI for the destination
      */
     public static void UI(DPlayer player) {
+        if (player.openSettings("dest")) return;
         CTxT msg = new CTxT(" "), line = new CTxT("\n                                  ").strikethrough(true);
         msg.append(LANG.ui("commands").color(Assets.mainColors.dest)).append(line).append("\n ");
         // lmao this is a mess but is it the best way to do it? dunno

@@ -350,6 +350,7 @@ public class DHud {
         }
 
         public static void UI(DPlayer player, int pg) {
+            if (player.openSettings("inbox")) return;
             Helper.ListPage<HashMap<String, String>> listPage = new Helper.ListPage<>(player.getPCache().getInbox(),PER_PAGE);
             CTxT msg = new CTxT(" "), line = new CTxT("\n                                   ").strikethrough(true);
             msg.append(LANG.ui().color(Assets.mainColors.inbox)).append(line).append("\n ");
@@ -584,6 +585,7 @@ public class DHud {
          * @param page the page to display
          */
         public static void UI(DPlayer player, String UISettings, Type type, String subtype, String page) {
+            if (player.openSettings("preset")) return;
             // top button initialization
             String clickCMD = String.format("/jjcoor color %s %s \"%s\" ",UISettings,type,subtype);
 
@@ -742,6 +744,7 @@ public class DHud {
              * @param aboveTxT the TxT to show above the UI
              */
             public static void UI(DPlayer player, int pg, CTxT aboveTxT) {
+                if (player.openSettings("preset")) return;
                 CTxT msg = aboveTxT==null?new CTxT(" "):aboveTxT.append("\n "),
                         line = new CTxT("\n                               ").strikethrough(true);
                 msg.append(LANG.ui("custom").color(Assets.mainColors.presets)).append(line);
@@ -793,6 +796,7 @@ public class DHud {
              * @param aboveTxT the TxT above the UI
              */
             public static void colorUI(DPlayer player, String UISettings, String name, CTxT aboveTxT) {
+                if (player.openSettings("preset")) return;
                 ArrayList<ColorPreset> presets = player.getPData().getColorPresets();
                 ArrayList<String> names = getNames(presets);
                 if (!names.contains(name)) return;
@@ -926,6 +930,7 @@ public class DHud {
      * the main directionHUD UI
      */
     public static void UI(DPlayer player) {
+        if (player.openSettings("settings")) return;
         CTxT msg = new CTxT(" "), line = new CTxT("\n                             ").strikethrough(true);
         msg.append(new CTxT("啾啾坐标").color(CUtl.p())
                         .hover(HoverAction.of(new CTxT(DirectionHUD.getData().getVersion()+Assets.symbols.link).color(CUtl.s())))

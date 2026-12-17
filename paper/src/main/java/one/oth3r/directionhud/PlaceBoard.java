@@ -18,7 +18,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import one.oth3r.directionhud.SharedPlaces.*;
-import one.oth3r.directionhud.common.DHud;
 import one.oth3r.directionhud.common.Destination;
 import one.oth3r.directionhud.common.files.dimension.Dimension;
 import one.oth3r.directionhud.common.utils.Dest;
@@ -41,6 +40,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
     private static final Key FONT=Key.key("jj_coords_261218_c19936a:menu");
     private static final Key MOUSE=Key.key("jiujiu_mouse_20261118:icons");
     private final DirectionHUD plugin;
+    final CoordinateSettings settings;
     private final SharedPlaces store;
     private final GuiService gui;
     private final Map<UUID,Prompt> prompts=new ConcurrentHashMap<>();
@@ -67,6 +67,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
     PlaceBoard(DirectionHUD plugin) throws IOException {
         this.plugin=plugin;
         gui=JiuJiuLibApi.require(plugin).gui(plugin);
+
         var cfg=plugin.getConfig();
         limit=Math.clamp(cfg.getInt("max-places",30),1,500);
         waitMs=Math.clamp(cfg.getInt("cooldown-ms",400),100,5000);
@@ -74,6 +75,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         soundPrefix=cfg.getString("sound-prefix","jiujiu_mall_manage_20261124:ui.");
         excluded=Set.copyOf(cfg.getStringList("blocked-worlds"));
         store=new SharedPlaces(Path.of(DirectionHUD.getData().getDataDirectory(),"shared-places.json"),plugin.getLogger());
+        settings=new CoordinateSettings(this,gui,plugin);
         plugin.getServer().getPluginManager().registerEvents(this,plugin);
         for(Player online:Bukkit.getOnlinePlayers())captureLater(online);
     }
@@ -88,13 +90,13 @@ final class PlaceBoard implements Listener, AutoCloseable {
         if(profile.hasTextures())heads.put(player.getUniqueId(),ResolvableProfile.resolvableProfile(profile));
     }
 
-    private static Component text(String s,int color){
+    static Component text(String s,int color){
         return Component.text(s,TextColor.color(color)).decoration(TextDecoration.ITALIC,false);
     }
-    private void sound(Player p,String cue){
+    void sound(Player p,String cue){
         if(volume>0)p.playSound(p.getLocation(),soundPrefix+cue,volume,1f);
     }
-    private void error(Player p,String s){ sound(p,"error"); p.sendMessage(text(s,0xFFA4AB)); }
+    void error(Player p,String s){ sound(p,"error"); p.sendMessage(text(s,0xFFA4AB)); }
     private boolean allowed(Player p){
         return !closed && plugin.isEnabled() && p.isOnline() && PlayerLoops.ready(p)
                 && p.hasPermission("directionhud.destination") && p.hasPermission("jjcoor.board");
@@ -102,14 +104,19 @@ final class PlaceBoard implements Listener, AutoCloseable {
     private boolean publishing(Player p){
         return p.hasPermission("jjcoor.publish") && !excluded.contains(p.getWorld().getName());
     }
-    private void later(Player p,Runnable action){
+    void later(Player p,Runnable action){
         if(!closed && plugin.isEnabled())p.getScheduler().run(plugin,t->{
             if(allowed(p))action.run();
         },null);
     }
+    void settings(Player p,String page){
+        if(!allowed(p)){error(p,"暂时无法使用坐标设置。");return;}
+        prompts.remove(p.getUniqueId());
+        settings.start(p,page,()->open(p));
+    }
     void open(Player p){
         if(!allowed(p)){error(p,"暂时无法使用坐标分享。");return;}
-        if(!p.hasResourcePack()){DHud.UI(new DPlayer(p));return;}
+        if(!p.hasResourcePack()){settings.start(p,"settings",()->p.closeInventory());return;}
         show(p,new View(Tab.ALL));
     }
 
@@ -130,7 +137,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         for(char c:n.toCharArray())b.append(glyph(c=='/'?26:16+c-'0'));
         return b.toString();
     }
-    private void button(GuiWindow w,int first,int last,String cue,Runnable action){
+    void button(GuiWindow w,int first,int last,String cue,Runnable action){
         ItemStack item=new ItemStack(Material.PAPER);
         item.editMeta(m->{m.setItemModel(NamespacedKey.fromString("jiujiu_menu_journal_20261109:invisible"));m.setHideTooltip(true);});
         for(int i=first;i<=last;i++) w.item(i,item).click(i,c->{
@@ -142,6 +149,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
 
     private void show(Player p,View request){
         UUID user=p.getUniqueId();
+        settings.forget(user);
         prompts.remove(user);
         capture(p);
         State state=store.read();
@@ -158,7 +166,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         button(w,45,46,"back",()->{p.closeInventory();p.performCommand("jjmenu");});
         if(page>0)button(w,47,47,"page",()->show(p,new View(view.tab,page-1,view.search)));
         if(page+1<count)button(w,51,51,"page",()->show(p,new View(view.tab,page+1,view.search)));
-        button(w,52,53,"select",()->{p.closeInventory();DHud.UI(new DPlayer(p));});
+        button(w,52,53,"select",()->settings.start(p,"settings",()->show(p,view)));
         button(w,48,50,null,()->{
             if(!publishing(p) || !Dimension.checkValid(p.getWorld().getName())){error(p,"当前位置不能发布。");return;}
             var loc=p.getLocation();
@@ -182,7 +190,19 @@ final class PlaceBoard implements Listener, AutoCloseable {
         String name=Dimension.getName(e.world());
         return "unknown".equals(name)?e.world():name;
     }
-    private static String coords(Place e){return e.x()+", "+e.y()+", "+e.z();}
+    static String coords(Place e){return "X "+e.x()+"   Y "+e.y()+"   Z "+e.z();}
+    static String compass(double angle){
+        String[] names={"北","东北","东","东南","南","西南","西","西北"};
+        return names[Math.floorMod((int)Math.floor((angle%360+22.5)/45),8)];
+    }
+    static String facing(float yaw){
+        int degrees=Math.floorMod(Math.round(yaw+180),360);
+        return compass(degrees)+"（"+degrees+"°）";
+    }
+    static String bearing(double dx,double dy,double dz){
+        if(dx==0 && dz==0)return dy==0?"当前位置":dy>0?"正上方":"正下方";
+        return compass(Math.toDegrees(Math.atan2(dx,-dz)))+"方向";
+    }
     private static Component mouse(boolean right,String what){
         return text(right?"\ue001":"\ue000",0xffffff).font(MOUSE).append(text(" "+what,WHITE).font(Key.key("minecraft:default")));
     }
@@ -218,8 +238,8 @@ final class PlaceBoard implements Listener, AutoCloseable {
         var here=p.getLocation();
         String range="";
         if(here.getWorld().getName().equals(e.world())){
-            double dx=here.getX()-e.x(),dy=here.getY()-e.y(),dz=here.getZ()-e.z();
-            range="   "+Math.round(Math.sqrt(dx*dx+dy*dy+dz*dz))+" 格";
+            double dx=e.x()-here.getBlockX(),dy=e.y()-here.getBlockY(),dz=e.z()-here.getBlockZ();
+            range="   "+bearing(dx,dy,dz)+" · "+Math.round(Math.sqrt(dx*dx+dy*dy+dz*dz))+" 格";
         }
         List<Component> lines=new ArrayList<>();
         if(!e.note().isEmpty())lines.add(description(e));
@@ -304,7 +324,10 @@ final class PlaceBoard implements Listener, AutoCloseable {
         if(action==Action.SEARCH){
             inputs.add(DialogInput.text("query",text("地点或玩家名",WHITE)).initial(view.search).maxLength(32).build());
         }else{
-            body.add(DialogBody.plainMessage(text(world(e)+"   "+coords(e),MINT)));
+            if(action==Action.ADD)body.add(DialogBody.plainMessage(text("将当前位置设为坐标",GOLD)));
+            body.add(DialogBody.plainMessage(text("世界："+world(e),MINT)));
+            body.add(DialogBody.plainMessage(text("坐标："+coords(e),WHITE)));
+            if(action==Action.ADD)body.add(DialogBody.plainMessage(text("朝向："+facing(p.getLocation().getYaw()),MINT)));
             if(action==Action.DELETE){
                 body.add(DialogBody.plainMessage(text("确认移除「"+e.name()+"」及相关收藏？",GOLD)));
             }else{
@@ -314,7 +337,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
                 inputs.add(DialogInput.bool("visible",text("公开给全服玩家",WHITE),e.visible(),"true","false"));
             }
         }
-        var submit=option(token,"ok",action==Action.DELETE?title:action==Action.SEARCH?"搜索":"保存",action==Action.DELETE?0xff9696:MINT);
+        var submit=option(token,"ok",action==Action.DELETE?title:action==Action.SEARCH?"搜索":action==Action.ADD?"确认发布":"保存",action==Action.DELETE?0xff9696:MINT);
         var cancel=option(token,"cancel","取消",GRAY);
         var dialog=Dialog.create(builder->builder.empty()
                 .base(DialogBase.builder(text(title,GOLD)).canCloseWithEscape(true).pause(false)
@@ -335,6 +358,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         if(!id.namespace().equals("jjcoor") || !(event.getCommonConnection() instanceof PlayerGameConnection conn))return;
         Player p=conn.getPlayer();
         UUID user=p.getUniqueId();
+        if(id.value().startsWith("settings/")){settings.response(p,event);return;}
         Prompt a=prompts.get(user);
         if(a==null)return;
         boolean cancel=id.value().equals(a.token+"/cancel");
@@ -375,10 +399,12 @@ final class PlaceBoard implements Listener, AutoCloseable {
     }
     @EventHandler public void quit(PlayerQuitEvent e){
         UUID id=e.getPlayer().getUniqueId();
+        settings.forget(id);
         prompts.remove(id);cooldown.remove(id);
     }
     public void close(){
         closed=true;
+        settings.close();
         heads.clear();
         prompts.clear();cooldown.clear();
         store.close();

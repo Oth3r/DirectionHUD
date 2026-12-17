@@ -18,6 +18,11 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
     public static Logger LOGGER;
     private PlaceBoard board;
 
+    public boolean hasBoard(){return board!=null;}
+    public void openSettings(org.bukkit.entity.Player player,String page){
+        if(board!=null)board.settings(player,page);
+    }
+
     public boolean openBoard(org.bukkit.entity.Player player) {
         if (board == null) return false;
         board.open(player);

@@ -10,6 +10,7 @@ import one.oth3r.directionhud.common.utils.*;
 import one.oth3r.directionhud.utils.CTxT;
 
 public abstract class PlayerTemplate {
+    public boolean openSettings(String page) { return false; }
     public String trackingKey() {
         return allows("track") ? getUUID() + ":" + getPCache().getDEST().revision() : null;
     }

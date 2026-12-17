@@ -40,6 +40,14 @@ public class DPlayer extends PlayerTemplate {
         return System.identityHashCode(player);
     }
 
+    @Override public boolean openSettings(String page) {
+        if(player==null)return false;
+        DirectionHUD plugin=DirectionHUD.getPlugin(DirectionHUD.class);
+        if(!plugin.hasBoard() || !player.hasPermission("jjcoor.board") || !player.hasPermission("directionhud.destination"))return false;
+        runOwned(()->plugin.openSettings(player,page));
+        return true;
+    }
+
     public DPlayer() {}
 
     public DPlayer(org.bukkit.entity.Player bukkitPlayer) {
