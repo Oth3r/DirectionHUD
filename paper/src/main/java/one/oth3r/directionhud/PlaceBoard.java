@@ -150,7 +150,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         int page=Math.clamp(request.page,0,count-1);
         View view=new View(request.tab,page,request.search);
         GuiWindow w=gui.create(menuTitle(view.tab,page,count),6)
-                .cancelClicks(true).acceptedClicks(Set.of(ClickType.LEFT,ClickType.RIGHT,ClickType.SHIFT_LEFT,ClickType.SHIFT_RIGHT));
+                .cancelClicks(true).acceptedClicks(Set.of(ClickType.LEFT,ClickType.RIGHT,ClickType.SHIFT_RIGHT));
         button(w,0,2,"select",()->show(p,new View(Tab.ALL)));
         button(w,3,4,"select",()->show(p,new View(Tab.MINE)));
         button(w,5,6,"select",()->show(p,new View(Tab.STARS)));
@@ -172,7 +172,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
             Place entry=entries.get(page*28+i);
             int slot=10+(i/7)*9+i%7;
             boolean starred=state.starred(user,entry.id());
-            w.item(slot,icon(p,entry,starred)).click(slot,c->click(c,view,entry,starred));
+            w.item(slot,icon(p,entry,starred,view.tab)).click(slot,c->click(c,view,entry,starred));
         }
         w.open(p);
         if(entries.isEmpty() && view.tab==Tab.SEARCH)p.sendMessage(text("没有匹配的坐标。",GRAY));
@@ -193,7 +193,24 @@ final class PlaceBoard implements Listener, AutoCloseable {
     static Component description(Place e){
         return text(e.note(),0xffffff).decoration(TextDecoration.BOLD,false);
     }
-    private ItemStack icon(Player p,Place e,boolean starred){
+    enum Operation { NAVIGATE, FAVORITE, EDIT, CONFIRM_DELETE, NONE }
+    static Operation operation(Tab tab,ClickType click,boolean own,boolean moderator){
+        if(tab==Tab.MINE){
+            if(!own)return Operation.NONE;
+            return switch(click){
+                case LEFT -> Operation.EDIT;
+                case RIGHT -> Operation.CONFIRM_DELETE;
+                default -> Operation.NONE;
+            };
+        }
+        return switch(click){
+            case LEFT -> Operation.NAVIGATE;
+            case RIGHT -> Operation.FAVORITE;
+            case SHIFT_RIGHT -> !own && moderator ? Operation.CONFIRM_DELETE : Operation.NONE;
+            default -> Operation.NONE;
+        };
+    }
+    private ItemStack icon(Player p,Place e,boolean starred,Tab tab){
         ItemStack item=new ItemStack(Material.PLAYER_HEAD);
         var head=heads.get(e.owner());
         if(head==null)head=ResolvableProfile.resolvableProfile().uuid(e.owner()).build();
@@ -208,11 +225,13 @@ final class PlaceBoard implements Listener, AutoCloseable {
         if(!e.note().isEmpty())lines.add(description(e));
         lines.add(text(world(e)+range,MINT));
         lines.add(text(coords(e),WHITE));
-        Component actions=mouse(false,"导航");
-        if(e.visible())actions=actions.appendSpace().append(mouse(true,starred?"取消收藏":"收藏"));
-        lines.add(actions);
-        if(e.owner().equals(p.getUniqueId()))lines.add(text("Shift+左键编辑 · Shift+右键删除",GRAY));
-        else if(p.hasPermission("jjcoor.moderate"))lines.add(text("Shift + 右键下架",GRAY));
+        if(tab==Tab.MINE){
+            lines.add(mouse(false,"编辑").appendSpace().append(mouse(true,"删除")));
+        }else{
+            lines.add(mouse(false,"导航").appendSpace().append(mouse(true,starred?"取消收藏":"收藏")));
+            if(!e.owner().equals(p.getUniqueId()) && p.hasPermission("jjcoor.moderate"))
+                lines.add(text("Shift + 右键下架",GRAY));
+        }
         item.editMeta(m->{
             m.displayName(placeName(e));
             m.lore(lines);
@@ -229,8 +248,8 @@ final class PlaceBoard implements Listener, AutoCloseable {
             show(p,view);return;
         }
         boolean own=user.equals(place.owner());
-        switch(c.type()){
-            case LEFT -> {
+        switch(operation(view.tab,c.type(),own,c.type()==ClickType.SHIFT_RIGHT && p.hasPermission("jjcoor.moderate"))){
+            case NAVIGATE -> {
                 if(!Dimension.checkValid(place.world())){error(p,"目标世界不可用。");return;}
                 p.closeInventory();
                 DPlayer player=new DPlayer(p);
@@ -238,12 +257,12 @@ final class PlaceBoard implements Listener, AutoCloseable {
                 boolean success=Destination.dest.trySet(player,target,false);
                 sound(p,success?"success":"error");
             }
-            case RIGHT -> {
+            case FAVORITE -> {
                 if(place.visible())write(p,view,s->s.star(user,place,!starred),starred?"已取消收藏":"已收藏");
             }
-            case SHIFT_LEFT -> {if(own)ask(p,view,Action.EDIT,place);}
-            case SHIFT_RIGHT -> {if(own||p.hasPermission("jjcoor.moderate"))ask(p,view,Action.DELETE,place);}
-            default -> {}
+            case EDIT -> ask(p,view,Action.EDIT,place);
+            case CONFIRM_DELETE -> ask(p,view,Action.DELETE,place);
+            case NONE -> {}
         }
     }
     private void write(Player p,View view,UnaryOperator<State> change,String feedback){
