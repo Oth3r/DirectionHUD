@@ -29,7 +29,7 @@ public class DHud {
         String type = args[0].toLowerCase();
         String[] trimmedArgs = Helper.trimStart(args, 1);
         switch (type) {
-            case "inbox" -> inbox.CMDExecutor(player,trimmedArgs);
+            case "inbox" -> { if (Helper.checkEnabled(player).destination()) inbox.CMDExecutor(player,trimmedArgs); }
             case "color" -> preset.colorCMDExecutor(player,trimmedArgs);
             case "presets", "preset" -> preset.CMDExecutor(player,trimmedArgs);
             case "reload" -> {
@@ -44,9 +44,8 @@ public class DHud {
     }
     public static ArrayList<String> CMDSuggester(DPlayer player, int pos, String[] args) {
         ArrayList<String> suggester = new ArrayList<>();
-        if (!Helper.checkEnabled(player).hud()) return suggester;
         if (pos == 1) {
-            if (FileData.getConfig().getSocial().getEnabled()) suggester.add("inbox");
+            if (FileData.socialEnabled() && Helper.checkEnabled(player).destination()) suggester.add("inbox");
             if (Helper.checkEnabled(player).reload()) suggester.add("reload");
             if (Helper.checkEnabled(player).destination()) suggester.add("dest");
             if (Helper.checkEnabled(player).hud()) suggester.add("hud");
@@ -82,10 +81,7 @@ public class DHud {
         FileData.loadFiles();
         // fully reload the players
         for (DPlayer pl: Utl.getPlayers()) {
-            pl.runOwned(() -> {
-                Events.playerSoftLeave(pl);
-                Events.playerJoin(pl);
-            });
+            pl.reloadDataOwned();
         }
         if (player == null) DirectionHUD.LOGGER.info(LANG.msg("reload").toString());
         else player.sendMessage(CUtl.tag().append(LANG.msg("reload").color(DColors.REFRESH)));
@@ -195,7 +191,7 @@ public class DHud {
             for (HashMap<String, String> entry: inbox) {
                 // if the type isn't null, and it doesn't match, continue to the next entry
                 if (type!=null && !entry.get("type").equals(type.name())) continue;
-                if (entry.get(key).equals(value)) return entry;
+                if (java.util.Objects.equals(entry.get(key),value)) return entry;
             }
             return null;
         }
@@ -221,7 +217,7 @@ public class DHud {
          * @param time the amount of time that the entry is going to last
          */
         public static void addTracking(DPlayer target, DPlayer from, int time) {
-            String ID = Helper.createID();
+            String ID = java.util.UUID.randomUUID().toString();
             // create the track request for the target
             HashMap<String, String> entry = new HashMap<>();
             entry.put("type", Type.track_request.toString());
@@ -230,7 +226,10 @@ public class DHud {
             entry.put("id",ID);
             entry.put("expire", String.valueOf(time));
             HashMap<String, String> request = entry;
-            target.runOwned(() -> target.getPCache().getInbox().add(0, request));
+            target.runOwned(() -> {
+                if (target.allows("track") && from.allows("track")) target.getPCache().getInbox().add(0, request);
+                else from.runOwned(() -> removeEntry(from, search(from, Type.track_pending, "id", ID)));
+            });
             // create the track pending for the requester
             ArrayList<HashMap<String, String>> inbox = from.getPCache().getInbox();
             entry = new HashMap<>();

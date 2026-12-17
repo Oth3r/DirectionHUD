@@ -17,11 +17,11 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.util.RayTraceResult;
 
-import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 public class DPlayer extends PlayerTemplate {
+    private static final Gson PACKETS = new GsonBuilder().disableHtmlEscaping().create();
     private org.bukkit.entity.Player player;
     private PlayerLoops.Position remote;
     @Override
@@ -33,11 +33,11 @@ public class DPlayer extends PlayerTemplate {
             return false;
         }
         DPlayer other = (DPlayer) obj;
-        return Objects.equals(player, other.player);
+        return player == other.player;
     }
     @Override
     public int hashCode() {
-        return Objects.hashCode(player);
+        return System.identityHashCode(player);
     }
 
     public DPlayer() {}
@@ -47,8 +47,11 @@ public class DPlayer extends PlayerTemplate {
     }
 
     public DPlayer(String identifier) {
-        if (identifier.contains("-")) player = Bukkit.getPlayer(UUID.fromString(identifier));
-        else player = Bukkit.getPlayer(identifier);
+        if (identifier == null || identifier.isBlank()) return;
+        if (identifier.length() == 36 && identifier.contains("-")) {
+            try { player = Bukkit.getPlayer(UUID.fromString(identifier)); }
+            catch (IllegalArgumentException malformed) { return; }
+        } else player = Bukkit.getPlayerExact(identifier);
         if (player != null && !Bukkit.isOwnedByCurrentRegion(player)) {
             remote = PlayerLoops.snapshot(player);
             if (remote == null) player = null;
@@ -61,7 +64,34 @@ public class DPlayer extends PlayerTemplate {
     }
 
     @Override
+    public String trackingKey() {
+        return player == null || !one.oth3r.directionhud.common.files.FileData.socialEnabled()
+                ? null : PlayerLoops.trackingKey(player);
+    }
+
+    @Override
+    public boolean allows(String feature) {
+        return player != null && one.oth3r.directionhud.common.files.FileData.socialEnabled()
+                && PlayerLoops.allows(player, feature);
+    }
+
+    @Override
+    public void settingsChanged() { PlayerLoops.refresh(this); }
+
+    @Override
+    public void reloadData() { PlayerLoops.reload(this); }
+
+    @Override
     public void runOwned(Runnable action) {
+        if (player == null || !PlayerLoops.ready(player)) return;
+        schedule(() -> { if (PlayerLoops.ready(player)) action.run(); });
+    }
+
+    @Override
+    public void reloadDataOwned() { schedule(this::reloadData); }
+
+    private void schedule(Runnable action) {
+        if (player == null) return;
         if (Bukkit.isOwnedByCurrentRegion(player)) action.run();
         else if (DirectionHUD.getData().getPlugin().isEnabled())
             player.getScheduler().run(DirectionHUD.getData().getPlugin(), ignored -> {
@@ -99,8 +129,7 @@ public class DPlayer extends PlayerTemplate {
     public void sendPDataPackets() {
         // if player has DirectionHUD on client, send pData to client
         if (DirectionHUD.getData().getClientPlayers().contains(this)) {
-            Gson gson = new GsonBuilder().disableHtmlEscaping().create();
-            PacketHelper.sendPacket(this,Assets.packets.PLAYER_DATA,gson.toJson(this.getPData()));
+            PacketHelper.sendPacket(this,Assets.packets.PLAYER_DATA,PACKETS.toJson(this.getPData()));
         }
     }
 
@@ -154,7 +183,7 @@ public class DPlayer extends PlayerTemplate {
 
     @Override
     public String getDimension() {
-        return remote != null ? remote.dimension() : Utl.dim.format(player.getWorld());
+        return remote != null && !Bukkit.isOwnedByCurrentRegion(player) ? remote.dimension() : Utl.dim.format(player.getWorld());
     }
 
     @Override
@@ -233,7 +262,7 @@ public class DPlayer extends PlayerTemplate {
 
     @Override
     public Vec getVec() {
-        if (remote != null) return remote.vector();
+        if (remote != null && !Bukkit.isOwnedByCurrentRegion(player)) return remote.vector();
         Location loc = player.getLocation();
         return new Vec(loc.getX(), loc.getY(), loc.getZ());
     }

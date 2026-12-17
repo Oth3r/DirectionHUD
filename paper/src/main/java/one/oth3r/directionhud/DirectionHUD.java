@@ -28,7 +28,7 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
     public void onEnable() {
         getData().setPlugin(this);
         var folder = getDataFolder().toPath();
-        var previous = folder.resolveSibling("JiuJiuCoordinates");
+        var previous = folder.resolveSibling("DirectionHUD");
         if (!java.nio.file.Files.exists(folder) && java.nio.file.Files.isDirectory(previous)) {
             getLogger().warning("Using existing DirectionHUD data directory: " + previous);
             folder = previous;
@@ -48,6 +48,7 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
 
         //LOOP & EVENTS
         getServer().getPluginManager().registerEvents(new EventManager(), this);
+        one.oth3r.directionhud.common.files.playerdata.PlayerFiles.start();
         PlayerLoops.start(this);
 
         // register incoming and outgoing packets
@@ -62,6 +63,7 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
         try {
             Events.serverEnd();
         } finally {
+            one.oth3r.directionhud.common.files.playerdata.PlayerFiles.stop();
             getData().getClientPlayers().clear();
             getData().getBossBarManager().clear();
             getData().setPlugin(null);
@@ -73,28 +75,23 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
 
     @Override
     public void onPluginMessageReceived(@NotNull String channel, org.bukkit.entity.@NotNull Player player, byte @NotNull [] message) {
-        // make sure packets only work on the supported minecraft version(s)
-        if (getMCVersion() < 20.6) return;
 
         if (channel.equals(PacketHelper.getChannel(Assets.packets.INITIALIZATION))) {
             // if the client has directionhud, add them to the list & send the data packets
-            DirectionHUD.LOGGER.info("Received initialization packet from "+player.getName()+", connecting to client.");
             DPlayer dPlayer = new DPlayer(player);
             if (!getData().getClientPlayers().add(dPlayer)) return;
-            dPlayer.sendPDataPackets();
+            if (PlayerLoops.ready(player)) dPlayer.runOwned(dPlayer::sendPDataPackets);
         }
     }
 
-    /**
-     * gets the MC version as a float, removing the first decimal, eg 20.6
-     */
+    // plugin.yml already requires 26.2. Keep the previous accessor for API consumers.
     public static float getMCVersion() {
-        // like 1.20.6
-        String version = Bukkit.getServer().getBukkitVersion().split("-")[0];
-        // remove 1.
-        String last2 = version.substring(version.indexOf(".")+1);
-        // get as float, 20.6
-        return Float.parseFloat(last2);
+        return parseVersion(Bukkit.getMinecraftVersion());
     }
 
+    static float parseVersion(String version) {
+        String[] parts = version.split("\\.");
+        int start = parts[0].equals("1") ? 1 : 0;
+        return Float.parseFloat(parts[start] + "." + (parts.length > start + 1 ? parts[start+1] : "0"));
+    }
 }

@@ -31,6 +31,14 @@ public class PDDestination {
     private Dest dest = new Dest();
     @SerializedName("tracking")
     private String tracking = null;
+    @SerializedName("tracking_grant")
+    private String grant;
+    @SerializedName("tracking_revision")
+    private String revision = "initial";
+
+    public String grant() { return grant; }
+    public String revision() { return revision; }
+    private void revoke() { revision = java.util.UUID.randomUUID().toString(); }
     @SerializedName("lastdeath")
     private List<Loc> lastdeath = new ArrayList<>();
     @SerializedName("setting")
@@ -48,6 +56,8 @@ public class PDDestination {
 
         this.dest = new Dest(destination.dest);
         this.tracking = destination.tracking;
+        this.grant = destination.grant;
+        this.revision = destination.revision;
 
         ArrayList<Loc> lastdeath = new ArrayList<>();
         for (Loc loc : destination.lastdeath) lastdeath.add(new Loc(loc));
@@ -88,7 +98,12 @@ public class PDDestination {
     }
 
     public void setTracking(String tracking) {
+        setTracking(tracking, null);
+    }
+
+    public void setTracking(String tracking, String grant) {
         this.tracking = tracking;
+        this.grant = grant;
         save();
     }
 
@@ -117,6 +132,8 @@ public class PDDestination {
     }
 
     public void setSetting(Destination.Setting setting, Object state) {
+        if (setting == Destination.Setting.features__track || setting == Destination.Setting.features__track_request_mode)
+            revoke();
         switch (setting) {
             case ylevel -> getSetting().setYlevel((Boolean) state);
             case autoclear -> getSetting().setAutoclear((Boolean) state);
@@ -137,6 +154,7 @@ public class PDDestination {
     }
 
     public void setSetting(Settings setting) {
+        revoke();
         this.setting = setting;
         save();
     }

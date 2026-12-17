@@ -69,7 +69,8 @@ public class Events {
     }
 
     public static void serverEnd() {
-        for (DPlayer player: Utl.getPlayers()) playerLeave(player);
+        if (one.oth3r.directionhud.common.files.playerdata.PlayerFiles.active()) PlayerData.flushSessions();
+        else for (DPlayer player: Utl.getPlayers()) playerLeave(player);
         // clear everything as serverEnd on client can just be exiting single-player
         FileData.clearServerData();
         PlayerData.clearPlayerData();
@@ -79,7 +80,7 @@ public class Events {
     }
 
     public static void playerJoin(DPlayer player) {
-        PlayerData.addPlayer(player);
+        if (!PlayerData.loaded(player)) PlayerData.addPlayer(player);
 
         // add the bossbar on player join to fix duplicate boss bar issue on spigot
         if (player.getPCache().getHud().getSetting().getType().equals(Hud.Setting.DisplayType.bossbar.toString())) {

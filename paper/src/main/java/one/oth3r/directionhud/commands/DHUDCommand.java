@@ -20,6 +20,14 @@ public class DHUDCommand implements CommandExecutor, TabCompleter {
             }
             return true;
         }
+        if (args.length == 1 && args[0].equalsIgnoreCase("reload") && plr.hasPermission("directionhud.reload")) {
+            DHud.reload(new DPlayer(plr));
+            return true;
+        }
+        if (!one.oth3r.directionhud.PlayerLoops.ready(plr)) {
+            plr.sendMessage("§e坐标数据未就绪，请稍后再试。");
+            return true;
+        }
         DPlayer player = new DPlayer(plr);
         DHud.CMDExecutor(player, Helper.Command.quoteHandler(args));
         return true;
@@ -31,6 +39,7 @@ public class DHUDCommand implements CommandExecutor, TabCompleter {
             return new ArrayList<>();
         }
         DPlayer player = new DPlayer(plr);
+        if (!org.bukkit.Bukkit.isOwnedByCurrentRegion(plr) || !one.oth3r.directionhud.PlayerLoops.ready(plr)) return List.of();
         // fix args
         args = Helper.Command.quoteHandler(args);
         return DHud.CMDSuggester(player,args.length,args);

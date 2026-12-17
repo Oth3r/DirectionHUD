@@ -20,7 +20,7 @@ public class PlayerData {
         }
 
         public static void updateExpireTime(DPlayer player) {
-            EXPIRE.put(player, 30);
+            if (!PlayerFiles.active()) EXPIRE.put(player, 30);
         }
 
         /**
@@ -33,15 +33,21 @@ public class PlayerData {
 
         public static void tick(DPlayer player) {
             savePending(player);
-            expire(player);
+            if (!PlayerFiles.active()) expire(player);
         }
 
         private static void savePending(DPlayer player) {
             if (!SAVE.remove(player)) return;
             PData data = playerData.get(player);
             if (data != null) {
+                CachedPData cached = playerCache.get(player);
+                if (cached != null) {
+                    data.inbox = cached.getInbox();
+                    data.socialCooldown = cached.getSocialCooldown();
+                }
                 updateExpireTime(player);
-                data.save();
+                try { data.save(); }
+                catch (RuntimeException error) { SAVE.add(player); throw error; }
             }
         }
 
@@ -121,6 +127,15 @@ public class PlayerData {
     /**
      * clears everything inside the playerData map
      */
+    public static boolean loaded(DPlayer player) { return playerData.containsKey(player); }
+
+    public static void flushSessions() {
+        for (DPlayer player : playerData.keySet()) {
+            try { removePlayer(player); }
+            catch (RuntimeException e) { one.oth3r.directionhud.DirectionHUD.LOGGER.severe("Flush failed: " + e); }
+        }
+    }
+
     public static void clearPlayerData() {
         Queue.SAVE.clear();
         Queue.EXPIRE.clear();
@@ -147,6 +162,7 @@ public class PlayerData {
         Queue.updateExpireTime(player);
         PData data = playerData.get(player);
         if (data != null) return data;
+        if (PlayerFiles.active()) throw new IllegalStateException("No active player data session");
         PData created = new PData(player);
         created.load();
         PData existing = playerData.putIfAbsent(player, created);
@@ -170,6 +186,11 @@ public class PlayerData {
      */
     public static void removePlayer(DPlayer player) {
         PData data = playerData.remove(player);
+        CachedPData cached = playerCache.get(player);
+        if (data != null && cached != null) {
+            data.inbox = cached.getInbox();
+            data.socialCooldown = cached.getSocialCooldown();
+        }
         Queue.clearPlayer(player);
         removePlayerCache(player);
         if (data != null) data.save();

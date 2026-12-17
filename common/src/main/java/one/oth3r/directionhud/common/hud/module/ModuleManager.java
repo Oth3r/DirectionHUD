@@ -51,8 +51,7 @@ public class ModuleManager {
      */
     public static ArrayList<BaseModule> removeDisabledModules(ArrayList<BaseModule> modules) {
         return new ArrayList<>(modules.stream()
-                .filter(module -> Boolean.TRUE.equals(FileData.getConfig().getHud().getEnabledModules()
-                        .get(module.moduleType)))
+                .filter(module -> FileData.enabled(module.moduleType))
                 .toList());
     }
 

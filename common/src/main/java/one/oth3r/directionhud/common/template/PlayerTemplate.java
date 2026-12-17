@@ -10,6 +10,29 @@ import one.oth3r.directionhud.common.utils.*;
 import one.oth3r.directionhud.utils.CTxT;
 
 public abstract class PlayerTemplate {
+    public String trackingKey() {
+        return allows("track") ? getUUID() + ":" + getPCache().getDEST().revision() : null;
+    }
+
+    public boolean allows(String feature) {
+        if (!isValid() || !one.oth3r.directionhud.common.files.FileData.socialEnabled()) return false;
+        var options = getPCache().getDEST().getDestSettings().getFeatures();
+        return switch (feature) {
+            case "track" -> options.getTrack();
+            case "instant" -> options.getTrack() && "instant".equals(options.getTrackRequestMode());
+            case "send" -> options.getSend();
+            default -> false;
+        };
+    }
+    public void settingsChanged() {}
+
+    public void reloadDataOwned() { runOwned(this::reloadData); }
+    public void reloadData() {
+        one.oth3r.directionhud.utils.DPlayer player = (one.oth3r.directionhud.utils.DPlayer) this;
+        one.oth3r.directionhud.common.Events.playerSoftLeave(player);
+        one.oth3r.directionhud.common.Events.playerJoin(player);
+    }
+
     public void runOwned(Runnable action) { action.run(); }
     @Override
     public String toString() {
