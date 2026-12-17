@@ -10,14 +10,16 @@ import org.bukkit.command.TabCompleter;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Arrays;
 
 public class DHUDCommand implements CommandExecutor, TabCompleter {
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String sub = args.length == 0 ? "" : args[0].toLowerCase(java.util.Locale.ROOT);
-        if (List.of("list","help","open","go","warp","edit","delete","info","settings").contains(sub)) {
-            String routed = sub.equals("list") ? "jjwarpplus" : "jjwarpplus " + String.join(" ",args);
-            return org.bukkit.Bukkit.dispatchCommand(sender,routed);
+        if(sub.equals("help")){
+            sender.sendMessage("§b/jjwarp §f全服地标   §b/jjwarp create §f发布   §b/jjwarp go <名称> §f传送");
+            sender.sendMessage("§b/jjwarp info <名称> §f详情   §b/jjwarp edit §f管理我的地标");
+            return true;
         }
         if (!(sender instanceof org.bukkit.entity.Player plr)) {
             if (sender.hasPermission("directionhud.reload") && args.length == 1 && args[0].equalsIgnoreCase("reload")) {
@@ -33,6 +35,11 @@ public class DHUDCommand implements CommandExecutor, TabCompleter {
         }
         if (!one.oth3r.directionhud.PlayerLoops.ready(plr)) {
             plr.sendMessage("§e坐标数据未就绪，请稍后再试。");
+            return true;
+        }
+        if(List.of("list","open","go","warp","info","edit","delete","settings").contains(sub)){
+            one.oth3r.directionhud.DirectionHUD.getPlugin(one.oth3r.directionhud.DirectionHUD.class)
+                    .warpCommand(plr,sub,String.join(" ",Arrays.copyOfRange(args,1,args.length)));
             return true;
         }
         if (sub.equals("create") || sub.equals("set")) {

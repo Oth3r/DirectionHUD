@@ -19,9 +19,7 @@ database:
     keepalive-time: 0
     connection-timeout: 5000
 
-# 至少保留一个主指令别名。
-# 修改后需重启。
-main-command-aliases: ["jjwarpplus"]
+# 玩家入口统一为 /jjwarp。
 # 管理命令别名，修改后需重启。
 admin-command-aliases: ["jjwarpadmin"]
 

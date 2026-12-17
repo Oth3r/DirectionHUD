@@ -62,7 +62,7 @@ final class SharedPlaces implements AutoCloseable {
                     && (p.id.equals(next.id) || p.visible && p.name.equalsIgnoreCase(next.name))))
                 throw new IllegalArgumentException("已有同名坐标。");
             if (old == null) {
-                if (places.stream().filter(Place::visible).count()>=10000 || places.stream().filter(p->p.visible && p.owner.equals(user)).count()>=limit)
+                if ( places.stream().filter(p->p.visible && p.owner.equals(user)).count()>=limit)
                     throw new IllegalArgumentException("已达到坐标数量上限。");
                 copy.addFirst(next);
             } else copy.set(copy.indexOf(old),next);
@@ -101,40 +101,37 @@ final class SharedPlaces implements AutoCloseable {
     void connect(){ connected=true; state=new State(List.of(),Map.of()); }
     State read(org.bukkit.entity.Player p){return connected?WarpBridge.read(p):state;}
     State read() { return state; }
-    private void save(org.bukkit.entity.Player player, State before,State changed,Place added,int price,CurrencyService wallet) throws IOException {
-        String data=connected?null:json.toJson(changed);
-        if(added==null || price==0){
-            if(connected)WarpBridge.persist(player,before,changed,added); else JsonStorage.replace(file,data);
-            return;
-        }
-        UUID user=added.owner();
+    @FunctionalInterface interface Commit { void run() throws IOException; }
+    private void charge(UUID user,UUID target,String action,int price,String unit,CurrencyService wallet,Commit commit) throws IOException {
+        if(price==0){commit.run();return;}
+        String label=unit.equals("u")?" U点":" J点";
         Path receipt=file.resolveSibling("pending-"+user+".json");
-        if(Files.exists(receipt))throw new IllegalArgumentException("上一笔发布费用待核对，请联系管理员。");
-        if(!wallet.available("j"))throw new IllegalArgumentException("J 点钱包暂不可用。");
+        if(Files.exists(receipt))throw new IllegalArgumentException("上一笔费用待核对，请联系管理员。");
+        if(!wallet.available(unit))throw new IllegalArgumentException(label+"钱包暂不可用。");
         // Never retry an uncertain transfer. Keep the receipt across restarts for reconciliation.
         Files.createDirectories(file.getParent());
-        Files.writeString(receipt,json.toJson(Map.of("owner",user,"place",added.id(),"cost",price,
+        Files.writeString(receipt,json.toJson(Map.of("owner",user,"place",target,"cost",price,"currency",unit,"action",action,
                 "time",System.currentTimeMillis())),StandardOpenOption.CREATE_NEW);
         boolean settled=false;
         try {
-            var payment=wallet.withdrawAndGetBalance(user,"j",price);
+            var payment=wallet.withdrawAndGetBalance(user,unit,price);
             if(!payment.success()){
                 settled=true;
                 throw new IllegalArgumentException("Insufficient funds".equals(payment.failureReason())
-                        ?"J 点不足，发布需要 "+price+" J点。":"扣款失败，未发布坐标。");
+                        ?label+"不足，需要 "+price+label+"。":"扣款失败，操作已取消。");
             }
             try {
-                if(connected)WarpBridge.persist(player,before,changed,added); else JsonStorage.replace(file,data);
+                commit.run();
                 settled=true;
             } catch(IOException | RuntimeException failure){
-                log.severe("坐标保存失败 "+added.id()+": "+failure);
-                settled=wallet.depositAndGetBalance(user,"j",price).success();
+                log.severe("坐标保存失败 "+target+": "+failure);
+                settled=wallet.depositAndGetBalance(user,unit,price).success();
                 if(!settled)throw new IllegalStateException("退款未确认");
-                throw new IllegalArgumentException("坐标保存失败，已退回 "+price+" J点。");
+                throw new IllegalArgumentException("坐标保存失败，已退回 "+price+label+"。");
             }
         } catch(RuntimeException | LinkageError failure){
             if(settled && failure instanceof IllegalArgumentException rejected)throw rejected;
-            log.severe("请核对 J 点流水 "+receipt+": "+failure);
+            log.severe("请核对交易流水 "+receipt+": "+failure);
             throw new IllegalArgumentException("交易结果待核对，请联系管理员。");
         } finally {
             if(settled)try{Files.deleteIfExists(receipt);}
@@ -146,16 +143,21 @@ final class SharedPlaces implements AutoCloseable {
         submit(edit,null,0,null,done);
     }
     void submit(UnaryOperator<State> edit,Place added,int price,CurrencyService wallet,Consumer<String> done) {
-        submit(null,edit,added,price,wallet,done);
+        submit(null,edit,added,price,wallet,"j",null,done);
     }
-    void submit(org.bukkit.entity.Player player,UnaryOperator<State> edit,Place added,int price,CurrencyService wallet,Consumer<String> done) {
+    void submit(org.bukkit.entity.Player player,UnaryOperator<State> edit,Place added,int price,CurrencyService wallet,String unit,String category,Consumer<String> done) {
         try {
             worker.execute(() -> {
                 String error = null;
                 try {
                     State before=read(player);
                     State changed = edit.apply(before);
-                    save(player,before,changed,added,price,wallet);
+                    Commit persist=()->{
+                        if(connected)WarpBridge.persist(player,before,changed,added,category);
+                        else JsonStorage.replace(file,json.toJson(changed));
+                    };
+                    if(added==null)persist.run();
+                    else charge(added.owner(),added.id(),"publish",price,unit,wallet,persist);
                     if(!connected)state = changed;
                 } catch (IllegalArgumentException invalid) {
                     error = Objects.requireNonNullElse(invalid.getMessage(),"操作无效。");
@@ -166,6 +168,22 @@ final class SharedPlaces implements AutoCloseable {
                 done.accept(error);
             });
         } catch (RejectedExecutionException busy) { done.accept("保存繁忙，请稍后再试。"); }
+    }
+    void promote(UUID user,Place target,String action,int amount,CurrencyService wallet,Consumer<String> done){
+        try {
+            worker.execute(()->{
+                String error=null;
+                try {
+                    if(amount<=0 || !WarpBridge.ready || WarpBridge.resolve(target)==null
+                            || action.equals("pin")!=target.owner().equals(user))throw new IllegalArgumentException("不能操作此地标。");
+                    HeatStore.get(target).change(action,System.currentTimeMillis());
+                    charge(user,target.id(),action,amount,"j",wallet,()->
+                        com.artillexstudios.jiujiuwarps.JiuJiuWarps.getThreadedQueue().submit(()->HeatStore.change(target,user,action)).join());
+                }catch(IllegalArgumentException failure){error=failure.getMessage();}
+                catch(Exception | LinkageError failure){log.warning("地标交易失败："+failure);error="交易失败，请稍后再试。";}
+                done.accept(error);
+            });
+        }catch(RejectedExecutionException failure){done.accept("保存繁忙，请稍后再试。");}
     }
     @Override public void close() {
         worker.shutdown();

@@ -16,6 +16,7 @@ public class WarpManager {
         JiuJiuWarps.getThreadedQueue().submit(() -> {
             one.oth3r.directionhud.WarpBridge.migrate();
             JiuJiuWarps.getDatabase().loadWarps();
+            one.oth3r.directionhud.HeatStore.start();
             one.oth3r.directionhud.WarpBridge.ready = true;
         });
     }

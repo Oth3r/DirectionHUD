@@ -170,7 +170,7 @@ public class JiuJiuWarps extends AxPlugin {
         FeatureFlags.PLACEHOLDER_API_HOOK.set(true);
         FeatureFlags.PLACEHOLDER_API_IDENTIFIER.set("jiujiuwarps");
         FeatureFlags.ASYNC_UTILS_POOL_SIZE.set(config.getInt("gui-loading-threads", 2));
-        FeatureFlags.ENABLE_PACKET_LISTENERS.set(true);
+        FeatureFlags.ENABLE_PACKET_LISTENERS.set(false);
         FeatureFlags.LOGGER_NAME_FORMAT.set(LoggerNameFormat.NAMEABLE);
     }
 }

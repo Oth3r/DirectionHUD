@@ -11,7 +11,7 @@ class WarpImportTest {
         try(var c=DriverManager.getConnection("jdbc:h2:mem:board;MODE=MySQL");var q=c.createStatement()){
             q.execute("CREATE TABLE jiujiuwarps_players(id INT AUTO_INCREMENT PRIMARY KEY,uuid VARCHAR UNIQUE,name VARCHAR)");
             q.execute("CREATE TABLE jiujiuwarps_worlds(id INT AUTO_INCREMENT PRIMARY KEY,world VARCHAR UNIQUE)");
-            q.execute("CREATE TABLE jiujiuwarps_warps(id INT AUTO_INCREMENT PRIMARY KEY,owner_id INT,world_id INT,x FLOAT,y FLOAT,z FLOAT,yaw FLOAT,pitch FLOAT,name VARCHAR,description TEXT,created BIGINT)");
+            q.execute("CREATE TABLE jiujiuwarps_warps(id INT AUTO_INCREMENT PRIMARY KEY,owner_id INT,world_id INT,x FLOAT,y FLOAT,z FLOAT,yaw FLOAT,pitch FLOAT,name VARCHAR,description TEXT,created BIGINT,category_id INT)");
             q.execute("CREATE TABLE jiujiuwarps_favorites(player_id INT,warp_id INT,date BIGINT)");
             var a=UUID.randomUUID();
             var b=UUID.randomUUID();

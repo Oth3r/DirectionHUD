@@ -7,7 +7,6 @@ main: one.oth3r.directionhud.DirectionHUD
 api-version: 26.2
 folia-supported: true
 depend: [OtterLib, JiuJiuLib]
-softdepend: [WorldGuard, Vault, PlaceholderAPI, JiuJiuEco]
 libraries:
   - org.apache.commons:commons-configuration2:2.15.1
 commands:
@@ -73,14 +72,20 @@ permissions:
   jiujiuwarps.admin.bypass:
     default: op
 
+  jjwarp.vip:
+    default: op
+  jjwarp.limit.unlimited:
+    default: op
+
 softdepend:
+  - JiuJiuEco
+  - Dominion
   - PlaceholderAPI
   - BentoBox
   - GriefPrevention
   - HuskClaims
   - HuskTowns
   - IridiumSkyBlock
-  - Kingdoms
   - Lands
   - LockettePro
   - PlotSquared

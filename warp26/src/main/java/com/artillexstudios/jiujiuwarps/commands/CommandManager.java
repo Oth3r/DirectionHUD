@@ -58,7 +58,6 @@ public class CommandManager {
     public static void reload() {
         handler.unregisterAllCommands();
 
-        handler.register(Orphans.path(CONFIG.getStringList("main-command-aliases").toArray(String[]::new)).handler(new MainCommand()));
         handler.register(Orphans.path(CONFIG.getStringList("admin-command-aliases").toArray(String[]::new)).handler(new AdminCommand()));
 
         if (CONFIG.getBoolean("enable-brigadier-support", false)) {

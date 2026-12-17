@@ -1,5 +1,9 @@
 package one.oth3r.directionhud;
 
+import com.artillexstudios.jiujiuwarps.JiuJiuWarps;
+import com.artillexstudios.jiujiuwarps.category.CategoryManager;
+import com.artillexstudios.jiujiuwarps.warps.WarpManager;
+import static one.oth3r.directionhud.Landmarks.msg;
 import city.jiujiu.lib.api.JiuJiuLibApi;
 import city.jiujiu.lib.services.CurrencyService;
 import city.jiujiu.lib.gui.*;
@@ -60,10 +64,12 @@ final class PlaceBoard implements Listener, AutoCloseable {
     private final String soundPrefix;
     private final Set<String> excluded;
     private volatile boolean closed;
-    private record View(Tab tab,int page,String search) {
+    private record View(Tab tab,int page,String search,String category,String order,boolean details) {
+        View(Tab tab,int page,String search){this(tab,page,search,"","hot",false);}
+        View page(int num){return new View(tab,num,search,category,order,details);}
         View(Tab tab){ this(tab,0,""); }
     }
-    private enum Action { SEARCH, ADD, EDIT, DELETE }
+    private enum Action { SEARCH, ADD, EDIT, DELETE, DETAIL, PIN, UP, DOWN }
     private record Prompt(String token, long expires, View view, Action action, Place place) {}
 
     PlaceBoard(DirectionHUD plugin) throws IOException {
@@ -106,7 +112,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
                 && p.hasPermission("directionhud.destination") && p.hasPermission("jjcoor.board");
     }
     private boolean publishing(Player p){
-        return p.hasPermission("jiujiuwarps.create") && p.hasPermission("jjcoor.publish") && !excluded.contains(p.getWorld().getName());
+        return Landmarks.on("publish") && Landmarks.inside(p) && p.hasPermission("jiujiuwarps.create") && p.hasPermission("jjcoor.publish") && !excluded.contains(p.getWorld().getName());
     }
     void later(Player p,Runnable action){
         if(!closed && plugin.isEnabled())p.getScheduler().run(plugin,t->{
@@ -120,7 +126,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
     }
     void open(Player p){
         if(!allowed(p)){error(p,"暂时无法使用坐标分享。");return;}
-        if(!p.hasResourcePack()){settings.start(p,"settings",()->p.closeInventory());return;}
+        if(!p.hasResourcePack()){error(p,"请先加载服务器资源包。");return;}
         show(p,new View(Tab.ALL));
     }
 
@@ -156,7 +162,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
     void publish(Player p){publish(p,new View(Tab.MINE));}
     private void publish(Player p,View view){
         if(!allowed(p))return;
-        if(!WarpBridge.ready || !publishing(p) || !Dimension.checkValid(p.getWorld().getName())){error(p,"当前位置不能发布。");return;}
+        if(!WarpBridge.ready || !publishing(p) || !Dimension.checkValid(p.getWorld().getName())){error(p,msg(p,"invalid"));return;}
         var loc=p.getLocation();
         Place draft=new Place(UUID.randomUUID(),p.getUniqueId(),p.getName(),"","",
                 "PLAYER_HEAD",
@@ -166,6 +172,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
     }
     private void show(Player p,View request){
         if(!allowed(p))return;
+        if(request.tab==Tab.STARS && !Landmarks.on("favorites")){error(p,msg(p,"disabled"));return;}
         if(!p.hasResourcePack()){error(p,"请先加载服务器资源包。");return;}
         UUID user=p.getUniqueId();
         settings.forget(user);
@@ -173,29 +180,28 @@ final class PlaceBoard implements Listener, AutoCloseable {
         capture(p);
         if(!WarpBridge.ready){error(p,"传送点正在加载，请稍后再试。");return;}
         State state=store.read(p);
-        List<Place> entries=state.find(user,request.tab,request.search);
+        List<Place> entries=sorted(state.find(user,request.tab,request.search),request);
         int count=Math.max(1,(entries.size()+27)/28);
         int page=Math.clamp(request.page,0,count-1);
-        View view=new View(request.tab,page,request.search);
+        View view=request.page(page);
         GuiWindow w=gui.create(menuTitle(view.tab,page,count),6)
-                .cancelClicks(true).acceptedClicks(Set.of(ClickType.LEFT,ClickType.RIGHT,ClickType.SHIFT_RIGHT));
+                .cancelClicks(true).acceptedClicks(Set.of(ClickType.LEFT,ClickType.RIGHT,ClickType.SHIFT_LEFT,ClickType.SHIFT_RIGHT));
         button(w,0,2,"select",()->show(p,new View(Tab.ALL)));
         button(w,3,4,"select",()->show(p,new View(Tab.MINE)));
         button(w,5,6,"select",()->show(p,new View(Tab.STARS)));
         button(w,7,8,"click",()->ask(p,view,Action.SEARCH,null));
         button(w,45,46,"back",()->{p.closeInventory();p.performCommand("jjmenu");});
-        if(page>0)button(w,47,47,"page",()->show(p,new View(view.tab,page-1,view.search)));
-        if(page+1<count)button(w,51,51,"page",()->show(p,new View(view.tab,page+1,view.search)));
-        button(w,52,53,"select",()->settings.start(p,"settings",()->show(p,view)));
+        if(page>0)button(w,47,47,"page",()->show(p,view.page(page-1)));
+        if(page+1<count)button(w,51,51,"page",()->show(p,view.page(page+1)));
         button(w,48,50,null,()->publish(p,view));
         for(int i=0;i<28 && page*28+i<entries.size();i++){
             Place entry=entries.get(page*28+i);
             int slot=10+(i/7)*9+i%7;
             boolean starred=state.starred(user,entry.id());
-            w.item(slot,icon(p,entry,starred,view.tab)).click(slot,c->click(c,view,entry,starred));
+            w.item(slot,icon(p,entry,starred,view.tab,view.details)).click(slot,c->click(c,view,entry,starred));
         }
         w.open(p);
-        if(entries.isEmpty() && view.tab==Tab.SEARCH)p.sendMessage(text("没有匹配的坐标。",GRAY));
+        if(entries.isEmpty() && view.tab==Tab.SEARCH)p.sendMessage(text(msg(p,"noresults"),GRAY));
     }
 
     static String coords(Place e){return "X "+e.x()+"   Y "+e.y()+"   Z "+e.z();}
@@ -259,18 +265,20 @@ final class PlaceBoard implements Listener, AutoCloseable {
             default -> Operation.NONE;
         };
     }
-    private ItemStack icon(Player p,Place e,boolean starred,Tab tab){
+    private ItemStack icon(Player p,Place e,boolean starred,Tab tab,boolean details){
         ItemStack item=new ItemStack(Material.PLAYER_HEAD);
         var head=heads.get(e.owner());
         if(head==null)head=ResolvableProfile.resolvableProfile().uuid(e.owner()).build();
         item.setData(DataComponentTypes.PROFILE,head);
         List<Component> lines=description(e);
+        lines.add(text(summary(p,e),MINT));
         if(tab==Tab.MINE){
-            lines.add(mouse(false,"编辑").appendSpace().append(mouse(true,"删除")));
+            lines.add(mouse(false,msg(p,"edit")).appendSpace().append(mouse(true,msg(p,"delete"))));
         }else{
-            lines.add(mouse(false,"传送").appendSpace().append(mouse(true,starred?"取消收藏":"收藏")));
+            lines.add(Landmarks.on("favorites")?mouse(false,details?msg(p,"detail"):msg(p,"travel")).appendSpace().append(mouse(true,starred?msg(p,"unfav"):msg(p,"fav"))):mouse(false,details?msg(p,"detail"):msg(p,"travel")));
+            if(!details)lines.add(text("Shift + "+msg(p,"left")+" · "+msg(p,"detail"),GRAY));
             if(!e.owner().equals(p.getUniqueId()) && p.hasPermission("jjcoor.moderate"))
-                lines.add(text("Shift + 右键下架",GRAY));
+                lines.add(text("Shift + "+msg(p,"right"),GRAY));
         }
         item.editMeta(m->{
             m.displayName(placeName(e));
@@ -288,15 +296,11 @@ final class PlaceBoard implements Listener, AutoCloseable {
             show(p,view);return;
         }
         boolean own=user.equals(place.owner());
+        if(view.tab!=Tab.MINE && (c.type()==ClickType.SHIFT_LEFT || view.details && c.type()==ClickType.LEFT)){ask(p,view,Action.DETAIL,place);return;}
         switch(operation(view.tab,c.type(),own,c.type()==ClickType.SHIFT_RIGHT && p.hasPermission("jjcoor.moderate"))){
-            case TELEPORT -> {
-                var warp=WarpBridge.resolve(place);
-                if(warp==null || !p.hasPermission("jiujiuwarps.use")){error(p,"该传送点已失效或无权使用。");return;}
-                p.closeInventory();
-                warp.teleportPlayer(p);
-            }
+            case TELEPORT -> visit(p,place);
             case FAVORITE -> {
-                if(place.visible())write(p,view,s->s.star(user,place,!starred),starred?"已取消收藏":"已收藏");
+                if(Landmarks.on("favorites") && place.visible())write(p,view,s->s.star(user,place,!starred),starred?msg(p,"removed"):msg(p,"added"));
             }
             case EDIT -> ask(p,view,Action.EDIT,place);
             case CONFIRM_DELETE -> ask(p,view,Action.DELETE,place);
@@ -304,9 +308,9 @@ final class PlaceBoard implements Listener, AutoCloseable {
         }
     }
     private void write(Player p,View view,UnaryOperator<State> change,String feedback){
-        write(p,view,change,feedback,null);
+        write(p,view,change,feedback,null,"j",null);
     }
-    private void write(Player p,View view,UnaryOperator<State> change,String feedback,Place added){
+    private void write(Player p,View view,UnaryOperator<State> change,String feedback,Place added,String unit,String category){
         UUID id=p.getUniqueId();
         long now=System.nanoTime();
         if(now-cooldown.getOrDefault(id,now-6_000_000_000L)<waitMs*1_000_000L || !saving.add(id)){
@@ -316,7 +320,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         var before=p.getOpenInventory().getTopInventory();
         var session=new java.lang.ref.WeakReference<>(p);
         var screen=new java.lang.ref.WeakReference<>(before);
-        store.submit(p,change,added,price,wallet,err->{
+        store.submit(p,change,added,unit.equals("u")?Landmarks.price("publish-u"):price,wallet,unit,category,err->{
             saving.remove(id);
             Player viewer=session.get();
             if(viewer!=null)later(viewer,()->{
@@ -328,49 +332,209 @@ final class PlaceBoard implements Listener, AutoCloseable {
             });
         });
     }
+    private static SingleOptionDialogInput.OptionEntry pick(String key,String name,boolean current){
+        return SingleOptionDialogInput.OptionEntry.create(key,text(name,WHITE),current);
+    }
+    private static String type(Place e){
+        var warp=WarpManager.getWarp((int)e.id().getLeastSignificantBits());
+        return warp==null || warp.getCategory()==null?"":warp.getCategory().raw();
+    }
+    private record Ranking(List<Place> source, List<Place> result, long expires) {}
+    private volatile Ranking cache;
+    private List<Place> sorted(List<Place> found,View v){
+        long now=System.currentTimeMillis();
+        var existing=cache;
+        if(v.tab==Tab.ALL && existing!=null && existing.source==found && existing.expires>now)return existing.result;
+        long expires=Long.MAX_VALUE;
+        boolean heat=Landmarks.on("voting"),pin=Landmarks.on("pin");
+        record Row(Place e,boolean pinned,long rank) {}
+        List<Row> ranked=new ArrayList<>(found.size());
+        for(var e:found){
+            if(!v.category.isEmpty() && !type(e).equals(v.category))continue;
+            var s=HeatStore.get(e);
+            if(pin && s.pinned(now))expires=Math.min(expires,s.until());
+            long rank=switch(v.order){
+                case "oldest" -> -e.version();
+                case "newest" -> e.version();
+                default -> heat?s.heat():e.version();
+            };
+            ranked.add(new Row(e,pin && s.pinned(now),rank));
+        }
+        ranked.sort(Comparator.comparing(Row::pinned).thenComparingLong(Row::rank).reversed());
+        var result=ranked.stream().map(Row::e).toList();
+        if(v.tab==Tab.ALL)cache=new Ranking(found,result,expires);
+        return result;
+    }
+    private void categoryInput(Player p,List<DialogInput> inputs,String selected,boolean search){
+        var types=CategoryManager.getCategories();
+        if(!Landmarks.on("categories") || types.isEmpty())return;
+        var options=new ArrayList<SingleOptionDialogInput.OptionEntry>();
+        if(search)options.add(pick("any",msg(p,"all"),selected.isEmpty()));
+        String initial=selected.isEmpty() && !search?types.keySet().iterator().next():selected;
+        types.forEach((id,t)->options.add(pick(id,t.formatted(),id.equals(initial))));
+        inputs.add(DialogInput.singleOption("type",200,options,text(msg(p,"type"),WHITE),true));
+    }
+    private static String summary(Player p,Place e){
+        var w=WarpBridge.resolve(e);
+        if(w==null)return "";
+        List<String> parts=new ArrayList<>();
+        var score=HeatStore.get(e);
+        if(Landmarks.on("pin") && score.pinned(System.currentTimeMillis()))parts.add(msg(p,"pinned"));
+        if(Landmarks.on("categories") && w.getCategory()!=null)parts.add(w.getCategory().formatted());
+        if(Landmarks.on("rating") && w.getRatingAmount()>0)parts.add("★ "+Math.round(w.getRating()*10)/10.0);
+        if(Landmarks.on("voting"))parts.add(msg(p,"heat")+" "+score.heat());
+        parts.add(msg(p,"visits")+" "+w.getVisits());
+        return String.join(" · ",parts);
+    }
+    private void promote(Player p,View view,Place e,String action){
+        int cost=Landmarks.price(action+"-j");
+        UUID id=p.getUniqueId();
+        if(cost==0 || !Landmarks.on(action.equals("pin")?"pin":"voting") || !saving.add(id)){
+            error(p,msg(p,"busy"));return;
+        }
+        var weak=new java.lang.ref.WeakReference<>(p);
+        store.promote(id,e,action,cost,wallet,err->{
+            saving.remove(id);
+            var player=weak.get();
+            if(player!=null)later(player,()->{
+                if(err!=null){error(player,err);return;}
+                sound(player,"success");
+                player.sendActionBar(text(msg(player,"done")+" · −"+cost+" J",MINT));
+                if(!prompts.containsKey(id) && player.getOpenInventory().getType()==org.bukkit.event.inventory.InventoryType.CRAFTING)
+                    show(player,view);
+            });
+        });
+    }
+    private void rate(Player p,Place e,int stars,View view){
+        var w=WarpBridge.resolve(e);
+        if(!Landmarks.on("rating") || w==null || stars<1 || stars>5 || e.owner().equals(p.getUniqueId()))return;
+        try {
+            JiuJiuWarps.getThreadedQueue().submit(()->{
+                if(WarpBridge.resolve(e)!=w)throw new IllegalArgumentException("坐标已变化");
+                JiuJiuWarps.getDatabase().setRating(p,w,stars);
+            }).whenComplete((v,err)->later(p,()->{
+                if(err!=null){error(p,"评分失败。");return;}
+                sound(p,"success");
+                p.sendActionBar(text("★".repeat(stars),GOLD));
+                if(!prompts.containsKey(p.getUniqueId()) && p.getOpenInventory().getType()==org.bukkit.event.inventory.InventoryType.CRAFTING)
+                    show(p,view);
+            }));
+        }catch(java.util.concurrent.RejectedExecutionException busy){error(p,msg(p,"busy"));}
+    }
+    private void visit(Player p,Place e){
+        var warp=WarpBridge.resolve(e);
+        if(warp==null || !p.hasPermission("jiujiuwarps.use")){error(p,"该传送点已失效或无权使用。");return;}
+        p.closeInventory();
+        warp.teleportPlayer(p);
+    }
+    void command(Player p,String action,String name){
+        if(!allowed(p)||!WarpBridge.ready)return;
+        if(action.equals("list") || action.equals("open")){open(p);return;}
+        if(name.isBlank()){show(p,new View(Tab.MINE));return;}
+        var w=WarpManager.getWarp(name);
+        if(w==null || w.getAccess()!=com.artillexstudios.jiujiuwarps.enums.Access.PUBLIC){error(p,"未找到地标。");return;}
+        Place e=WarpBridge.place(w);
+        switch(action){
+            case "go","warp" -> {if(Landmarks.on("command-teleport"))visit(p,e);else error(p,msg(p,"disabled"));}
+            case "info" -> ask(p,new View(Tab.ALL),Action.DETAIL,e);
+            default -> {
+                if(!e.owner().equals(p.getUniqueId())){error(p,"只能修改自己的地标。");return;}
+                ask(p,new View(Tab.MINE),action.equals("delete")?Action.DELETE:Action.EDIT,e);
+            }
+        }
+    }
     private static ActionButton option(String token,String key,String label,int color){
         return ActionButton.create(text(label,color),null,125,
                 DialogAction.customClick(Key.key("jjwarp",token+"/"+key),null));
     }
     private void ask(Player p,View view,Action action,Place e){
+        String feature=switch(action){
+            case ADD -> "publish";
+            case SEARCH -> "search";
+            case DELETE -> "delete";
+            case EDIT -> "edit";
+            case PIN -> "pin";
+            case UP,DOWN -> "voting";
+            default -> null;
+        };
+        if(feature!=null && !Landmarks.on(feature)){error(p,msg(p,"disabled"));return;}
         String token=UUID.randomUUID().toString();
+        String key=action.name().toLowerCase(Locale.ROOT);
         String title=switch(action){
-            case SEARCH -> "搜索坐标";
-            case ADD -> "发布坐标";
-            case EDIT -> "编辑坐标";
-            case DELETE -> e.owner().equals(p.getUniqueId())?"删除坐标":"下架坐标";
+            case SEARCH -> msg(p,"search");
+            case ADD -> msg(p,"publish");
+            case EDIT -> msg(p,"manage");
+            case DELETE -> e.owner().equals(p.getUniqueId())?msg(p,"remove"):msg(p,"moderate");
+            case DETAIL -> e.name();
+            default -> msg(p,key)+" · "+e.name();
         };
         List<DialogInput> inputs=new ArrayList<>();
         List<DialogBody> body=new ArrayList<>();
+        List<ActionButton> buttons=new ArrayList<>();
         if(action==Action.SEARCH){
-            inputs.add(DialogInput.text("query",text("地点或玩家名",WHITE)).initial(view.search).maxLength(32).build());
+            inputs.add(DialogInput.text("query",text(msg(p,"query"),WHITE)).initial(view.search).maxLength(32).build());
+            categoryInput(p,inputs,view.category,true);
+            if(Landmarks.on("sorting")){
+                var opts=new ArrayList<SingleOptionDialogInput.OptionEntry>();
+                for(String order:List.of("hot","newest","oldest"))
+                    opts.add(pick(order,msg(p,order),view.order.equals(order)));
+                inputs.add(DialogInput.singleOption("sort",200,opts,text(msg(p,"order"),WHITE),true));
+            }
+            inputs.add(DialogInput.bool("details",text(msg(p,"details"),WHITE),view.details,"true","false"));
+            buttons.add(option(token,"ok",msg(p,"find"),MINT));
+        }else if(action==Action.DETAIL){
+            body.add(DialogBody.plainMessage(text(summary(p,e),MINT)));
+            boolean own=e.owner().equals(p.getUniqueId());
+            if(!own && Landmarks.on("rating")){
+                var opts=new ArrayList<SingleOptionDialogInput.OptionEntry>();
+                for(int i=5;i>=1;i--)opts.add(pick(""+i,"★".repeat(i),i==5));
+                inputs.add(DialogInput.singleOption("stars",160,opts,text(msg(p,"stars"),GOLD),true));
+                buttons.add(option(token,"rate",msg(p,"stars"),GOLD));
+            }
+            if(Landmarks.on("teleport"))buttons.add(option(token,"visit",msg(p,"travel"),MINT));
+            if(!own && Landmarks.on("voting"))for(String k:List.of("up","down")){
+                int amount=Landmarks.price(k+"-j");
+                if(amount>0)buttons.add(option(token,k,msg(p,k)+" · "+amount+" J",k.equals("up")?MINT:0xffa4ab));
+            }
+        }else if(action==Action.PIN || action==Action.UP || action==Action.DOWN){
+            int cost=Landmarks.price(key+"-j");
+            body.add(DialogBody.plainMessage(text(action==Action.PIN?msg(p,"pininfo"):action==Action.UP?msg(p,"gain"):msg(p,"loss"),WHITE)));
+            buttons.add(option(token,"ok",msg(p,"confirm")+" "+cost+" J",GOLD));
+        }else if(action==Action.DELETE){
+            body.add(DialogBody.plainMessage(text(msg(p,"deltext").replace("%s",e.name()),GOLD)));
+            buttons.add(option(token,"ok",title,0xff9696));
         }else{
-            if(action==Action.ADD)body.add(DialogBody.plainMessage(text("将当前位置公开给全服玩家",GOLD)));
-            body.add(DialogBody.plainMessage(text("坐标："+coords(e),WHITE)));
-            if(action==Action.ADD)body.add(DialogBody.plainMessage(text("朝向："+facing(p.getLocation().getYaw()),MINT)));
-            if(action==Action.DELETE){
-                body.add(DialogBody.plainMessage(text("确认移除「"+e.name()+"」及相关收藏？",GOLD)));
+            boolean add=action==Action.ADD;
+            if(add)body.add(DialogBody.plainMessage(text(msg(p,"location"),GOLD)));
+            body.add(DialogBody.plainMessage(text(coords(e)+(add?" · "+facing(p.getLocation().getYaw()):""),WHITE)));
+            inputs.add(DialogInput.text("name",text(msg(p,"name"),WHITE)).initial(e.name()).maxLength(18).build());
+            inputs.add(DialogInput.text("note",text(msg(p,"note"),WHITE)).initial(e.note()).width(180).maxLength(40)
+                    .multiline(TextDialogInput.MultilineOptions.create(5,44)).build());
+            categoryInput(p,inputs,add?"":type(e),false);
+            body.add(DialogBody.plainMessage(text(msg(p,"rule"),GOLD).append(text("\n"+msg(p,"style"),GRAY))));
+            if(add){
+                buttons.add(option(token,"ok",msg(p,"post")+" · "+price+" J",MINT));
+                int points=Landmarks.price("publish-u");
+                if(points>0)buttons.add(option(token,"points",msg(p,"post")+" · "+points+" U",GOLD));
             }else{
-                inputs.add(DialogInput.text("name",text("名称",WHITE)).initial(e.name()).maxLength(18).build());
-                inputs.add(DialogInput.text("note",text("简介（选填）",WHITE)).initial(e.note()).width(180).maxLength(40)
-                        .multiline(TextDialogInput.MultilineOptions.create(5,44)).build());
-                body.add(DialogBody.plainMessage(text("公开坐标仅供展示建筑。\n",GOLD)
-                        .append(text("若共享资源并开放掉落物拾取权限\n让萌新获利，",WHITE))
-                        .append(text("系统将清空你的岛屿。",0xff7878))
-                        .append(text("\n名称和简介统一白色，名称加粗。",GRAY))));
+                buttons.add(option(token,"ok",msg(p,"save"),MINT));
+                if(Landmarks.on("pin") && Landmarks.price("pin-j")>0){
+                    if(HeatStore.get(e).pinned(System.currentTimeMillis())){
+                        var expiry=java.time.Instant.ofEpochMilli(HeatStore.get(e).until()).atZone(java.time.ZoneId.of("Asia/Shanghai"));
+                        body.add(DialogBody.plainMessage(text(msg(p,"until")+" "+expiry.format(java.time.format.DateTimeFormatter.ofPattern("MM-dd HH:mm")),MINT)));
+                    }else buttons.add(option(token,"pin",msg(p,"pin")+" · "+Landmarks.price("pin-j")+" J",GOLD));
+                }
             }
         }
-        var submit=option(token,"ok",action==Action.DELETE?title:action==Action.SEARCH?"搜索":action==Action.ADD?"发布 · "+price+" J点":"保存",action==Action.DELETE?0xff9696:MINT);
-        var cancel=option(token,"cancel","取消",GRAY);
+        var cancel=option(token,"cancel",msg(p,"back"),GRAY);
         var dialog=Dialog.create(builder->builder.empty()
                 .base(DialogBase.builder(text(title,GOLD)).canCloseWithEscape(true).pause(false)
                         .afterAction(DialogBase.DialogAfterAction.CLOSE).body(body).inputs(inputs).build())
-                .type(DialogType.confirmation(submit,cancel)));
+                .type(buttons.isEmpty()?DialogType.notice(cancel):DialogType.multiAction(buttons,cancel,Math.min(2,buttons.size()))));
         p.closeInventory();
         prompts.put(p.getUniqueId(),new Prompt(token,System.nanoTime()+180_000_000_000L,view,action,e));
         p.showDialog(dialog);
     }
-
     private static String clean(String value,int max){
         if(value==null || value.length()>max || value.matches("(?s).*[\\p{C}§\\p{Zl}\\p{Zp}].*"))
             throw new IllegalArgumentException("含有无效字符或内容过长。");
@@ -385,7 +549,11 @@ final class PlaceBoard implements Listener, AutoCloseable {
         Prompt a=prompts.get(user);
         if(a==null)return;
         boolean cancel=id.value().equals(a.token+"/cancel");
-        if(!cancel && !id.value().equals(a.token+"/ok"))return;
+        if(!id.value().startsWith(a.token+"/"))return;
+        String choice=id.value().substring(a.token.length()+1);
+        if(!cancel && !choice.equals("ok") && !(a.action==Action.ADD && choice.equals("points"))
+                && !(a.action==Action.EDIT && choice.equals("pin"))
+                && !(a.action==Action.DETAIL && Set.of("rate","visit","up","down").contains(choice)))return;
         if(!prompts.remove(user,a) || System.nanoTime()-a.expires>=0)return;
         var data=event.getDialogResponseView();
         later(p,()->{
@@ -394,24 +562,56 @@ final class PlaceBoard implements Listener, AutoCloseable {
             if(cancel){sound(p,"back");show(p,a.view);return;}
             try {
                 Place e=a.place;
+                if(a.action!=Action.ADD && e!=null && WarpBridge.resolve(e)==null)
+                    throw new IllegalArgumentException("地标已变化，请重新打开。");
                 switch(a.action){
-                    case SEARCH -> show(p,new View(Tab.SEARCH,0,clean(data==null?null:data.getText("query"),32)));
+                    case SEARCH -> {
+                        if(data==null)return;
+                        String category=Objects.requireNonNullElse(data.getText("type"),"any");
+                        String order=Objects.requireNonNullElse(data.getText("sort"),"hot");
+                        show(p,new View(Tab.SEARCH,0,clean(data.getText("query"),32),
+                                category.equals("any") || !Landmarks.on("categories")?"":category,
+                                Landmarks.on("sorting")?order:"hot",Boolean.TRUE.equals(data.getBoolean("details"))));
+                    }
+                    case DETAIL -> {
+                        switch(choice){
+                            case "visit" -> visit(p,e);
+                            case "rate" -> {if(data!=null && Set.of("1","2","3","4","5").contains(Objects.toString(data.getText("stars"),"")))rate(p,e,Integer.parseInt(data.getText("stars")),a.view);}
+                            case "up","down" -> {if(!user.equals(e.owner()))ask(p,a.view,choice.equals("up")?Action.UP:Action.DOWN,e);}
+                        }
+                    }
+                    case PIN,UP,DOWN -> {
+                        if(choice.equals("ok"))promote(p,a.view,e,a.action.name().toLowerCase(Locale.ROOT));
+                    }
                     case DELETE -> {
                         boolean moderator=p.hasPermission("jjcoor.moderate");
-                        write(p,a.view,s->s.change(user,e,null,moderator,limit),"已移除坐标");
+                        if(!Landmarks.on("delete") || !moderator && !p.hasPermission("jiujiuwarps.delete"))return;
+                        write(p,a.view,s->s.change(user,e,null,moderator,limit),msg(p,"deleted"));
                     }
                     case ADD,EDIT -> {
                         boolean adding=a.action==Action.ADD;
-                        if(data==null || !user.equals(e.owner()) || (adding && (!publishing(p) ||
-                                !p.getWorld().getName().equals(e.world()))))throw new IllegalArgumentException("请在原位置重新发布。");
+                        if(!user.equals(e.owner()))return;
+                        if(!adding && !p.hasPermission("jiujiuwarps.edit"))return;
+                        if(!adding && choice.equals("pin")){ask(p,a.view,Action.PIN,e);return;}
+                        if(data==null || adding && (!publishing(p) || !p.getWorld().getName().equals(e.world())
+                                || p.getLocation().getBlockX()!=e.x() || p.getLocation().getBlockY()!=e.y() || p.getLocation().getBlockZ()!=e.z()))
+                            throw new IllegalArgumentException("请在原位置重新发布。");
                         String name=clean(data.getText("name"),18),note=cleanNote(data.getText("note"));
-                        if(name.isBlank())
-                            throw new IllegalArgumentException("请填写坐标名称。");
+                        if(name.isBlank())throw new IllegalArgumentException(msg(p,"required"));
+                        Landmarks.checkName(name);
                         if(!e.visible() || !p.hasPermission("jjcoor.publish") || excluded.contains(e.world()))
                             throw new IllegalArgumentException("该坐标不能公开。");
+                        boolean u=adding && choice.equals("points");
+                        int amount=u?Landmarks.price("publish-u"):price;
+                        if(u && amount<=0)return;
+                        String type=Landmarks.on("categories")?data.getText("type"):null;
+                        if(Landmarks.on("categories") && !CategoryManager.getCategories().isEmpty()
+                                && (type==null || !CategoryManager.getCategories().containsKey(type)))
+                            throw new IllegalArgumentException("请选择有效类型。");
+                        int max=Landmarks.limit(p,limit);
                         Place changed=e.edit(name,note,"PLAYER_HEAD",true);
-                        write(p,new View(Tab.MINE),s->s.change(user,adding?null:e,changed,false,limit),
-                                adding?"已公开坐标，花费 "+price+" J点":"已保存修改",adding?changed:null);
+                        write(p,new View(Tab.MINE),s->s.change(user,adding?null:e,changed,false,max),
+                                adding?msg(p,"published")+" "+amount+(u?" U":" J"):msg(p,"success"),adding?changed:null,u?"u":"j",type);
                     }
                 }
             }catch(IllegalArgumentException bad){error(p,bad.getMessage());}
@@ -425,6 +625,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
     public void close(){
         closed=true;
         settings.close();
+        cache=null;
         heads.clear();
         prompts.clear();cooldown.clear();
         store.close();

@@ -14,7 +14,7 @@ public class MoveListener implements Listener {
         if (event.getTo() == null) return;
         if (!WarpQueue.getQueue().containsKey(event.getPlayer())) return;
         // using distanceSquared to avoid heavy Math.sqrt call
-        if (event.getFrom().distanceSquared(event.getTo()) < 0.005) return;
+        if (event.getFrom().getWorld()==event.getTo().getWorld() && event.getFrom().distanceSquared(event.getTo()) < 0.005) return;
         WarpQueue.remove(event.getPlayer());
         MESSAGEUTILS.sendLang(event.getPlayer(), "errors.moved");
     }

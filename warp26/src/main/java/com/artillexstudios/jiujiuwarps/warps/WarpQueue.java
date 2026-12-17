@@ -22,7 +22,7 @@ public final class WarpQueue {
             TeleportData data=queue.get(player);
             if(data==null || !player.isOnline()) { remove(player); return; }
             long spent=(System.currentTimeMillis()-data.date())/1000;
-            long delay=Math.max(0,CONFIG.getLong("teleport-delay-seconds"));
+            long delay=one.oth3r.directionhud.Landmarks.delay(player);
             if(spent<delay) { MESSAGEUTILS.sendLang(player,"teleport.in",Map.of("%seconds%",String.valueOf(delay-spent))); return; }
             remove(player);
             if(!warp.getLocation().equals(data.location()) || warp.getTeleportPrice()!=data.teleportPrice() || !Objects.equals(warp.getCurrency(),data.currency())) MESSAGEUTILS.sendLang(player,"errors.warp-changed");

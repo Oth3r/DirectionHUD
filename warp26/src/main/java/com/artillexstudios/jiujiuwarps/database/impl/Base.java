@@ -542,6 +542,7 @@ public class Base implements Database {
         execute("DELETE FROM jiujiuwarps_blacklisted WHERE warp_id = ?;", warp.getId());
 
         WarpManager.remove(warp);
+        one.oth3r.directionhud.HeatStore.remove(warp.getId());
     }
 
     @Override

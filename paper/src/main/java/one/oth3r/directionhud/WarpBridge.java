@@ -3,6 +3,7 @@ package one.oth3r.directionhud;
 import com.artillexstudios.jiujiuwarps.JiuJiuWarps;
 import com.artillexstudios.jiujiuwarps.database.impl.Base;
 import com.artillexstudios.jiujiuwarps.enums.Access;
+import com.artillexstudios.jiujiuwarps.category.*;
 import com.artillexstudios.jiujiuwarps.user.Users;
 import com.artillexstudios.jiujiuwarps.warps.*;
 import one.oth3r.directionhud.SharedPlaces.*;
@@ -17,7 +18,7 @@ public final class WarpBridge {
     public static volatile boolean ready;
     private static Base db(){ return (Base) JiuJiuWarps.getDatabase(); }
     private static UUID key(Warp w){return new UUID(0,w.getId());}
-    private static Place place(Warp w){
+    static Place place(Warp w){
         var l=w.getLocation();
         return new Place(key(w),w.getOwner(),Objects.requireNonNullElse(w.getOwnerName(),"?"),w.getName(),
                 Objects.requireNonNullElse(w.getRealDescription(),""),"PLAYER_HEAD",w.getWorldName(),
@@ -69,11 +70,11 @@ public final class WarpBridge {
         int pid=find(c,"SELECT id FROM jiujiuwarps_players WHERE uuid=?",id.toString());
         return pid>=0?pid:insert(c,"INSERT INTO jiujiuwarps_players(uuid,name) VALUES (?,?)",id.toString(),name);
     }
-    private static int create(Connection c,Place p,long now)throws SQLException{
+    private static int create(Connection c,Place p,long now,Category category)throws SQLException{
         int world=find(c,"SELECT id FROM jiujiuwarps_worlds WHERE world=?",p.world());
         if(world<0)world=insert(c,"INSERT INTO jiujiuwarps_worlds(world) VALUES (?)",p.world());
-        return insert(c,"INSERT INTO jiujiuwarps_warps(owner_id,world_id,x,y,z,yaw,pitch,name,description,created) VALUES(?,?,?,?,?,0,0,?,?,?)",
-                player(c,p.owner(),p.author()),world,p.x(),p.y(),p.z(),p.name(),p.note(),now);
+        return insert(c,"INSERT INTO jiujiuwarps_warps(owner_id,world_id,x,y,z,yaw,pitch,name,description,created,category_id) VALUES(?,?,?,?,?,0,0,?,?,?,?)",
+                player(c,p.owner(),p.author()),world,p.x(),p.y(),p.z(),p.name(),p.note(),now,category==null?null:category.id());
     }
     public static void migrate(){
         var file=JiuJiuWarps.getInstance().getDataFolder().toPath().resolve("shared-places.json");
@@ -93,7 +94,7 @@ public final class WarpBridge {
                     String base=p.name();
                     for(int i=2;find(c,"SELECT id FROM jiujiuwarps_warps WHERE UPPER(name)=UPPER(?)",p.name())>=0;i++)
                         p=p.edit(base+"-"+i,p.note(),p.icon(),true);
-                    int id=create(c,p,System.currentTimeMillis());
+                    int id=create(c,p,System.currentTimeMillis(),null);
                     try(var q=stmt(c,"INSERT INTO jjwarp_imports(legacy,warp_id) VALUES(?,?)",p.id().toString(),id)){q.executeUpdate();}
                     for(var entry:state.stars().entrySet())if(entry.getValue().contains(p.id())){
                         try(var q=stmt(c,"INSERT INTO jiujiuwarps_favorites(player_id,warp_id,date) VALUES(?,?,?)",
@@ -108,22 +109,24 @@ public final class WarpBridge {
     }
 
     // Called exclusively from the board writer; Folia threads never wait for SQL.
-    static void persist(Player p,State before,State after,Place added){
+    static void persist(Player p,State before,State after,Place added,String type){
         if(!ready)throw new IllegalArgumentException("传送点尚未加载。");
         JiuJiuWarps.getThreadedQueue().submit(()->{
-            try{apply(p,before,after,added);}
+            try{apply(p,before,after,added,type);}
             catch(SQLException e){throw new IllegalStateException(e);}
         }).join();
     }
-    private static void apply(Player p,State before,State after,Place added)throws SQLException{
+    private static void apply(Player p,State before,State after,Place added,String type)throws SQLException{
+        Category category=type==null?null:CategoryManager.getCategories().get(type);
+        if(type!=null && category==null)throw new IllegalArgumentException("地标分类已更新。");
         if(added!=null){
             if(WarpManager.getWarp(added.name())!=null)throw new IllegalArgumentException("传送点名称已占用。");
             var world=org.bukkit.Bukkit.getWorld(added.world());
             if(world==null)throw new IllegalArgumentException("世界不可用。");
             long now=System.currentTimeMillis();
             var w=new Warp(null,now,added.note(),added.name(),new org.bukkit.Location(world,added.x(),added.y(),added.z()),
-                    added.world(),null,added.owner(),added.author(),Access.PUBLIC,null,0,0,null);
-            try(var c=db().getConnection()){w.setId(create(c,added,now));}
+                    added.world(),category,added.owner(),added.author(),Access.PUBLIC,null,0,0,null);
+            try(var c=db().getConnection()){w.setId(create(c,added,now,category));}
             WarpManager.add(w);
             return;
         }
@@ -140,9 +143,10 @@ public final class WarpBridge {
             if(!old.equals(t)){
                 Warp same=WarpManager.getWarp(t.name());
                 if(same!=null && same!=w)throw new IllegalArgumentException("传送点名称已占用。");
-                try(var c=db().getConnection();var q=stmt(c,"UPDATE jiujiuwarps_warps SET name=?,description=? WHERE id=?",t.name(),t.note(),w.getId())){
+                try(var c=db().getConnection();var q=stmt(c,"UPDATE jiujiuwarps_warps SET name=?,description=?,category_id=? WHERE id=?",t.name(),t.note(),category==null?(w.getCategory()==null?null:Integer.valueOf(w.getCategory().id())):Integer.valueOf(category.id()),w.getId())){
                     if(q.executeUpdate()!=1)throw new SQLException("Missing warp");
                 }
+                if(category!=null)w.setCategory(category);
                 w.applyStoredText(t.name(),t.note());
             }else if(star)db().addToFavorites(p,w);
             else db().removeFromFavorites(p,w);

@@ -19,6 +19,7 @@ public class DirectionHUD extends com.artillexstudios.jiujiuwarps.JiuJiuWarps im
     private PlaceBoard board;
 
     public void publish(org.bukkit.entity.Player player){ if(board!=null) board.publish(player); }
+    public void warpCommand(org.bukkit.entity.Player player,String action,String name){if(board!=null)board.command(player,action,name);}
     public boolean hasBoard(){return board!=null;}
     public void openSettings(org.bukkit.entity.Player player,String page){
         if(board!=null)board.settings(player,page);
@@ -55,6 +56,7 @@ public class DirectionHUD extends com.artillexstudios.jiujiuwarps.JiuJiuWarps im
         Events.serverStart();
 
         saveDefaultConfig();
+        Landmarks.init(this);
         if (getServer().getPluginManager().isPluginEnabled("JiuJiuLib")) {
             try {
                 board = new PlaceBoard(this);
@@ -84,6 +86,7 @@ public class DirectionHUD extends com.artillexstudios.jiujiuwarps.JiuJiuWarps im
     @Override
     public void disable() {
         if (board != null) { board.close(); board = null; }
+        Landmarks.stop();
         WarpBridge.ready=false;
         super.disable();
         PlayerLoops.stop();

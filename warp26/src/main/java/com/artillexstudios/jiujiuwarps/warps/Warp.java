@@ -289,9 +289,7 @@ public class Warp {
         return worldName;
     }
 
-    public boolean isPaid() {
-        return currency != null && teleportPrice > 0 && getCurrencyOptions() != null;
-    }
+    public boolean isPaid() { return false; }
 
     public CompletableFuture<Boolean> isDangerous() {
         if (!CONFIG.getBoolean("check-unsafe-warps",true)) return CompletableFuture.completedFuture(false);
@@ -316,7 +314,8 @@ public class Warp {
 
     public void teleportPlayer(Player player) {
         if (!Tasks.owns(player)) { Tasks.player(player, () -> teleportPlayer(player)); return; }
-        if (CONFIG.getInt("teleport-delay-seconds",3)<=0 || player.hasPermission("jiujiuwarps.delay-bypass")) {
+        if (!one.oth3r.directionhud.Landmarks.canTravel(player)) return;
+        if (one.oth3r.directionhud.Landmarks.delay(player)==0) {
             completeTeleportPlayer(player);
             return;
         }
@@ -335,6 +334,7 @@ public class Warp {
         if (!location.isWorldLoaded()) {
             World world = Bukkit.getWorld(worldName);
             if (world == null) {
+                one.oth3r.directionhud.Landmarks.missing(player,this);
                 MESSAGEUTILS.sendLang(player, "errors.invalid-world");
                 response.accept(false);
                 return;
@@ -348,17 +348,6 @@ public class Warp {
         }
 
         boolean isOwner = player.getUniqueId().equals(owner);
-        if (!isOwner && isPaid() && !confirmPaid.has(player.getUniqueId())) {
-            confirmPaid.add(player.getUniqueId(), CONFIG.getLong("confirmation-milliseconds"));
-            MESSAGEUTILS.sendLang(player, "confirm.paid",
-                    Map.of("%warp%", getName(), "%price%",
-                            getCurrencyOptions().displayName()
-                                    .replace("%price%", WarpPlaceholders.format(teleportPrice))
-                    ));
-            response.accept(false);
-            return;
-        }
-
         isDangerous().whenComplete((dangerous,error) -> Tasks.player(player, () -> {
             if (error != null) { MESSAGEUTILS.sendLang(player,"errors.invalid-world"); response.accept(false); return; }
             if (WarpManager.getWarp(id)!=this) { response.accept(false); return; }
@@ -390,93 +379,55 @@ public class Warp {
                 return;
             }
 
-            // check balance
-            if (!isOwner && isPaid() && getCurrencyIntegration().getBalance(player) < teleportPrice) {
-                MESSAGEUTILS.sendLang(player, "errors.not-enough-balance");
-                response.accept(false);
-                return;
-            }
-
             response.accept(true);
         }));
     }
 
     public void completeTeleportPlayer(Player player) {
         if (!Tasks.owns(player)) { Tasks.player(player, () -> completeTeleportPlayer(player)); return; }
-        if (!WarpQueue.begin(player)) return;
+        if (!one.oth3r.directionhud.Landmarks.canTravel(player) || !WarpQueue.begin(player)) return;
         validateTeleport(player,true,valid -> {
             if(!valid) { WarpQueue.finish(player); return; }
-            boolean paid=!player.getUniqueId().equals(owner) && isPaid();
-            var integration=getCurrencyIntegration();
-            var event=new JiuJiuWarpsPreTeleportEvent(player,this,paid?teleportPrice:0);
-            Bukkit.getPluginManager().callEvent(event);
-            if(event.isCancelled()) { WarpQueue.finish(player); return; }
-            double price=event.getTeleportPrice();
-            if(!Double.isFinite(price) || price<0) { WarpQueue.finish(player); return; }
-            var paymentSlot=JiuJiuWarps.getThreadedQueue().reserve();
-            var visitSlot=JiuJiuWarps.getThreadedQueue().reserve();
-            if(paymentSlot==null || visitSlot==null) {
-                if(paymentSlot!=null) paymentSlot.close();
-                if(visitSlot!=null) visitSlot.close();
-                WarpQueue.finish(player);
-                com.artillexstudios.jiujiuwarps.guis.Admission.busy(player);
-                return;
-            }
-            Location destination=location.clone();
-            player.closeInventory();
-            CompletableFuture<Boolean> payment;
-            try { payment=paid && price>0 ? integration.takeBalance(player.getUniqueId(),price) : CompletableFuture.completedFuture(true); }
-            catch(Throwable failure) { paymentSlot.close(); visitSlot.close(); WarpQueue.finish(player); throw failure; }
-            payment.whenComplete((success,error)->{
-                if(error!=null || !Boolean.TRUE.equals(success)) {
-                    paymentSlot.close(); visitSlot.close(); WarpQueue.finish(player);
-                    Tasks.player(player,()->MESSAGEUTILS.sendLang(player,"errors.not-enough-balance"));
+            try {
+                var event=new JiuJiuWarpsPreTeleportEvent(player,this,0);
+                Bukkit.getPluginManager().callEvent(event);
+                if(event.isCancelled() || event.getTeleportPrice()!=0) { WarpQueue.finish(player); return; }
+                Location destination=location.clone();
+                player.closeInventory();
+                if(!one.oth3r.directionhud.Landmarks.before(player,this) ||
+                        WarpManager.getWarp(id)!=this || !destination.equals(location) || !player.isOnline()){
+                    WarpQueue.finish(player);return;
+                }
+                var slot=JiuJiuWarps.getThreadedQueue().reserve();
+                if(slot==null){
+                    WarpQueue.finish(player);
+                    com.artillexstudios.jiujiuwarps.guis.Admission.busy(player);
                     return;
                 }
-                boolean charged=paid && price>0;
-                var settled=new java.util.concurrent.atomic.AtomicBoolean();
-                Runnable abort=()->{
-                    if(!settled.compareAndSet(false,true))return;
-                    paymentSlot.close();
-                    visitSlot.close();
-                    WarpQueue.finish(player);
-                    if(charged) {
-                        String details="传送退款待核对 player="+player.getUniqueId()+" warp="+id+" amount="+price;
-                        try {
-                            integration.giveBalance(player.getUniqueId(),price).whenComplete((ok,failure)->{
-                                if(failure!=null || !Boolean.TRUE.equals(ok)) JiuJiuWarps.getInstance().getLogger().severe(details);
-                            });
-                        } catch(RuntimeException failure){ JiuJiuWarps.getInstance().getLogger().severe(details); }
-                    }
-                    Tasks.player(player,()->MESSAGEUTILS.sendLang(player,"errors.invalid-world"));
-                };
                 try {
-                    Tasks.player(player,()->{
-                        if(WarpManager.getWarp(id)!=this || !destination.equals(location) || !player.isOnline()){
-                            abort.run(); return;
+                    player.teleportAsync(destination).whenComplete((ok,err)->{
+                        if(err!=null || !Boolean.TRUE.equals(ok)){
+                            slot.close();
+                            WarpQueue.finish(player);
+                            Tasks.player(player,()->MESSAGEUTILS.sendLang(player,"errors.invalid-world"));
+                            return;
                         }
-                        player.teleportAsync(destination).whenComplete((teleported,teleportError)->{
-                            if(teleportError!=null || !Boolean.TRUE.equals(teleported)) { abort.run(); return; }
-                            if(!settled.compareAndSet(false,true))return;
-                            if(charged) paymentSlot.submit(()->{
-                                synchronized(this) { earnedMoney+=price; }
-                                JiuJiuWarps.getDatabase().updateWarp(this);
-                            });
-                            else paymentSlot.close();
-                            visitSlot.submit(()->JiuJiuWarps.getDatabase().addVisit(player,this));
-                            Tasks.player(player,()->{
-                                MESSAGEUTILS.sendLang(player,"teleport.success",Map.of("%warp%",getName()));
-                                clearPlayer(player);
-                                for(String command:CONFIG.getStringList("teleport-commands")) {
-                                    String parsed=PlaceholderHandler.parse(command.replace("%player%",player.getName()),this,player);
-                                    Tasks.global(()->Bukkit.dispatchCommand(Bukkit.getConsoleSender(),parsed));
-                                }
-                                Bukkit.getPluginManager().callEvent(new JiuJiuWarpsTeleportEvent(player,this,paid?price:0));
-                            }).whenComplete((v,e)->WarpQueue.finish(player));
+                        slot.submit(()->{
+                            if(WarpManager.getWarp(id)==this)JiuJiuWarps.getDatabase().addVisit(player,this);
                         });
-                    }).whenComplete((v,e)->{if(e!=null)abort.run();});
-                } catch(RuntimeException failure) {abort.run();}
-            });
+                        Tasks.player(player,()->{
+                            one.oth3r.directionhud.Landmarks.arrived(player);
+                            MESSAGEUTILS.sendLang(player,"teleport.success",Map.of("%warp%",getName()));
+                            clearPlayer(player);
+                            for(String command:CONFIG.getStringList("teleport-commands")){
+                                String parsed=PlaceholderHandler.parse(command.replace("%player%",player.getName()),this,player);
+                                Tasks.global(()->Bukkit.dispatchCommand(Bukkit.getConsoleSender(),parsed));
+                            }
+                            Bukkit.getPluginManager().callEvent(new JiuJiuWarpsTeleportEvent(player,this,0));
+                        }).whenComplete((v,e)->WarpQueue.finish(player));
+                    });
+                } catch(RuntimeException error){slot.close();throw error;}
+            } catch(RuntimeException error){WarpQueue.finish(player);throw error;}
         });
     }
 
