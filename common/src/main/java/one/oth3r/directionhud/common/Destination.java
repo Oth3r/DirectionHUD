@@ -355,6 +355,7 @@ public class Destination {
          * @return the destination from the args
          */
         public static Dest getDestArgs(DPlayer player, String[] args, boolean reqName) {
+            if (args.length == 0) return new Dest();
             // <xyz or xy> (dimension) (color)
             // (name) <xyz or xy> (dimension) (color)
 
@@ -586,6 +587,10 @@ public class Destination {
                 destArgs = Arrays.copyOf(args, args.length-1);
             }
 
+            if (destArgs.length == 0) {
+                player.sendMessage(CUtl.usage(Assets.cmdUsage.destSet));
+                return;
+            }
             // set the destination
             playerSet(player, getDestArgs(player, destArgs, false), convert);
         }
@@ -779,7 +784,7 @@ public class Destination {
                     if (pos == 1) suggester.addAll(getCMDNames(FileData.getGlobal().getDestinations()));
                 }
                 case "add" -> {
-                    return addCMDSuggester(player,pos-1, Helper.trimStart(args,1));
+                    return addCMDSuggester(player,pos-1, Helper.trimStart(args,1),true);
                 }
                 case "edit" -> {
                     return editCMDSuggester(player,true,pos-1, Helper.trimStart(args,1));
@@ -881,7 +886,7 @@ public class Destination {
         }
 
         public static void addCMDExecutor(DPlayer player, String[] args, boolean global) {
-            if (!Helper.checkEnabled(player).saving() && !Helper.checkEnabled(player).globalEditing()) {
+            if (global ? !Helper.checkEnabled(player).globalEditing() : !Helper.checkEnabled(player).saving()) {
                 return;
             }
             // if the arguments are empty, send a usage message and don't execute
@@ -893,7 +898,10 @@ public class Destination {
             add(player,new DestEntry(player,dest.getDestArgs(player,args,true),global));
         }
         public static ArrayList<String> addCMDSuggester(DPlayer player, int pos, String[] args) {
-            if (!Helper.checkEnabled(player).saving() && !Helper.checkEnabled(player).globalEditing()) {
+            return addCMDSuggester(player, pos, args, false);
+        }
+        private static ArrayList<String> addCMDSuggester(DPlayer player, int pos, String[] args, boolean global) {
+            if (global ? !Helper.checkEnabled(player).globalEditing() : !Helper.checkEnabled(player).saving()) {
                 return new ArrayList<>();
             }
             return dest.destSuggester(player,pos,args,true);
@@ -1495,9 +1503,17 @@ public class Destination {
             public static void CMDExecutor(DPlayer player, String[] args) {
                 // enabled check
                 if (!Helper.checkEnabled(player).send()) return;
+                if (args.length == 0 || args[0].isBlank()) {
+                    player.sendMessage(CUtl.usage(Assets.cmdUsage.destSend));
+                    return;
+                }
                 // send <IGN>
                 if (args.length == 1) {
                     logic(player,args[0],new Dest(player,null,null));
+                    return;
+                }
+                if (args[1].equalsIgnoreCase("saved") && args.length != 3) {
+                    player.sendMessage(CUtl.usage(Assets.cmdUsage.destSend));
                     return;
                 }
                 // send <IGN> <name>
