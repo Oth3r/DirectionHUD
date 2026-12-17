@@ -1,0 +1,30 @@
+# 每人最多保存的坐标数（1～500），公开与私人合计。已有记录不会因降低上限被删除。
+max-places: 30
+# 保存、删除、收藏之间的最短间隔，100～5000 毫秒。
+cooldown-ms: 400
+# 禁止发布的世界名，例如 [dungeon, staff]。不影响已有坐标的删除。
+blocked-worlds: []
+# 音量 0～1，0 静音。前缀后接 click、select、page、back、success、error。
+volume: 0.4
+sound-prefix: 'jiujiu_mall_manage_20261124:ui.'
+# 玩家可选图标，按顺序读取前 32 种有效物品。只取材质，不读取或消耗背包物品。
+icons:
+  COMPASS: 指南针
+  OAK_SAPLING: 树苗
+  CHERRY_SAPLING: 樱花
+  RED_BED: 床
+  LANTERN: 灯笼
+  BRICKS: 砖块
+  CHEST: 箱子
+  WHEAT: 小麦
+  COD: 鱼
+  GOLDEN_PICKAXE: 金镐
+  BOOK: 书
+  POTION: 药水
+  GOLDEN_SWORD: 金剑
+  EMERALD: 绿宝石
+  CAKE: 蛋糕
+  MINECART: 矿车
+  ENDER_PEARL: 末影珍珠
+  NETHER_STAR: 下界之星
+

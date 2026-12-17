@@ -1,0 +1,344 @@
+package one.oth3r.directionhud;
+
+import city.jiujiu.lib.api.JiuJiuLibApi;
+import city.jiujiu.lib.gui.*;
+import io.papermc.paper.connection.PlayerGameConnection;
+import io.papermc.paper.dialog.Dialog;
+import io.papermc.paper.event.player.PlayerCustomClickEvent;
+import io.papermc.paper.registry.data.dialog.*;
+import io.papermc.paper.registry.data.dialog.action.DialogAction;
+import io.papermc.paper.registry.data.dialog.body.DialogBody;
+import io.papermc.paper.registry.data.dialog.input.*;
+import io.papermc.paper.registry.data.dialog.type.DialogType;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.TextColor;
+import net.kyori.adventure.text.format.TextDecoration;
+import one.oth3r.directionhud.SharedPlaces.*;
+import one.oth3r.directionhud.common.DHud;
+import one.oth3r.directionhud.common.Destination;
+import one.oth3r.directionhud.common.files.dimension.Dimension;
+import one.oth3r.directionhud.common.utils.Dest;
+import one.oth3r.directionhud.utils.DPlayer;
+import org.bukkit.*;
+import org.bukkit.entity.Player;
+import org.bukkit.event.*;
+import org.bukkit.event.inventory.ClickType;
+import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.inventory.ItemStack;
+
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.*;
+
+final class PlaceBoard implements Listener, AutoCloseable {
+    private static final int MINT=0xA2E4DD, GOLD=0xFFDE99, GRAY=0xB2A9C8, WHITE=0xDBE7F4;
+    private static final Key FONT=Key.key("jj_coords_261218_c19936a:menu");
+    private static final Key MOUSE=Key.key("jiujiu_mouse_20261118:icons");
+    private final DirectionHUD plugin;
+    private final SharedPlaces store;
+    private final GuiService gui;
+    private final Map<UUID,Prompt> prompts=new ConcurrentHashMap<>();
+    private final Set<UUID> saving=ConcurrentHashMap.newKeySet();
+    private final Map<UUID,Long> cooldown=new ConcurrentHashMap<>();
+    private final Map<Material,String> icons=new LinkedHashMap<>();
+    private final int limit, waitMs;
+    private final float volume;
+    private final String soundPrefix;
+    private final Set<String> excluded;
+    private volatile boolean closed;
+    private record View(Tab tab,int page,String search) {
+        View(Tab tab){ this(tab,0,""); }
+    }
+    private enum Action { SEARCH, ADD, EDIT, DELETE }
+    private record Prompt(String token, long expires, View view, Action action, Place place) {}
+
+    PlaceBoard(DirectionHUD plugin) throws IOException {
+        this.plugin=plugin;
+        gui=JiuJiuLibApi.require(plugin).gui(plugin);
+        var cfg=plugin.getConfig();
+        limit=Math.clamp(cfg.getInt("max-places",30),1,500);
+        waitMs=Math.clamp(cfg.getInt("cooldown-ms",400),100,5000);
+        volume=(float)Math.clamp(cfg.getDouble("volume",0.4),0,1);
+        soundPrefix=cfg.getString("sound-prefix","jiujiu_mall_manage_20261124:ui.");
+        excluded=Set.copyOf(cfg.getStringList("blocked-worlds"));
+        var section=cfg.getConfigurationSection("icons");
+        if(section!=null) for(String key:section.getKeys(false)){
+            Material type=Material.matchMaterial(key);
+            if(type!=null && type.isItem() && !type.isAir() && icons.size()<32)
+                icons.put(type,section.getString(key,key));
+        }
+        if(icons.isEmpty()) icons.put(Material.COMPASS,"指南针");
+        store=new SharedPlaces(Path.of(DirectionHUD.getData().getDataDirectory(),"shared-places.json"),plugin.getLogger());
+        plugin.getServer().getPluginManager().registerEvents(this,plugin);
+    }
+
+    private static Component text(String s,int color){
+        return Component.text(s,TextColor.color(color)).decoration(TextDecoration.ITALIC,false);
+    }
+    private void sound(Player p,String cue){
+        if(volume>0)p.playSound(p.getLocation(),soundPrefix+cue,volume,1f);
+    }
+    private void error(Player p,String s){ sound(p,"error"); p.sendMessage(text(s,0xFFA4AB)); }
+    private boolean allowed(Player p){
+        return !closed && plugin.isEnabled() && p.isOnline() && PlayerLoops.ready(p)
+                && p.hasPermission("directionhud.destination") && p.hasPermission("jjcoor.board");
+    }
+    private boolean publishing(Player p){
+        return p.hasPermission("jjcoor.publish") && !excluded.contains(p.getWorld().getName());
+    }
+    private void later(Player p,Runnable action){
+        if(!closed && plugin.isEnabled())p.getScheduler().run(plugin,t->{
+            if(allowed(p))action.run();
+        },null);
+    }
+    void open(Player p){
+        if(!allowed(p)){error(p,"暂时无法使用坐标分享。");return;}
+        if(!p.hasResourcePack()){DHud.UI(new DPlayer(p));return;}
+        show(p,new View(Tab.ALL));
+    }
+
+    private static char glyph(int index){return (char)(0xe100+index);}
+    static String title(Tab tab,int page,int pages){
+        StringBuilder b=new StringBuilder().append(glyph(32));
+        for(int row:new int[]{0,2+tab.ordinal()*2,10,12}){
+            b.append(glyph(row)).append(glyph(33)).append(glyph(row+1));
+            b.append(glyph(row==12?35:34));
+        }
+        String n=String.format(Locale.ROOT,"%02d/%02d",page+1,pages);
+        b.append(String.valueOf(glyph(36)).repeat(n.length()-5));
+        for(char c:n.toCharArray())b.append(glyph(c=='/'?26:16+c-'0'));
+        return b.toString();
+    }
+    private void button(GuiWindow w,int first,int last,String cue,Runnable action){
+        ItemStack item=new ItemStack(Material.PAPER);
+        item.editMeta(m->{m.setItemModel(NamespacedKey.fromString("jiujiu_menu_journal_20261109:invisible"));m.setHideTooltip(true);});
+        for(int i=first;i<=last;i++) w.item(i,item).click(i,c->{
+            if(c.type()!=ClickType.LEFT || !allowed(c.player()))return;
+            if(cue!=null)sound(c.player(),cue);
+            action.run();
+        });
+    }
+
+    private void show(Player p,View request){
+        UUID user=p.getUniqueId();
+        prompts.remove(user);
+        State state=store.read();
+        List<Place> entries=state.find(user,request.tab,request.search);
+        int count=Math.max(1,(entries.size()+27)/28);
+        int page=Math.clamp(request.page,0,count-1);
+        View view=new View(request.tab,page,request.search);
+        GuiWindow w=gui.create(Component.text(title(view.tab,page,count)).font(FONT),6)
+                .cancelClicks(true).acceptedClicks(Set.of(ClickType.LEFT,ClickType.RIGHT,ClickType.SHIFT_LEFT,ClickType.SHIFT_RIGHT));
+        button(w,0,2,"select",()->show(p,new View(Tab.ALL)));
+        button(w,3,4,"select",()->show(p,new View(Tab.MINE)));
+        button(w,5,6,"select",()->show(p,new View(Tab.STARS)));
+        button(w,7,8,"click",()->ask(p,view,Action.SEARCH,null));
+        button(w,45,46,"back",()->{p.closeInventory();p.performCommand("jjmenu");});
+        if(page>0)button(w,47,47,"page",()->show(p,new View(view.tab,page-1,view.search)));
+        if(page+1<count)button(w,51,51,"page",()->show(p,new View(view.tab,page+1,view.search)));
+        button(w,52,53,"select",()->{p.closeInventory();DHud.UI(new DPlayer(p));});
+        button(w,48,50,null,()->{
+            if(!publishing(p) || !Dimension.checkValid(p.getWorld().getName())){error(p,"当前位置不能发布。");return;}
+            var loc=p.getLocation();
+            Material hand=p.getInventory().getItemInMainHand().getType();
+            Place draft=new Place(UUID.randomUUID(),user,p.getName(),"","",
+                    (icons.containsKey(hand)?hand:icons.keySet().iterator().next()).name(),
+                    p.getWorld().getName(),loc.getBlockX(),loc.getBlockY(),loc.getBlockZ(),true,1);
+            sound(p,"click");
+            ask(p,view,Action.ADD,draft);
+        });
+        for(int i=0;i<28 && page*28+i<entries.size();i++){
+            Place entry=entries.get(page*28+i);
+            int slot=10+(i/7)*9+i%7;
+            boolean starred=state.starred(user,entry.id());
+            w.item(slot,icon(p,entry,starred)).click(slot,c->click(c,view,entry,starred));
+        }
+        w.open(p);
+        if(entries.isEmpty() && view.tab==Tab.SEARCH)p.sendMessage(text("没有匹配的坐标。",GRAY));
+    }
+
+    private static String world(Place e){
+        String name=Dimension.getName(e.world());
+        return "unknown".equals(name)?e.world():name;
+    }
+    private static String coords(Place e){return e.x()+", "+e.y()+", "+e.z();}
+    private static Component mouse(boolean right,String what){
+        return text(right?"\ue001":"\ue000",0xffffff).font(MOUSE).append(text(" "+what,WHITE).font(Key.key("minecraft:default")));
+    }
+    private ItemStack icon(Player p,Place e,boolean starred){
+        Material type=Material.matchMaterial(e.icon());
+        ItemStack item=new ItemStack(icons.containsKey(type)?type:Material.COMPASS);
+        var here=p.getLocation();
+        String range="";
+        if(here.getWorld().getName().equals(e.world())){
+            double dx=here.getX()-e.x(),dy=here.getY()-e.y(),dz=here.getZ()-e.z();
+            range="   "+Math.round(Math.sqrt(dx*dx+dy*dy+dz*dz))+" 格";
+        }
+        List<Component> lines=new ArrayList<>();
+        if(!e.note().isEmpty())lines.add(text(e.note(),GRAY));
+        lines.add(text(world(e)+range,MINT));
+        lines.add(text(coords(e),WHITE));
+        Component actions=mouse(false,"导航");
+        if(e.visible())actions=actions.appendSpace().append(mouse(true,starred?"取消收藏":"收藏"));
+        lines.add(actions);
+        if(e.owner().equals(p.getUniqueId()))lines.add(text("Shift+左键编辑 · Shift+右键删除",GRAY));
+        else if(p.hasPermission("jjcoor.moderate"))lines.add(text("Shift + 右键下架",GRAY));
+        item.editMeta(m->{
+            m.displayName(text(e.name(),GOLD).append(text("   "+(e.visible()?e.author():"仅自己"),GRAY)));
+            m.lore(lines);
+            m.addItemFlags(org.bukkit.inventory.ItemFlag.values());
+        });
+        return item;
+    }
+    private void click(GuiClick c,View view,Place place,boolean starred){
+        Player p=c.player();
+        if(!allowed(p))return;
+        UUID user=p.getUniqueId();
+        if(!store.read().places().contains(place)){
+            error(p,"坐标已变化，请重新选择。");
+            show(p,view);return;
+        }
+        boolean own=user.equals(place.owner());
+        switch(c.type()){
+            case LEFT -> {
+                if(!Dimension.checkValid(place.world())){error(p,"目标世界不可用。");return;}
+                p.closeInventory();
+                DPlayer player=new DPlayer(p);
+                Dest target=new Dest(place.x(),place.y(),place.z(),place.world(),place.name(),"#A2E4DD");
+                boolean success=Destination.dest.trySet(player,target,false);
+                sound(p,success?"success":"error");
+            }
+            case RIGHT -> {
+                if(place.visible())write(p,view,s->s.star(user,place,!starred),starred?"已取消收藏":"已收藏");
+            }
+            case SHIFT_LEFT -> {if(own)ask(p,view,Action.EDIT,place);}
+            case SHIFT_RIGHT -> {if(own||p.hasPermission("jjcoor.moderate"))ask(p,view,Action.DELETE,place);}
+            default -> {}
+        }
+    }
+    private void write(Player p,View view,UnaryOperator<State> change,String feedback){
+        UUID id=p.getUniqueId();
+        long now=System.nanoTime();
+        if(now-cooldown.getOrDefault(id,now-6_000_000_000L)<waitMs*1_000_000L || !saving.add(id)){
+            error(p,"操作太快，请稍后再试。");return;
+        }
+        cooldown.put(id,now);
+        var before=p.getOpenInventory().getTopInventory();
+        var session=new java.lang.ref.WeakReference<>(p);
+        var screen=new java.lang.ref.WeakReference<>(before);
+        store.submit(change,err->{
+            saving.remove(id);
+            Player viewer=session.get();
+            if(viewer!=null)later(viewer,()->{
+                if(err!=null){error(viewer,err);return;}
+                sound(viewer,"success");
+                viewer.sendActionBar(text(feedback,MINT));
+                if(screen.get()==viewer.getOpenInventory().getTopInventory() && !prompts.containsKey(id))
+                    show(viewer,view);
+            });
+        });
+    }
+    private static ActionButton option(String token,String key,String label,int color){
+        return ActionButton.create(text(label,color),null,125,
+                DialogAction.customClick(Key.key("jjcoor",token+"/"+key),null));
+    }
+    private void ask(Player p,View view,Action action,Place e){
+        String token=UUID.randomUUID().toString();
+        String title=switch(action){
+            case SEARCH -> "搜索坐标";
+            case ADD -> "发布坐标";
+            case EDIT -> "编辑坐标";
+            case DELETE -> e.owner().equals(p.getUniqueId())?"删除坐标":"下架坐标";
+        };
+        List<DialogInput> inputs=new ArrayList<>();
+        List<DialogBody> body=new ArrayList<>();
+        if(action==Action.SEARCH){
+            inputs.add(DialogInput.text("query",text("地点或玩家名",WHITE)).initial(view.search).maxLength(32).build());
+        }else{
+            body.add(DialogBody.plainMessage(text(world(e)+"   "+coords(e),MINT)));
+            if(action==Action.DELETE){
+                body.add(DialogBody.plainMessage(text("确认移除「"+e.name()+"」及相关收藏？",GOLD)));
+            }else{
+                inputs.add(DialogInput.text("name",text("名称",WHITE)).initial(e.name()).maxLength(18).build());
+                inputs.add(DialogInput.text("note",text("简介（选填）",WHITE)).initial(e.note()).maxLength(40).build());
+                List<SingleOptionDialogInput.OptionEntry> choices=new ArrayList<>();
+                icons.forEach((m,n)->choices.add(SingleOptionDialogInput.OptionEntry.create(m.name(),text(n,GOLD),m.name().equals(e.icon()))));
+                inputs.add(DialogInput.singleOption("icon",210,choices,text("图标",WHITE),true));
+                inputs.add(DialogInput.bool("visible",text("公开给全服玩家",WHITE),e.visible(),"true","false"));
+            }
+        }
+        var submit=option(token,"ok",action==Action.DELETE?title:action==Action.SEARCH?"搜索":"保存",action==Action.DELETE?0xff9696:MINT);
+        var cancel=option(token,"cancel","取消",GRAY);
+        var dialog=Dialog.create(builder->builder.empty()
+                .base(DialogBase.builder(text(title,GOLD)).canCloseWithEscape(true).pause(false)
+                        .afterAction(DialogBase.DialogAfterAction.CLOSE).body(body).inputs(inputs).build())
+                .type(DialogType.confirmation(submit,cancel)));
+        p.closeInventory();
+        prompts.put(p.getUniqueId(),new Prompt(token,System.nanoTime()+180_000_000_000L,view,action,e));
+        p.showDialog(dialog);
+    }
+
+    private static String clean(String value,int max){
+        if(value==null || value.length()>max || value.matches("(?s).*[\\p{C}§\\p{Zl}\\p{Zp}].*"))
+            throw new IllegalArgumentException("含有无效字符或内容过长。");
+        return value.strip();
+    }
+    @EventHandler public void response(PlayerCustomClickEvent event){
+        Key id=event.getIdentifier();
+        if(!id.namespace().equals("jjcoor") || !(event.getCommonConnection() instanceof PlayerGameConnection conn))return;
+        Player p=conn.getPlayer();
+        UUID user=p.getUniqueId();
+        Prompt a=prompts.get(user);
+        if(a==null)return;
+        boolean cancel=id.value().equals(a.token+"/cancel");
+        if(!cancel && !id.value().equals(a.token+"/ok"))return;
+        if(!prompts.remove(user,a) || System.nanoTime()-a.expires>=0)return;
+        var data=event.getDialogResponseView();
+        later(p,()->{
+            if(prompts.containsKey(user) || p.getOpenInventory().getType()!=org.bukkit.event.inventory.InventoryType.CRAFTING
+                    && p.getOpenInventory().getType()!=org.bukkit.event.inventory.InventoryType.CREATIVE)return;
+            if(cancel){sound(p,"back");show(p,a.view);return;}
+            try {
+                Place e=a.place;
+                switch(a.action){
+                    case SEARCH -> show(p,new View(Tab.SEARCH,0,clean(data==null?null:data.getText("query"),32)));
+                    case DELETE -> {
+                        boolean moderator=p.hasPermission("jjcoor.moderate");
+                        write(p,a.view,s->s.change(user,e,null,moderator,limit),"已移除坐标");
+                    }
+                    case ADD,EDIT -> {
+                        boolean adding=a.action==Action.ADD;
+                        if(data==null || !user.equals(e.owner()) || (adding && (!publishing(p) ||
+                                !p.getWorld().getName().equals(e.world()))))throw new IllegalArgumentException("请在原位置重新发布。");
+                        String name=clean(data.getText("name"),18),note=clean(data.getText("note"),40);
+                        String icon=clean(data.getText("icon"),64);
+                        Boolean visible=data.getBoolean("visible");
+                        if (visible==null && Set.of("true","false").contains(Objects.toString(data.getText("visible"),"")))
+                            visible=Boolean.valueOf(data.getText("visible"));
+                        if(name.isBlank() || icons.keySet().stream().noneMatch(m->m.name().equals(icon)) || visible==null)
+                            throw new IllegalArgumentException("请填写名称并选择图标。");
+                        if(visible && (!p.hasPermission("jjcoor.publish") || excluded.contains(e.world())))
+                            throw new IllegalArgumentException("该坐标不能公开。");
+                        Place changed=e.edit(name,note,icon,visible);
+                        write(p,new View(Tab.MINE),s->s.change(user,adding?null:e,changed,false,limit),
+                                visible?"已公开坐标":"已保存为私人坐标");
+                    }
+                }
+            }catch(IllegalArgumentException bad){error(p,bad.getMessage());}
+        });
+    }
+    @EventHandler public void quit(PlayerQuitEvent e){
+        UUID id=e.getPlayer().getUniqueId();
+        prompts.remove(id);cooldown.remove(id);
+    }
+    public void close(){
+        closed=true;
+        prompts.clear();cooldown.clear();
+        store.close();
+        saving.clear();
+    }
+}
+

@@ -30,6 +30,8 @@ public class DHUDCommand implements CommandExecutor, TabCompleter {
             plr.sendMessage("§e坐标数据未就绪，请稍后再试。");
             return true;
         }
+        if (args.length == 0 && one.oth3r.directionhud.DirectionHUD.getPlugin(
+                one.oth3r.directionhud.DirectionHUD.class).openBoard(plr)) return true;
         DPlayer player = new DPlayer(plr);
         DHud.CMDExecutor(player, Helper.Command.quoteHandler(args));
         return true;

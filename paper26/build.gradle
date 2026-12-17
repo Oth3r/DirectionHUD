@@ -1,5 +1,5 @@
 plugins { id 'java' }
-version = '1.8.4.4+26.2'
+version = '1.8.4.5+26.2'
 repositories {
     mavenCentral()
     maven { url = 'https://repo.papermc.io/repository/maven-public/' }
@@ -12,7 +12,7 @@ sourceSets.main {
 dependencies {
     compileOnly 'io.papermc.paper:paper-api:26.2.build.135-stable'
     compileOnly 'org.apache.commons:commons-text:1.14.0'
-    compileOnly files('libs/OtterLib.jar')
+    compileOnly files('libs/OtterLib.jar', 'libs/jiujiulib-api-2.4.6.jar')
 }
 compileJava.options.encoding = 'UTF-8'
 processResources {

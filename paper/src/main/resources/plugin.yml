@@ -7,6 +7,7 @@ main: one.oth3r.directionhud.DirectionHUD
 api-version: 26.2
 folia-supported: true
 depend: [OtterLib]
+softdepend: [JiuJiuLib]
 libraries:
   - org.apache.commons:commons-configuration2:2.15.1
 commands:
@@ -28,3 +29,13 @@ permissions:
     default: true
   directionhud.reload:
     description: 重新加载坐标配置
+    default: op
+  jjcoor.board:
+    description: 浏览和收藏玩家坐标
+    default: true
+  jjcoor.publish:
+    description: 发布自己的坐标
+    default: true
+  jjcoor.moderate:
+    description: 下架其他玩家的公开坐标
+    default: op

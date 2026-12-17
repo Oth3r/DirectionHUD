@@ -16,6 +16,13 @@ import java.util.logging.Logger;
 
 public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
     public static Logger LOGGER;
+    private PlaceBoard board;
+
+    public boolean openBoard(org.bukkit.entity.Player player) {
+        if (board == null) return false;
+        board.open(player);
+        return true;
+    }
 
 
     private static final PluginData pluginData = new PluginData(false, "#3b82f6", "#ffee35");
@@ -41,6 +48,15 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
         Events.init(false);
         Events.serverStart();
 
+        saveDefaultConfig();
+        if (getServer().getPluginManager().isPluginEnabled("JiuJiuLib")) {
+            try {
+                board = new PlaceBoard(this);
+                getLogger().info("玩家坐标分享已启用。");
+            } catch (Exception | LinkageError e) {
+                getLogger().log(java.util.logging.Level.SEVERE, "无法加载玩家坐标，已保留原文件。", e);
+            }
+        }
         DHUDCommand handler = new DHUDCommand();
         var root = Objects.requireNonNull(getCommand("jjcoor"));
         root.setExecutor(handler);
@@ -59,6 +75,7 @@ public class DirectionHUD extends JavaPlugin implements PluginMessageListener {
 
     @Override
     public void onDisable() {
+        if (board != null) { board.close(); board = null; }
         PlayerLoops.stop();
         getServer().getGlobalRegionScheduler().cancelTasks(this);
         getServer().getAsyncScheduler().cancelTasks(this);
