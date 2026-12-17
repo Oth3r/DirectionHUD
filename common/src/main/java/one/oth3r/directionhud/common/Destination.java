@@ -190,6 +190,7 @@ public class Destination {
             return new Dest(dest);
         }
         public static boolean inAutoClearRadius(DPlayer player, Loc loc) {
+            if (loc.getDimension() != null && !loc.getDimension().equals(player.getDimension())) return false;
             if ((boolean) player.getPData().getDEST().getSetting(Setting.autoclear))
                 return player.getVec().distanceTo(loc.getVec(player)) <= (int) player.getPData().getDEST().getSetting(Setting.autoclear_rad);
             else return false;
@@ -266,14 +267,19 @@ public class Destination {
          * @param convert to convert to the players dimension or not
          */
         public static void playerSet(DPlayer player, Dest dest, boolean convert) {
+            trySet(player, dest, convert);
+        }
+
+        /** Report whether navigation actually started, for menu and command feedback. */
+        public static boolean trySet(DPlayer player, Dest dest, boolean convert) {
             // handle bad data
             if (!dest.hasXYZ()) {
                 player.sendMessage(CUtl.error("coordinates"));
-                return;
+                return false;
             }
             if (dest.getDimension() == null) {
                 player.sendMessage(CUtl.error("dimension"));
-                return;
+                return false;
             }
 
             CTxT convertTag = new CTxT("");
@@ -286,11 +292,12 @@ public class Destination {
             // check if already in autoclear radius
             if (inAutoClearRadius(player,dest)) {
                 player.sendMessage(LANG.err("already_at"));
-                return;
+                return false;
             }
             // set the destination and send the message
             set(player, dest);
             setMSG(player,dest.getBadge().append(convertTag));
+            return true;
         }
 
         /**
