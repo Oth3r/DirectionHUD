@@ -23,6 +23,7 @@ public final class PlayerLoops {
     public record Position(Vec vector, String dimension) {}
     private static final ConcurrentHashMap<UUID, PlayerLoops> sessions = new ConcurrentHashMap<>();
     private static ScheduledTask rainbow;
+    private static volatile boolean running;
     private final DPlayer owner;
     private final LoopManager.PlayerClock clock = new LoopManager.PlayerClock();
     private volatile Position position;
@@ -122,6 +123,7 @@ public final class PlayerLoops {
     private PlayerLoops(DPlayer owner) { this.owner = owner; }
 
     static void start(Plugin plugin) {
+        running = true;
         rainbow = Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin,
                 ignored -> LoopManager.tickRainbow(), 1L, 1L);
         for (Player p : Bukkit.getOnlinePlayers()) {
@@ -131,7 +133,8 @@ public final class PlayerLoops {
         }
     }
 
-    static void join(DPlayer player) {
+    static synchronized void join(DPlayer player) {
+        if (!running) return;
         Player p = player.getPlayer();
         UUID id = p.getUniqueId();
         PlayerLoops loop = new PlayerLoops(player);
@@ -139,13 +142,15 @@ public final class PlayerLoops {
         PlayerLoops old = sessions.put(id, loop);
         if (old != null) old.cancel();
         loop.task = p.getScheduler().runAtFixedRate(DirectionHUD.getData().getPlugin(), scheduled -> {
-            if (sessions.get(id) != loop) {
-                scheduled.cancel();
-                return;
+            synchronized (loop) {
+                if (!running || sessions.get(id) != loop) {
+                    scheduled.cancel();
+                    return;
+                }
+                if (!loop.ready) { loop.finish(); return; }
+                loop.capture();
+                loop.clock.tick(player);
             }
-            if (!loop.ready) { loop.finish(); return; }
-            loop.capture();
-            loop.clock.tick(player);
         }, () -> sessions.remove(id, loop), 1L, 1L);
         if (loop.task == null) sessions.remove(id, loop);
     }
@@ -164,7 +169,7 @@ public final class PlayerLoops {
         return loop == null || !loop.ready || loop.owner.getPlayer() != player ? null : loop.position;
     }
 
-    private void cancel() {
+    private synchronized void cancel() {
         ScheduledTask current = task;
         if (current != null) current.cancel();
     }
@@ -175,7 +180,8 @@ public final class PlayerLoops {
         if (loop != null && loop.owner.getPlayer() == player && sessions.remove(id, loop)) loop.cancel();
     }
 
-    static void stop() {
+    static synchronized void stop() {
+        running = false;
         if (rainbow != null) rainbow.cancel();
         rainbow = null;
         sessions.values().forEach(PlayerLoops::cancel);

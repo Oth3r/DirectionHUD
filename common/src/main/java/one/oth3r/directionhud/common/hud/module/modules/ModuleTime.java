@@ -62,10 +62,15 @@ public class ModuleTime extends BaseModule {
     @Override
     public DisplaySettings getDisplaySettings() {
         DisplaySettings display = new DisplaySettings();
-        display.addDisplay(DISPLAY_AM,"&2%s&1:&2%s &1AM");
-        display.addDisplay(DISPLAY_PM,"&2%s&1:&2%s &1PM");
-        display.addDisplay(DISPLAY_24,"&2%s&1:&2%s");
-
+        if (one.oth3r.directionhud.common.files.FileData.simplifiedChinese()) {
+            display.addDisplay(DISPLAY_AM,"&1上午 &2%s&1:&2%s");
+            display.addDisplay(DISPLAY_PM,"&1下午 &2%s&1:&2%s");
+            display.addDisplay(DISPLAY_24,"&2%s&1:&2%s");
+        } else {
+            display.addDisplay(DISPLAY_AM,"&2%s&1:&2%s &1AM");
+            display.addDisplay(DISPLAY_PM,"&2%s&1:&2%s &1PM");
+            display.addDisplay(DISPLAY_24,"&2%s&1:&2%s");
+        }
         return display;
     }
 }

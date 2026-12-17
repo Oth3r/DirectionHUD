@@ -71,7 +71,19 @@ public class BossBarManager {
             bossBar.overlay(BossBar.Overlay.PROGRESS);
         }
     }
-    public void clear() { bossBars.clear(); }
+    public void clear() {
+        // During hot unload this plugin can no longer submit entity tasks. Let
+        // the required, still enabled library host only the final hide operation.
+        var library = org.bukkit.Bukkit.getPluginManager().getPlugin("OtterLib");
+        bossBars.forEach((owner, bar) -> {
+            var player = owner.getPlayer();
+            if (!player.isOnline()) return;
+            if (org.bukkit.Bukkit.isOwnedByCurrentRegion(player)) player.hideBossBar(bar);
+            else if (library != null && library.isEnabled() && !org.bukkit.Bukkit.isStopping())
+                player.getScheduler().run(library, ignored -> player.hideBossBar(bar), null);
+        });
+        bossBars.clear();
+    }
 
     private float getProgress(int current, double max) {
         double progress = (double) current/max;
