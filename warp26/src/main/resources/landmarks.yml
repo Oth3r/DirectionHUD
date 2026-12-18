@@ -3,6 +3,8 @@ features:
   publish: true
   # 新建公开地标成功后发全服公告，点击查看详情。编辑、导入和失败不公告。
   announce-publish: true
+  # 聊天和快捷栏的操作提示复用 CE 票根叹号。没有配套字体时设为 false，显示普通叹号。
+  hint-icon: true
   # 使用已有的 CE 动态小喇叭。没有 jj_notice_cat_261204 和配套着色器时关闭此项。
   notice-speaker: true
   # 使用配套 CE 地标图标字体；没有安装配套资源可设 false，回退为文字和星号。
@@ -116,7 +118,7 @@ messages:
     back: 返回
     disabled: 该功能暂不可用。
     busy: 操作太快，请稍后再试。
-    cooldown: 传送冷却还剩 %s 秒。
+    cooldown: 请等待 %s 秒后再传送
     done: 操作成功
     rule: 仅供展示建筑。共享资源并开放掉落物拾取权限让萌新获利，系统将清空岛屿。
     style: 名称与简介统一白色，名称加粗。

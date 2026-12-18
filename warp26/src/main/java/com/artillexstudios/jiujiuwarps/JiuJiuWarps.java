@@ -99,7 +99,7 @@ public class JiuJiuWarps extends AxPlugin {
 
         GuiLoads.start(CONFIG.getInt("gui-loading-threads", 2), CONFIG.getInt("performance.gui-queue-capacity", 256));
 
-        MESSAGEUTILS = new MessageUtils(LANG.getBackingDocument(), "prefix", CONFIG.getBackingDocument());
+        MESSAGEUTILS = new one.oth3r.directionhud.WarpMessages(LANG.getBackingDocument(), CONFIG.getBackingDocument());
 
         CategoryGui.reload();
         GuiManager.registerGuiType("categories", CategoryGui.class);

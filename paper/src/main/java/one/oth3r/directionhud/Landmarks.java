@@ -96,11 +96,11 @@ public final class Landmarks {
     }
     public static boolean canTravel(Player p){
         if(!on("teleport") || !p.hasPermission("jiujiuwarps.use")){
-            p.sendMessage(msg(p,"disabled"));return false;
+            WarpMessages.error(p,msg(p,"disabled"));return false;
         }
         long ms=next.getOrDefault(p.getUniqueId(),0L)-System.currentTimeMillis();
         if(ms>0 && seconds(p,"cooldown",cfg.getInt("cooldown-seconds"))>0){
-            p.sendMessage(msg(p,"cooldown").replace("%s",Long.toString((ms+999)/1000)));return false;
+            WarpMessages.chat(p,WarpMessages.cooldown(msg(p,"cooldown"),(ms+999)/1000));return false;
         }
         return true;
     }

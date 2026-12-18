@@ -98,7 +98,7 @@ delete:
   deleted: "&#BBFFDD已删除传送点 &#33EEBB%warp%&#BBFFDD。"
 
 teleport:
-  success: "&#BBFFDD已传送至 &#33EEBB%warp%&#BBFFDD！"
+  success: "&#A2E4DD已抵达&#FFDE99「%warp%」"
   in: "&#BBFFDD将在 &#33EEBB%seconds% &#BBFFDD秒后传送，请不要移动。"
 
 confirm:

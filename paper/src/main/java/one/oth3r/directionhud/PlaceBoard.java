@@ -112,7 +112,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
     void sound(Player p,String cue){
         if(volume>0)p.playSound(p.getLocation(),soundPrefix+cue,volume,1f);
     }
-    void error(Player p,String s){ sound(p,"error"); p.sendMessage(text(s,0xFFA4AB)); }
+    void error(Player p,String s){ sound(p,"error"); WarpMessages.error(p,s); }
     private boolean allowed(Player p){
         return !closed && plugin.isEnabled() && p.isOnline() && PlayerLoops.ready(p)
                 && p.hasPermission("directionhud.destination") && p.hasPermission("jjcoor.board");
@@ -248,7 +248,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
             w.item(slot,icon(p,entry,starred,view.tab,view.details)).click(slot,c->click(c,view,entry,starred));
         }
         w.open(p);
-        if(entries.isEmpty() && view.tab==Tab.SEARCH)p.sendMessage(text(msg(p,"noresults"),GRAY));
+        if(entries.isEmpty() && view.tab==Tab.SEARCH)WarpMessages.chat(p,text(msg(p,"noresults"),GRAY));
     }
 
     static String coords(Place e){return "X "+e.x()+"   Y "+e.y()+"   Z "+e.z();}
@@ -420,7 +420,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         switch(operation(view.tab,c.type(),own,c.type()==ClickType.SHIFT_RIGHT && p.hasPermission("jjcoor.moderate"))){
             case TELEPORT -> visit(p,place);
             case FAVORITE -> {
-                if(Landmarks.on("favorites") && place.visible())write(p,view,s->s.star(user,place,!starred),starred?msg(p,"removed"):msg(p,"added"),null,"j",null,place);
+                if(Landmarks.on("favorites") && place.visible())write(p,view,s->s.star(user,place,!starred),WarpMessages.named(msg(p,starred?"removed":"added"),place.name()),null,"j",null,place);
             }
             case EDIT -> ask(p,view,Action.EDIT,place);
             case CONFIRM_DELETE -> ask(p,view,Action.DELETE,place);
@@ -428,7 +428,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         }
     }
 
-    private void write(Player p,View view,UnaryOperator<State> change,String feedback,Place added,String unit,String category,Place target){
+    private void write(Player p,View view,UnaryOperator<State> change,Component feedback,Place added,String unit,String category,Place target){
         UUID id=p.getUniqueId();
         long now=System.nanoTime();
         if(now-cooldown.getOrDefault(id,now-6_000_000_000L)<waitMs*1_000_000L || !saving.add(id)){
@@ -454,7 +454,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
                 boolean current=requests.remove(id,refresh);
                 if(err!=null){error(viewer,err);return;}
                 sound(viewer,"success");
-                viewer.sendActionBar(text(feedback,MINT));
+                WarpMessages.bar(viewer,feedback);
                 if(current && screen.get()==viewer.getOpenInventory().getTopInventory() && !prompts.containsKey(id))
                     show(viewer,view);
             });
@@ -555,7 +555,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
                 boolean current=requests.remove(id,refresh);
                 if(err!=null){error(player,err);return;}
                 sound(player,"success");
-                player.sendActionBar(text(msg(player,"done")+" · −"+cost+" J",MINT));
+                WarpMessages.bar(player,text(msg(player,"done"),MINT).append(text(" · −"+cost+" J",GOLD)));
                 if(current && !prompts.containsKey(id) && player.getOpenInventory().getType()==org.bukkit.event.inventory.InventoryType.CRAFTING)
                     show(player,view);
             });
@@ -574,7 +574,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
                 boolean current=requests.remove(id,refresh);
                 if(err!=null){error(p,"评分失败。");return;}
                 sound(p,"success");
-                p.sendActionBar(text("★".repeat(stars),GOLD));
+                WarpMessages.bar(p,text("★".repeat(stars),GOLD));
                 if(current && !prompts.containsKey(id) && p.getOpenInventory().getType()==org.bukkit.event.inventory.InventoryType.CRAFTING)
                     show(p,view);
             }));
@@ -756,7 +756,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
                     case DELETE -> {
                         boolean moderator=p.hasPermission("jjcoor.moderate");
                         if(!Landmarks.on("delete") || !moderator && !p.hasPermission("jiujiuwarps.delete"))return;
-                        write(p,a.view,s->s.change(user,e,null,moderator,limit),msg(p,"deleted"),null,"j",null,e);
+                        write(p,a.view,s->s.change(user,e,null,moderator,limit),text(msg(p,"deleted"),MINT),null,"j",null,e);
                     }
                     case ADD,EDIT -> {
                         boolean adding=a.action==Action.ADD;
@@ -780,7 +780,8 @@ final class PlaceBoard implements Listener, AutoCloseable {
                         int max=Landmarks.limit(p,limit);
                         Place changed=e.edit(name,note,"PLAYER_HEAD",true);
                         write(p,new View(Tab.MINE),s->s.change(user,adding?null:e,changed,false,max),
-                                adding?msg(p,"published")+" "+amount+(u?" U":" J"):msg(p,"success"),adding?changed:null,u?"u":"j",type,adding?null:e);
+                                adding?text(msg(p,"published"),MINT).append(text(" "+amount+(u?" U":" J"),GOLD)):text(msg(p,"success"),MINT),
+                                adding?changed:null,u?"u":"j",type,adding?null:e);
                     }
                 }
             }catch(IllegalArgumentException bad){error(p,bad.getMessage());}

@@ -17,8 +17,8 @@ public class DHUDCommand implements CommandExecutor, TabCompleter {
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         String sub = args.length == 0 ? "" : args[0].toLowerCase(java.util.Locale.ROOT);
         if(sub.equals("help")){
-            sender.sendMessage("§b/jjwarp §f全服地标   §b/jjwarp create §f发布   §b/jjwarp go <名称> §f传送");
-            sender.sendMessage("§b/jjwarp info <名称> §f详情   §b/jjwarp edit §f管理我的地标");
+            one.oth3r.directionhud.WarpMessages.legacy(sender,"§b/jjwarp §f全服地标   §b/jjwarp create §f发布   §b/jjwarp go <名称> §f传送");
+            one.oth3r.directionhud.WarpMessages.legacy(sender,"§b/jjwarp info <名称> §f详情   §b/jjwarp edit §f管理我的地标");
             return true;
         }
         if (!(sender instanceof org.bukkit.entity.Player plr)) {
@@ -34,7 +34,7 @@ public class DHUDCommand implements CommandExecutor, TabCompleter {
             return true;
         }
         if (!one.oth3r.directionhud.PlayerLoops.ready(plr)) {
-            plr.sendMessage("§e坐标数据未就绪，请稍后再试。");
+            one.oth3r.directionhud.WarpMessages.error(plr,"坐标数据未就绪，请稍后再试。");
             return true;
         }
         if(List.of("list","open","go","warp","info","edit","delete","settings").contains(sub)){

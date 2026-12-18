@@ -24,6 +24,9 @@ public class CommandManager {
         handler = BukkitCommandHandler.create(JiuJiuWarps.getInstance());
 
         handler.getTranslator().add(new CommandMessages());
+        var defaultErrors = handler.getExceptionHandler();
+        handler.setExceptionHandler((error, actor) -> defaultErrors.handleException(error,
+                actor instanceof BukkitCommandActor b && b.isPlayer() ? new HintActor(b) : actor));
         handler.setLocale(Locale.of("en", "US"));
 
         handler.getAutoCompleter().registerSuggestionFactory(parameter -> {

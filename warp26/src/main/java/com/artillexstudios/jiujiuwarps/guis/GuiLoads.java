@@ -56,7 +56,7 @@ public final class GuiLoads {
         try { pool.execute(load); }
         catch (RejectedExecutionException error) {
             load.cancel(false);
-            player.sendMessage(com.artillexstudios.axapi.utils.StringUtils.formatToString(
+            one.oth3r.directionhud.WarpMessages.chat(player,com.artillexstudios.axapi.utils.StringUtils.format(
                     JiuJiuWarps.CONFIG.getString("performance.busy-message", "&c界面正在加载，请稍后再试。")));
         }
         return rendered;

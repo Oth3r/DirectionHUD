@@ -115,7 +115,7 @@ public class DPlayer extends PlayerTemplate {
     @Override
     public void sendMessage(CTxT message) {
         var text = message.b();
-        runOwned(() -> player.sendMessage(text));
+        runOwned(() -> one.oth3r.directionhud.WarpMessages.chat(player,text));
     }
 
     @Override

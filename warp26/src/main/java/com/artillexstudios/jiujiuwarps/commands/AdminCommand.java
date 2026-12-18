@@ -1,6 +1,6 @@
 package com.artillexstudios.jiujiuwarps.commands;
 
-import com.artillexstudios.axapi.utils.StringUtils;
+import one.oth3r.directionhud.WarpMessages;
 import com.artillexstudios.jiujiuwarps.JiuJiuWarps;
 import com.artillexstudios.jiujiuwarps.commands.annotations.AllWarps;
 import com.artillexstudios.jiujiuwarps.commands.subcommands.Converter;
@@ -15,7 +15,6 @@ import org.jetbrains.annotations.NotNull;
 import revxrsal.commands.annotation.DefaultFor;
 import revxrsal.commands.annotation.Subcommand;
 import revxrsal.commands.bukkit.annotation.CommandPermission;
-import revxrsal.commands.exception.CommandErrorException;
 import revxrsal.commands.orphan.OrphanCommand;
 
 import java.util.Map;
@@ -28,9 +27,7 @@ public class AdminCommand implements OrphanCommand {
     @DefaultFor({"~", "~ help"})
     @CommandPermission("jiujiuwarps.admin.help")
     public void help(@NotNull CommandSender sender) {
-        for (String m : LANG.getStringList("admin-help")) {
-            sender.sendMessage(StringUtils.formatToString(m));
-        }
+        WarpMessages.help(sender, LANG.getStringList("admin-help"));
     }
 
     @Subcommand("reload")
@@ -60,7 +57,7 @@ public class AdminCommand implements OrphanCommand {
             }
             if (warp == null) {
                 MESSAGEUTILS.sendLang(sender, "errors.not-found", Map.of("%warp%", String.valueOf(id)));
-                throw new CommandErrorException();
+                return;
             }
             JiuJiuWarps.getDatabase().deleteWarp(warp);
             MESSAGEUTILS.sendLang(sender, "admin.deleted", Map.of("%warp%", warp.getName()));

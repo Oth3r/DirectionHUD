@@ -352,7 +352,7 @@ public class Warp {
 
         boolean isOwner = player.getUniqueId().equals(owner);
         isDangerous().whenComplete((dangerous,error) -> Tasks.player(player, () -> {
-            if(error instanceof UnsafeLanding){player.sendMessage("§c落点存在危险方块，已取消传送。");response.accept(false);return;}
+            if(error instanceof UnsafeLanding){one.oth3r.directionhud.WarpMessages.error(player,"落点不安全，已取消传送");response.accept(false);return;}
             if (error != null) { MESSAGEUTILS.sendLang(player,"errors.invalid-world"); response.accept(false); return; }
             if (WarpManager.getWarp(id)!=this || !checked.equals(location)) { response.accept(false); return; }
             if(bypass){response.accept(true);return;}

@@ -1,4 +1,6 @@
-# JiuJiuwarp 2.1.7+26.2
+# JiuJiuwarp 2.1.8+26.2
+
+玩家操作提示复用 jiujiu_fishing_ticket14_20261129:notice 的 ! 字形。缺少该资源的服可在 landmarks.yml 将 features.hint-icon 设为 false。原版默认传送与冷却文案自动精简，自定义文案沿用。发布公告、持续导航和控制台不加票根。
 
 基于 JiuJiumc/DirectionHUD jiujiu/26.2 d4bfec0 与 JiuJiumc/AxPlayerWarps fix/jiujiuwarps-performance-20261204 3f3f3a6。保留两项目许可。仅包含服务器插件所需 common、paper、warp26 与配套资源，不包括 Fabric 或其他插件源码。
 

@@ -79,7 +79,7 @@ public class InputManager {
 
     private static void openChat(Player player, Section section, Consumer<String> consumer) {
         player.closeInventory();
-        player.sendMessage(String.join("\n", StringUtils.formatListToString(section.getStringList("chat"))));
+        one.oth3r.directionhud.WarpMessages.legacy(player,String.join("\n", StringUtils.formatListToString(section.getStringList("chat"))));
         InputListener.getInputPlayers().put(player, consumer);
     }
 }

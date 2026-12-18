@@ -7,6 +7,6 @@ public final class Admission {
         if (!JiuJiuWarps.getThreadedQueue().withAdmission(action)) busy(player);
     }
     public static void busy(Player player) {
-        player.sendMessage(StringUtils.formatToString(JiuJiuWarps.CONFIG.getString("performance.busy-message","&c操作繁忙，请稍后再试。")));
+        one.oth3r.directionhud.WarpMessages.chat(player,StringUtils.format(JiuJiuWarps.CONFIG.getString("performance.busy-message","&c操作繁忙，请稍后再试。")));
     }
 }

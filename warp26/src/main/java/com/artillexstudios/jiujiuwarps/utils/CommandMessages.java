@@ -5,7 +5,6 @@ import revxrsal.commands.locales.LocaleReader;
 
 import java.util.Locale;
 
-import static com.artillexstudios.jiujiuwarps.JiuJiuWarps.CONFIG;
 import static com.artillexstudios.jiujiuwarps.JiuJiuWarps.LANG;
 
 public class CommandMessages implements LocaleReader {
@@ -61,7 +60,7 @@ public class CommandMessages implements LocaleReader {
                 break;
             }
         }
-        return StringUtils.formatToString(CONFIG.getString("prefix", "") + res);
+        return StringUtils.formatToString(res);
     }
 
     private final Locale locale = new Locale("en", "US");

@@ -1,7 +1,7 @@
 package com.artillexstudios.jiujiuwarps.commands.subcommands;
 
 import com.artillexstudios.axapi.placeholders.PlaceholderHandler;
-import com.artillexstudios.axapi.utils.StringUtils;
+import one.oth3r.directionhud.WarpMessages;
 import com.artillexstudios.jiujiuwarps.warps.Warp;
 import org.bukkit.command.CommandSender;
 
@@ -29,8 +29,6 @@ public enum Info {
             }
         }
 
-        for (String s : lore) {
-            sender.sendMessage(StringUtils.formatToString(PlaceholderHandler.parse(s, warp)));
-        }
+        WarpMessages.help(sender, lore.stream().map(s -> PlaceholderHandler.parse(s, warp)).toList());
     }
 }
