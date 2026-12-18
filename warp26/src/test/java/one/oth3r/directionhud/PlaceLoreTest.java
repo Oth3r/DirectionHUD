@@ -26,21 +26,27 @@ class PlaceLoreTest {
         assertTrue(TEXT.serialize(title).matches("云海 {10,}\\[置顶\\]"));
         assertEquals("云海",TEXT.serialize(PlaceBoard.placeName(e,"",126)));
         assertEquals(TextDecoration.State.FALSE,title.children().getLast().decoration(TextDecoration.BOLD));
-        var stats=PlaceBoard.stats("访问",2,"热度",0,0);
+        var stats=PlaceBoard.stats("访问",2,"热度",0,"暂无评分",0);
         var lines=PlaceBoard.loreBody(e,"建筑",126,stats);
-        assertEquals(List.of("建筑  ·  Krypton_QG","","","访问 2",""),lines.stream().map(TEXT::serialize).map(String::strip).toList());
+        assertEquals(List.of("建筑  ·  Krypton_QG","","","访问 2   热度 0   ★ 暂无评分",""),lines.stream().map(TEXT::serialize).map(String::strip).toList());
         assertEquals(TextDecoration.State.TRUE,lines.get(2).decoration(TextDecoration.STRIKETHROUGH));
         assertEquals(TextDecoration.State.TRUE,title.decoration(TextDecoration.BOLD));
         assertEquals("建筑  ·  Krypton_QG",TEXT.serialize(PlaceBoard.byline("建筑",e.author())));
-        assertEquals("访问 2",TEXT.serialize(PlaceBoard.stats("访问",2,"热度",0,0)));
-        assertEquals("访问 2   热度 -1   ★ 4.8",TEXT.serialize(PlaceBoard.stats("访问",2,"热度",-1,4.78f)));
+    }
+
+    @Test void disabledFeaturesAreDifferentFromZeroAndNoRatings(){
+        assertEquals("访问 0   热度 0   ★ 暂无评分",TEXT.serialize(PlaceBoard.stats("访问",0,"热度",0,"暂无评分",0)));
+        assertEquals("访问 2   热度 -1   ★ 4.8",TEXT.serialize(PlaceBoard.stats("访问",2,"热度",-1,"暂无评分",4.78f)));
+        assertEquals("访问 2   热度 0",TEXT.serialize(PlaceBoard.stats("访问",2,"热度",0,null,5)));
+        assertEquals("Visits 0   ★ Not rated",TEXT.serialize(PlaceBoard.stats("Visits",0,null,3,"Not rated",0)));
+        assertEquals("访问 2",TEXT.serialize(PlaceBoard.stats("访问",2,null,3,null,5)));
     }
     @Test void pinnedListingKeepsNameAndSeparatesTextStatsAndActions(){
         String name="云".repeat(18);
         var e=new SharedPlaces.Place(UUID.randomUUID(),UUID.randomUUID(),"Krypton_QG",name,"欢迎参观\n"+"1".repeat(26),
                 "PLAYER_HEAD","hidden",1,2,3,true,1);
         assertEquals(name+"  [置顶]",TEXT.serialize(PlaceBoard.placeName(e,"置顶",126)));
-        var lines=PlaceBoard.loreBody(e,"建筑",126,PlaceBoard.stats("访问",2,"热度",12,4.8f));
+        var lines=PlaceBoard.loreBody(e,"建筑",126,PlaceBoard.stats("访问",2,"热度",12,"暂无评分",4.8f));
         assertEquals(List.of("建筑  ·  Krypton_QG","","欢迎参观","1".repeat(21),"11111","","","访问 2   热度 12   ★ 4.8",""),
                 lines.stream().map(TEXT::serialize).map(String::strip).toList());
         assertEquals(TextDecoration.State.TRUE,lines.get(6).decoration(TextDecoration.STRIKETHROUGH));

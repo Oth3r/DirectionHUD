@@ -90,6 +90,8 @@ messages:
     oldest: 最早发布
     visits: 访问
     heat: 热度
+    # 开启评分时，尚未收到评分的地标显示此文案，星号自动添加。
+    unrated: 暂无评分
     stars: 评分
     detail: 详情
     pin: 置顶 7 天
@@ -149,6 +151,7 @@ messages:
     oldest: Oldest
     visits: Visits
     heat: Heat
+    unrated: Not rated
     stars: Rating
     detail: Details
     pin: Pin for 7 days

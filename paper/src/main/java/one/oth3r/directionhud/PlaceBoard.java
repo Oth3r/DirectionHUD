@@ -2,6 +2,7 @@ package one.oth3r.directionhud;
 
 import com.artillexstudios.jiujiuwarps.JiuJiuWarps;
 import com.artillexstudios.jiujiuwarps.category.CategoryManager;
+import com.artillexstudios.jiujiuwarps.warps.Warp;
 import com.artillexstudios.jiujiuwarps.warps.WarpManager;
 import static one.oth3r.directionhud.Landmarks.msg;
 import city.jiujiu.lib.api.JiuJiuLibApi;
@@ -301,10 +302,16 @@ final class PlaceBoard implements Listener, AutoCloseable {
     static Component byline(String type,String author){
         return type.isBlank()?text(author,GRAY):text(type,MINT).append(text("  ·  "+author,GRAY));
     }
-    static Component stats(String visits,int count,String heat,long score,float stars){
+    private static Component stats(Player p,Warp warp,HeatStore.Score score){
+        return stats(msg(p,"visits"),warp.getVisits(),
+                Landmarks.on("voting")?msg(p,"heat"):null,score.heat(),
+                Landmarks.on("rating")?Landmarks.loreText(p,"unrated","暂无评分","Not rated"):null,warp.getRating());
+    }
+    // Only a disabled feature has a null label. Zero is a valid heat value.
+    static Component stats(String visits,int count,String heat,long score,String unrated,float stars){
         Component row=text(visits+" ",GRAY).append(text(Integer.toString(count),WHITE));
-        if(score!=0)row=row.append(text("   "+heat+" ",GRAY)).append(text(Long.toString(score),score>0?MINT:0xffa4ab));
-        if(stars>0)row=row.append(text("   ★ "+Math.round(stars*10)/10.0,GOLD));
+        if(heat!=null)row=row.append(text("   "+heat+" ",GRAY)).append(text(Long.toString(score),score<0?0xffa4ab:score>0?MINT:WHITE));
+        if(unrated!=null)row=row.append(text("   ★ "+(stars>0?String.valueOf(Math.round(stars*10)/10.0):unrated),GOLD));
         return row;
     }
     static String cleanNote(String value){
@@ -360,8 +367,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         int limit=Landmarks.loreWidth();
         String badge=Landmarks.on("pin") && score.pinned(System.currentTimeMillis())?Landmarks.loreText(p,"lore-badge","置顶","Pinned"):"";
         var category=warp!=null && Landmarks.on("categories")?warp.getCategory():null;
-        Component statistics=warp==null?null:stats(msg(p,"visits"),warp.getVisits(),msg(p,"heat"),
-                Landmarks.on("voting")?score.heat():0,Landmarks.on("rating")?warp.getRating():0);
+        Component statistics=warp==null?null:stats(p,warp,score);
         List<Component> lines=loreBody(e,category==null?"":category.formatted(),limit,statistics);
         if(tab==Tab.MINE){
             lines.add(mouse(false,msg(p,"edit"),MINT).append(text("   ",WHITE)).append(mouse(true,msg(p,"delete"),0xffa4ab)));
@@ -483,18 +489,16 @@ final class PlaceBoard implements Listener, AutoCloseable {
         types.forEach((id,t)->options.add(pick(id,t.formatted(),id.equals(initial))));
         inputs.add(DialogInput.singleOption("type",200,options,text(msg(p,"type"),WHITE),true));
     }
-    private static String summary(Player p,Place e){
+    private static Component summary(Player p,Place e){
         var w=WarpBridge.resolve(e);
-        if(w==null)return "";
+        if(w==null)return Component.empty();
         List<String> parts=new ArrayList<>();
         var score=HeatStore.get(e);
         if(Landmarks.on("pin") && score.pinned(System.currentTimeMillis()))parts.add(msg(p,"pinned"));
         var category=w.getCategory();
         if(Landmarks.on("categories") && category!=null)parts.add(category.formatted());
-        if(Landmarks.on("rating") && w.getRatingAmount()>0)parts.add("★ "+Math.round(w.getRating()*10)/10.0);
-        if(Landmarks.on("voting") && score.heat()!=0)parts.add(msg(p,"heat")+" "+score.heat());
-        parts.add(msg(p,"visits")+" "+w.getVisits());
-        return String.join(" · ",parts);
+        Component row=stats(p,w,score);
+        return parts.isEmpty()?row:text(String.join(" · ",parts),MINT).appendNewline().append(row);
     }
     private void promote(Player p,View view,Place e,String action){
         int cost=Landmarks.price(action+"-j");
@@ -600,7 +604,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
             inputs.add(DialogInput.bool("details",text(msg(p,"details"),WHITE),view.details,"true","false"));
             buttons.add(option(token,"ok",msg(p,"find"),MINT));
         }else if(action==Action.DETAIL){
-            body.add(DialogBody.plainMessage(text(summary(p,e),MINT)));
+            body.add(DialogBody.plainMessage(summary(p,e)));
             boolean own=e.owner().equals(p.getUniqueId());
             if(!own && Landmarks.on("rating")){
                 var opts=new ArrayList<SingleOptionDialogInput.OptionEntry>();
