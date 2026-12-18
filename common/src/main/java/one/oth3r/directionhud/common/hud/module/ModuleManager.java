@@ -12,9 +12,7 @@ import one.oth3r.directionhud.common.utils.Helper;
 import one.oth3r.directionhud.common.utils.Lang;
 import one.oth3r.directionhud.utils.CTxT;
 import one.oth3r.directionhud.utils.DPlayer;
-import one.oth3r.otterlib.chat.click.ClickAction;
-import one.oth3r.otterlib.chat.click.ClickActions;
-import one.oth3r.otterlib.chat.hover.HoverAction;
+import net.kyori.adventure.text.event.ClickEvent;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -147,9 +145,9 @@ public class ModuleManager {
                             LANG.msg("state.disabled").color(DColors.OFF),
                             new CTxT(module.displayName()).color(CUtl.s())).append(" ")
                     .append(new CTxT(Assets.symbols.arrows.leftEnd).color(Assets.mainColors.back).wrapper()
-                            .click(ClickAction.of(ClickActions.RUN_COMMAND, "/jjwarp hud modules enable "+module.getName()+" "+order)) // enable the module at the order it was at
-                            .hover(HoverAction.of(Hud.modules.Disabled.LANG.hover("undo").color(Assets.mainColors.back).append("\n")
-                                    .append(Hud.modules.Disabled.LANG.hover("undo.click",new CTxT(module.displayName()).color(CUtl.s()))))));
+                            .click(ClickEvent.runCommand("/jjwarp hud modules enable "+module.getName()+" "+order)) // enable the module at the order it was at
+                            .hover(Hud.modules.Disabled.LANG.hover("undo").color(Assets.mainColors.back).append("\n")
+                                    .append(Hud.modules.Disabled.LANG.hover("undo.click",new CTxT(module.displayName()).color(CUtl.s())))));
 
             return new ActionResult(true, msg, "module", Order.getModuleAt(player,order-1).toString());
         }
@@ -186,9 +184,9 @@ public class ModuleManager {
                     new CTxT(module.displayName()).color(CUtl.s())).append(" ")
                     // edit pencil
                     .append(new CTxT(Assets.symbols.pencil).wrapper().color(Assets.mainColors.edit)
-                            .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjwarp hud modules edit "+module.getName()))
-                            .hover(HoverAction.of(LANG.hover("edit").color(Assets.mainColors.edit)
-                                    .append("\n").append(LANG.hover("edit.click",new CTxT(module.displayName()).color(CUtl.s()))))));
+                            .click(ClickEvent.runCommand("/jjwarp hud modules edit "+module.getName()))
+                            .hover(LANG.hover("edit").color(Assets.mainColors.edit)
+                                    .append("\n").append(LANG.hover("edit.click",new CTxT(module.displayName()).color(CUtl.s())))));
 
             return new ActionResult(true, msg, "page", String.valueOf(page)); // return the page of the module
         }

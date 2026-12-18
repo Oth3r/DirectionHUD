@@ -1,18 +1,15 @@
 package one.oth3r.directionhud.common.hud;
 
-import one.oth3r.directionhud.utils.DPlayer;
-import one.oth3r.otterlib.chat.Rainbow;
+import one.oth3r.directionhud.common.LoopManager;
+import java.awt.Color;
 
-public class HudRainbow extends Rainbow {
-    // todo add linked rainbow support, when not linked switch between 2 rainbows :sob:
-    private final DPlayer player;
-
-    public HudRainbow(DPlayer player) {
-        this.player = player;
+/** A snapshot of the HUD animation phase. No reference to a player or mutable cursor. */
+public record HudRainbow(float start, float step) {
+    public static HudRainbow current() {
+        return new HudRainbow(LoopManager.rainbowF, 5f);
     }
 
-    public Rainbow select(HudColor color) {
-        this.enabled = player.getPCache().getHud().getColor(color).getRainbow();
-        return this;
+    public int rgb(int index) {
+        return Color.HSBtoRGB((start + index * step) / 360f, 1f, 1f) & 0xffffff;
     }
 }

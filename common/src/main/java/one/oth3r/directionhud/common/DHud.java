@@ -11,9 +11,7 @@ import one.oth3r.directionhud.common.utils.Helper.Command.Suggester;
 import one.oth3r.directionhud.utils.DPlayer;
 import one.oth3r.directionhud.utils.Utl;
 import one.oth3r.directionhud.utils.CTxT;
-import one.oth3r.otterlib.chat.click.ClickAction;
-import one.oth3r.otterlib.chat.click.ClickActions;
-import one.oth3r.otterlib.chat.hover.HoverAction;
+import net.kyori.adventure.text.event.ClickEvent;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -70,8 +68,8 @@ public class DHud {
     }
 
     public static CTxT RELOAD_BUTTON = LANG.btn("reload").wrapper().color(Assets.mainColors.reload)
-            .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjwarp reload"))
-            .hover(HoverAction.of(new CTxT(Assets.cmdUsage.reload).color(Assets.mainColors.reload).append("\n").append(LANG.hover("reload"))));
+            .click(ClickEvent.runCommand("/jjwarp reload"))
+            .hover(new CTxT(Assets.cmdUsage.reload).color(Assets.mainColors.reload).append("\n").append(LANG.hover("reload")));
 
     /**
      * reloads DirectionHUD
@@ -93,8 +91,8 @@ public class DHud {
         public static final Lang LANG = new Lang("dhud.inbox.");
 
         public static CTxT BUTTON = LANG.btn().wrapper().color(Assets.mainColors.inbox)
-                .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjwarp inbox"))
-                .hover(HoverAction.of(new CTxT(Assets.cmdUsage.inbox).color(Assets.mainColors.inbox).append("\n").append(LANG.hover())));
+                .click(ClickEvent.runCommand("/jjwarp inbox"))
+                .hover(new CTxT(Assets.cmdUsage.inbox).color(Assets.mainColors.inbox).append("\n").append(LANG.hover()));
 
         public static void CMDExecutor(DPlayer player, String[] args) {
             if (!FileData.getConfig().getSocial().getEnabled()) return;
@@ -321,26 +319,26 @@ public class DHud {
                             .append("\n  ").append(from).append("\n   ")
                             // accept & deny buttons
                             .append(CUtl.LANG.btn("accept").wrapper().color(DColors.YES)
-                                    .hover(HoverAction.of(CUtl.LANG.hover("accept").color(DColors.YES)))
-                                    .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjwarp dest track accept-r "+name)))
+                                    .hover(CUtl.LANG.hover("accept").color(DColors.YES))
+                                    .click(ClickEvent.runCommand("/jjwarp dest track accept-r "+name)))
                             .append(" ")
                             .append(CUtl.LANG.btn("deny").wrapper().color(DColors.NO)
-                                    .hover(HoverAction.of(CUtl.LANG.hover("deny").color(DColors.NO)))
-                                    .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjwarp dest track deny-r "+name)));
+                                    .hover(CUtl.LANG.hover("deny").color(DColors.NO))
+                                    .click(ClickEvent.runCommand("/jjwarp dest track deny-r "+name)));
                 case track_pending ->
                         msg.append(LANG.ui("track_pending",time).color(CUtl.p())).append(" ")
                             // to / from
                             .append("\n  ").append(to).append("\n   ")
                             // cancel button
                             .append(CUtl.LANG.btn("cancel").wrapper().color(DColors.DELETE)
-                                    .hover(HoverAction.of(CUtl.LANG.hover("cancel").color(DColors.DELETE)))
-                                    .click(ClickAction.of(ClickActions.RUN_COMMAND, "/jjwarp dest track cancel-r "+name)));
+                                    .hover(CUtl.LANG.hover("cancel").color(DColors.DELETE))
+                                    .click(ClickEvent.runCommand("/jjwarp dest track cancel-r "+name)));
                 case destination ->
                         msg.append(LANG.ui("destination",time).color(CUtl.p())).append(" ")
                             // x button
                             .append(new CTxT(Assets.symbols.x).wrapper().color(DColors.DELETE)
-                                    .hover(HoverAction.of(LANG.hover("clear").color(DColors.DELETE)))
-                                    .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjwarp inbox clear "+entry.get("id"))))
+                                    .hover(LANG.hover("clear").color(DColors.DELETE))
+                                    .click(ClickEvent.runCommand("/jjwarp inbox clear "+entry.get("id"))))
                             // to / from
                             .append("\n  ").append(from).append("\n   ")
                             // destination badge
@@ -375,8 +373,8 @@ public class DHud {
         public static final Lang LANG = new Lang("dhud.preset.");
 
         public static CTxT BUTTON = LANG.btn().wrapper().color(Assets.mainColors.presets)
-                .click(ClickAction.of(ClickActions.RUN_COMMAND,"/jjwarp preset"))
-                .hover(HoverAction.of(new CTxT("/jjwarp presets").color(Assets.mainColors.presets).append("\n").append(LANG.hover())));
+                .click(ClickEvent.runCommand("/jjwarp preset"))
+                .hover(new CTxT("/jjwarp presets").color(Assets.mainColors.presets).append("\n").append(LANG.hover()));
 
         public static void colorCMDExecutor(DPlayer player, String[] args) {
             if (args.length != 5) return;
@@ -504,17 +502,17 @@ public class DHud {
         public static CTxT colorEditor(String color, String UISettings, Type type, String subtype, String stepCMD) {
             CTxT presetsButton = new CTxT("")
                     .append(new CTxT("+").wrapper().color(DColors.ADD)
-                            .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,String.format("/jjwarp preset save \"%s\" ",color)))
-                            .hover(HoverAction.of(LANG.hover("preset.plus",LANG.hover("preset.plus_2").color(color)))))
+                            .click(ClickEvent.suggestCommand(String.format("/jjwarp preset save \"%s\" ",color)))
+                            .hover(LANG.hover("preset.plus",LANG.hover("preset.plus_2").color(color))))
                     .append(LANG.btn().color(Assets.mainColors.presets).wrapper()
-                            .click(ClickAction.of(ClickActions.RUN_COMMAND,String.format("/jjwarp color %s %s \"%s\" preset default",UISettings,type,subtype)))
-                            .hover(HoverAction.of(LANG.hover("preset.editor",LANG.hover("preset.editor_2").color(Assets.mainColors.presets)))));
+                            .click(ClickEvent.runCommand(String.format("/jjwarp color %s %s \"%s\" preset default",UISettings,type,subtype)))
+                            .hover(LANG.hover("preset.editor",LANG.hover("preset.editor_2").color(Assets.mainColors.presets))));
 
             CTxT customButton = LANG.btn("custom").wrapper().color(Assets.mainColors.custom)
-                    .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,String.format("/jjwarp color %s %s \"%s\" set ",UISettings,type,subtype)))
-                    .hover(HoverAction.of(LANG.hover("custom",LANG.hover("custom.2").color(Assets.mainColors.custom))));
+                    .click(ClickEvent.suggestCommand(String.format("/jjwarp color %s %s \"%s\" set ",UISettings,type,subtype)))
+                    .hover(LANG.hover("custom",LANG.hover("custom.2").color(Assets.mainColors.custom)));
 
-            CTxT defaultSquare = new CTxT(Assets.symbols.square).color(color).hover(HoverAction.of(CUtl.color.getBadge(color)));
+            CTxT defaultSquare = new CTxT(Assets.symbols.square).color(color).hover(CUtl.color.getBadge(color));
             CTxT smallButton = createSizeButton(stepCMD,"small");
             CTxT normalButton = createSizeButton(stepCMD, "normal");
             CTxT bigButton = createSizeButton(stepCMD, "big");
@@ -549,8 +547,8 @@ public class DHud {
                     String editedColor = CUtl.color.editHSB(changeAmt,color,(plus%2==0)?changeAmounts[changeAmt]*-1:(changeAmounts[changeAmt]));
                     hsbList.get(plus).color(editedColor.equals(color)?Assets.mainColors.gray:editedColor);
                     if (!editedColor.equals(color)) {
-                        hsbList.get(plus).hover(HoverAction.of(LANG.get("color.hover.set",CUtl.color.getBadge(editedColor))));
-                        hsbList.get(plus).click(ClickAction.of(ClickActions.RUN_COMMAND,String.format("/jjwarp color %s %s \"%s\" set \"%s\"",UISettings,type,subtype,editedColor)));
+                        hsbList.get(plus).hover(LANG.get("color.hover.set",CUtl.color.getBadge(editedColor)));
+                        hsbList.get(plus).click(ClickEvent.runCommand(String.format("/jjwarp color %s %s \"%s\" set \"%s\"",UISettings,type,subtype,editedColor)));
                     }
                 }
                 i = i+2;
@@ -573,8 +571,8 @@ public class DHud {
          */
         private static CTxT createSizeButton(String stepCMD, String size) {
             CTxT buttonTxT = LANG.get("editor.step.button."+size).color(CUtl.s());
-            return new CTxT(buttonTxT).click(ClickAction.of(ClickActions.RUN_COMMAND,String.format(stepCMD,size)))
-                    .hover(HoverAction.of(LANG.get("editor.step.hover",buttonTxT))).wrapper();
+            return new CTxT(buttonTxT).click(ClickEvent.runCommand(String.format(stepCMD,size)))
+                    .hover(LANG.get("editor.step.hover",buttonTxT)).wrapper();
         }
 
         /**
@@ -589,9 +587,9 @@ public class DHud {
             // top button initialization
             String clickCMD = String.format("/jjwarp color %s %s \"%s\" ",UISettings,type,subtype);
 
-            CTxT defaultBtn = LANG.btn("default").color(CUtl.s()).click(ClickAction.of(ClickActions.RUN_COMMAND,clickCMD+"preset default")).wrapper(),
-                    minecraftBtn = LANG.btn("minecraft").color(CUtl.s()).click(ClickAction.of(ClickActions.RUN_COMMAND,clickCMD+"preset minecraft")).wrapper(),
-                    customBtn = new CTxT(" ").append(LANG.btn("custom").color(CUtl.s()).click(ClickAction.of(ClickActions.RUN_COMMAND,clickCMD+"preset custom")).wrapper()), // space at start for alignment
+            CTxT defaultBtn = LANG.btn("default").color(CUtl.s()).click(ClickEvent.runCommand(clickCMD+"preset default")).wrapper(),
+                    minecraftBtn = LANG.btn("minecraft").color(CUtl.s()).click(ClickEvent.runCommand(clickCMD+"preset minecraft")).wrapper(),
+                    customBtn = new CTxT(" ").append(LANG.btn("custom").color(CUtl.s()).click(ClickEvent.runCommand(clickCMD+"preset custom")).wrapper()), // space at start for alignment
                     list = new CTxT(""); // text for inside the UI
 
             // code for the button selector page, default and mc colors
@@ -624,8 +622,8 @@ public class DHud {
                     for (int i = 0; i < rowAmt;i++) {
                         String color = colors.get(colorIndex);
                         list.append(new CTxT(Assets.symbols.square).wrapper().color(color)
-                                .click(ClickAction.of(ClickActions.RUN_COMMAND,String.format(clickCMD+"set \"%s\"",color)))
-                                .hover(HoverAction.of(LANG.get("color.hover.set", CUtl.color.getBadge(color)))));
+                                .click(ClickEvent.runCommand(String.format(clickCMD+"set \"%s\"",color)))
+                                .hover(LANG.get("color.hover.set", CUtl.color.getBadge(color))));
                         colorIndex++;
                     }
                     list.append(" ").append(LANG.get("color."+s));
@@ -638,8 +636,8 @@ public class DHud {
                 for (ColorPreset preset : listPage.getPage(pg)) {
                     String color = preset.color(), name = preset.name();
                     list.append("\n ").append(new CTxT(Assets.symbols.square).color(color).wrapper()
-                                    .click(ClickAction.of(ClickActions.RUN_COMMAND,String.format(clickCMD+"set \"%s\"",color)))
-                                    .hover(HoverAction.of(LANG.get("color.hover.set",CUtl.color.getBadge(color)))))
+                                    .click(ClickEvent.runCommand(String.format(clickCMD+"set \"%s\"",color)))
+                                    .hover(LANG.get("color.hover.set",CUtl.color.getBadge(color))))
                             .append(" ").append(new CTxT(name).color(color));
                 }
                 // fill in the gaps if entries don't fill whole page (consistency)
@@ -750,8 +748,8 @@ public class DHud {
                 msg.append(LANG.ui("custom").color(Assets.mainColors.presets)).append(line);
 
                 CTxT addBtn = new CTxT("+").wrapper().color(DColors.ADD)
-                        .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,"/jjwarp preset save-r "))
-                        .hover(HoverAction.of(LANG.hover("save").color(DColors.ADD)));
+                        .click(ClickEvent.suggestCommand("/jjwarp preset save-r "))
+                        .hover(LANG.hover("save").color(DColors.ADD));
                 // disable if max saved colors reached
                 if (player.getPData().getColorPresets().size() >= FileData.getConfig().getMaxColorPresets())
                     addBtn.color(DColors.DISABLED).click(null).hover(null);
@@ -763,17 +761,17 @@ public class DHud {
                     msg.append("\n ")
                             // X BUTTON
                             .append(new CTxT(Assets.symbols.x).color(DColors.DELETE).wrapper()
-                                    .click(ClickAction.of(ClickActions.RUN_COMMAND,String.format("/jjwarp preset delete-r \"%s\"",name)))
-                                    .hover(HoverAction.of(LANG.hover("delete",getBadge(preset,true)).color(DColors.DELETE))))
+                                    .click(ClickEvent.runCommand(String.format("/jjwarp preset delete-r \"%s\"",name)))
+                                    .hover(LANG.hover("delete",getBadge(preset,true)).color(DColors.DELETE)))
                             .append(" ")
                             // COLOR
                             .append(new CTxT(Assets.symbols.square).color(color).wrapper()
-                                    .click(ClickAction.of(ClickActions.RUN_COMMAND,String.format("/jjwarp preset colorui \"%s\" normal",name)))
-                                    .hover(HoverAction.of(LANG.hover("color",CUtl.color.getBadge(color)))))
+                                    .click(ClickEvent.runCommand(String.format("/jjwarp preset colorui \"%s\" normal",name)))
+                                    .hover(LANG.hover("color",CUtl.color.getBadge(color))))
                             // NAME
                             .append(new CTxT(name).color(color).wrapper()
-                                    .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,String.format("/jjwarp preset rename-r \"%s\" ",name)))
-                                    .hover(HoverAction.of(LANG.hover("rename",getBadge(preset,false)))));
+                                    .click(ClickEvent.suggestCommand(String.format("/jjwarp preset rename-r \"%s\" ",name)))
+                                    .hover(LANG.hover("rename",getBadge(preset,false))));
                 }
 
                 // fill in the gaps if entries don't fill whole page (consistency)
@@ -933,8 +931,8 @@ public class DHud {
         if (player.openSettings("settings")) return;
         CTxT msg = new CTxT(" "), line = new CTxT("\n                             ").strikethrough(true);
         msg.append(new CTxT("啾啾坐标").color(CUtl.p())
-                        .hover(HoverAction.of(new CTxT(DirectionHUD.getData().getVersion()+Assets.symbols.link).color(CUtl.s())))
-                        .click(ClickAction.of(ClickActions.OPEN_URL,"https://modrinth.com/mod/directionhud/changelog")))
+                        .hover(new CTxT(DirectionHUD.getData().getVersion()+Assets.symbols.link).color(CUtl.s()))
+                        .click(ClickEvent.openUrl("https://modrinth.com/mod/directionhud/changelog")))
                 .append(line).append("\n ");
         // hud
         if (Helper.checkEnabled(player).hud()) msg.append(Hud.BUTTON).append("  ");

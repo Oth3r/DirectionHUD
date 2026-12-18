@@ -14,6 +14,8 @@ features:
   command-teleport: true
   pre-commands: true
   missing-commands: true
+# 头颅悬浮简介每行的估算像素宽度，90～216。126 约为 14 个汉字或 21 个数字。
+lore-width: 126
 # U 点由 PlayerPoints 管理；设为 0 关闭 U 点选项。J 点由 Vault 管理。
 publish-u: 5
 # 顶、踩均消耗 J 点；有效热度各加减 1。0 表示禁用该操作。

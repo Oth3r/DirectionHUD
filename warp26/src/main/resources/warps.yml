@@ -98,27 +98,16 @@ default-gui: "categories"
 # 添加指令时将空列表[]改为下方列表形式。
 teleport-commands: []
 
-# 设为空列表[]可禁用分类。
-# 同时在界面配置中取消分类选择按钮。
-#
-# 可在此增加或删除分类。
+# 地标类型按以下顺序显示；仅可更改名称，关闭分类请在 landmarks.yml 设置 features.categories: false。
 categories:
   building:
     name: "建筑"
-  shop:
-    name: "商店"
-  farm:
-    name: "农场"
   pvp:
     name: "竞技"
   event:
     name: "活动"
   fun:
     name: "休闲"
-  special:
-    name: "特色"
-  other:
-    name: "其他"
 
 # 可用排序方式及各自开关。
 # forwards为正向排序，例如评分从高到低。

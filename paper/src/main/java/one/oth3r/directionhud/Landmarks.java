@@ -41,6 +41,7 @@ public final class Landmarks {
         maintenance=null;next.clear();dominion=null;lookup=null;
     }
     static boolean on(String key){return cfg.getBoolean("features."+key,true);}
+    static int loreWidth(){return Math.clamp(cfg.getInt("lore-width",126),90,216);}
     static int price(String key){return Math.clamp(cfg.getInt(key),0,100000000);}
     static int voteSeconds(){return Math.clamp(cfg.getInt("vote-cooldown-seconds",30),0,3600);}
     static int resetDays(){return Math.clamp(cfg.getInt("reset-days"),0,3650);}

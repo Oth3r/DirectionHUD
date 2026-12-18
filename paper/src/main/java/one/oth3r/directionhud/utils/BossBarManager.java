@@ -74,7 +74,7 @@ public class BossBarManager {
     public void clear() {
         // During hot unload this plugin can no longer submit entity tasks. Let
         // the required, still enabled library host only the final hide operation.
-        var library = org.bukkit.Bukkit.getPluginManager().getPlugin("OtterLib");
+        var library = org.bukkit.Bukkit.getPluginManager().getPlugin("JiuJiuLib");
         bossBars.forEach((owner, bar) -> {
             var player = owner.getPlayer();
             if (!player.isOnline()) return;

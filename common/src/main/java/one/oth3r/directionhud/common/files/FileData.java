@@ -57,9 +57,9 @@ public class FileData {
 
     public static void loadFiles() {
         config.load();
+        LangReader.loadLanguageFile();
         Events.registerDisplays();
         PlayerData.loadDefaults();
-        LangReader.loadLanguageFile();
         Dimension.loadDimensionSettings();
         new ModuleText().load();
         // the server has to be started to edit per world data

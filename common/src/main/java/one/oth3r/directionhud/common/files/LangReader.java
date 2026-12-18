@@ -6,21 +6,25 @@ import one.oth3r.directionhud.DirectionHUD;
 import one.oth3r.directionhud.utils.CTxT;
 import one.oth3r.directionhud.utils.Utl;
 
-import java.io.InputStream;
+import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.Reader;
-import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
-import java.util.*;
-import java.util.regex.Matcher;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
 import java.util.regex.Pattern;
 
-public class LangReader {
-    private static final Map<String, String> defaultLangMap = new HashMap<>();
-    private static final Map<String, String> languageMap = new HashMap<>();
+/** One read-only snapshot shared by the command and HUD language paths. */
+public final class LangReader {
+    private static final Gson JSON = new Gson();
+    private static final TypeToken<Map<String,String>> STRINGS = new TypeToken<>() {};
+    private static final Pattern SLOT = Pattern.compile("%%|%(?:(\\d{1,6})\\$)?[sdf]");
+    private static volatile Map<String, String> translations = Map.of();
 
     private final String translationKey;
-
     private final Object[] placeholders;
 
     public LangReader(String translationKey, Object... placeholders) {
@@ -28,96 +32,72 @@ public class LangReader {
         this.placeholders = placeholders;
     }
 
-    public CTxT getTxT() {
-        String translated = getLanguageValue(translationKey);
-        if (placeholders != null && placeholders.length > 0) {
-            //removed all double \\ and replaces with \
-            translated = translated.replaceAll("\\\\\\\\", "\\\\");
-            String regex = "%\\d*\\$?[dfs]";
-            Matcher anyMatch = Pattern.compile(regex).matcher(translated);
-            Matcher endMatch = Pattern.compile(regex+"$").matcher(translated);
+    public static LangReader of(String key, Object... args) { return new LangReader(key, args); }
 
-            // Arraylist with all the %(#$)[dfs]
-            ArrayList<String> matches = new ArrayList<>();
-            while (anyMatch.find()) {
-                String match = anyMatch.group();
-                matches.add(match);
-            }
-            //SPLITS the text at each regex and remove the regex
-            String[] parts = translated.split(regex);
-            //if the last element of the array ends with regex, remove it and add an empty string to the end of the array
-            if (endMatch.find()) {
-                String[] newParts = Arrays.copyOf(parts, parts.length + 1);
-                newParts[parts.length] = "";
-                parts = newParts;
-            }
-            //if there are placeholders specified, and the split is more than 1, it will replace %(dfs) with the placeholder objects
-            if (parts.length > 1) {
-                CTxT txt = new CTxT();
-                int i = 0;
-                for (String match : matches) {
-                    int get = i;
-                    //if the match is numbered, change GET to the number it wants
-                    if (match.contains("$")) {
-                        match = match.substring(1,match.indexOf('$'));
-                        get = Integer.parseInt(match)-1;
-                    }
-                    if (parts.length != i) txt.append(parts[i]);
-                    //convert the obj into txt
-                    txt.append(Utl.getTxTFromObj(placeholders[get]));
-                    i++;
-                }
-                if (parts.length != i) txt.append(parts[i]);
-                return new CTxT(txt);
-            }
-        }
-        return new CTxT(translated);
+    public CTxT getTxT() {
+        return format(getLanguageValue(translationKey), placeholders);
     }
 
-    public static LangReader of(String translationKey, Object... placeholders) {
-        return new LangReader(translationKey, placeholders);
+    static CTxT format(String template, Object... placeholders) {
+        if (template.indexOf('%') < 0) return new CTxT(template);
+        var matcher = SLOT.matcher(template);
+        var result = new CTxT();
+        int end = 0, next = 0;
+        while (matcher.find()) {
+            if (end < matcher.start()) result.append(template.substring(end, matcher.start()));
+            if (matcher.group().equals("%%")) result.append("%");
+            else {
+                int index = matcher.group(1) == null ? next++ : Integer.parseInt(matcher.group(1)) - 1;
+                if (placeholders == null || index < 0 || index >= placeholders.length) result.append(matcher.group());
+                else result.append(Utl.getTxTFromObj(placeholders[index]));
+            }
+            end = matcher.end();
+        }
+        if (end < template.length()) result.append(template.substring(end));
+        return result;
     }
 
     public static void loadLanguageFile() {
-        Type tToken = new TypeToken<Map<String, String>>(){}.getType();
         try {
-            // load the config language
-            Reader selectionReader = new InputStreamReader(getInputStream(false), StandardCharsets.UTF_8);
-            languageMap.putAll(new Gson().fromJson(selectionReader, tToken));
-            // load the default language as well (fallback)
-            Reader defaultReader = new InputStreamReader(getInputStream(true), StandardCharsets.UTF_8);
-            defaultLangMap.putAll(new Gson().fromJson(defaultReader, tToken));
-        } catch (Exception e) {
-            DirectionHUD.LOGGER.info("语言文件加载失败，请附上错误日志反馈。");
-            DirectionHUD.LOGGER.info(e.getMessage());
+            translations = load(Path.of(DirectionHUD.getData().getConfigDirectory()), FileData.getConfig().getLang());
+        } catch (IOException | RuntimeException error) {
+            DirectionHUD.LOGGER.warning("语言文件加载失败，保留已有翻译：" + error.getMessage());
+            if (translations.isEmpty()) translations = defaults();
         }
     }
 
-    private static InputStream getInputStream(boolean english) {
-        ClassLoader classLoader = DirectionHUD.class.getClassLoader();
-        String lang = FileData.getConfig().getLang();
+    private static Map<String,String> defaults() {
+        try { return load(null, "zh_cn"); }
+        catch (IOException error) { throw new IllegalStateException("内置语言文件不可用", error); }
+    }
 
-        // the list of attempts to load the language file
-        String[] paths = {
-                DirectionHUD.getData().getConfigDirectory() + "lang/" + lang + ".json",
-                "assets/directionhud/lang/" + lang + ".json",
-                "assets/directionhud/lang/en_us.json"
-        };
-        // if english, only attempt english
-        if (english) paths = new String[]{"assets/directionhud/lang/en_us.json"};
-
-        // try to load the language files
-        for (String path : paths) {
-            InputStream inputStream = classLoader.getResourceAsStream(path);
-            if (inputStream != null) {
-                return inputStream;
+    static Map<String,String> load(Path folder, String name) throws IOException {
+        String id = name != null && name.matches("[A-Za-z]{2,3}_[A-Za-z]{2,5}") ? name.toLowerCase(Locale.ROOT) : "zh_cn";
+        var merged = new HashMap<String,String>();
+        bundled(merged, "en_us");
+        if (!"en_us".equals(id)) bundled(merged, id);
+        if (folder != null) {
+            for (Path path : new Path[]{folder.resolve(id + ".json"), folder.resolve("lang").resolve(id + ".json")}) {
+                if (Files.isRegularFile(path)) {
+                    try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
+                        merged.putAll(JSON.fromJson(reader, STRINGS));
+                    }
+                }
             }
         }
-
-        throw new IllegalArgumentException("CANT LOAD THE LANGUAGE FILE. DIRECTIONHUD WILL BREAK.");
+        return Map.copyOf(merged);
     }
 
-    public static String getLanguageValue(String key) {
-        return languageMap.getOrDefault(key, defaultLangMap.getOrDefault(key, key));
+    private static void bundled(Map<String,String> target, String id) throws IOException {
+        var stream = LangReader.class.getResourceAsStream("/assets/directionhud/lang/" + id + ".json");
+        if (stream == null) {
+            if (id.equals("en_us")) throw new IOException("缺少内置英文语言文件");
+            return;
+        }
+        try (var reader = new InputStreamReader(stream, StandardCharsets.UTF_8)) {
+            target.putAll(JSON.fromJson(reader, STRINGS));
+        }
     }
+
+    public static String getLanguageValue(String key) { return translations.getOrDefault(key, key); }
 }

@@ -10,10 +10,8 @@ import one.oth3r.directionhud.common.utils.Helper.*;
 import one.oth3r.directionhud.utils.CTxT;
 import one.oth3r.directionhud.utils.DPlayer;
 import one.oth3r.directionhud.utils.Utl;
-import one.oth3r.otterlib.chat.click.ClickAction;
-import one.oth3r.otterlib.chat.click.ClickActions;
-import one.oth3r.otterlib.chat.hover.HoverAction;
-import one.oth3r.otterlib.chat.Rainbow;
+import net.kyori.adventure.text.event.ClickEvent;
+import one.oth3r.directionhud.common.hud.HudRainbow;
 
 import java.awt.*;
 import java.util.ArrayList;
@@ -83,8 +81,8 @@ public class CUtl {
     // [OFF/ON] (COLOR & FUNCTIONALITY)
     public static CTxT toggleBtn(boolean button, String cmd) {
         return LANG.btn(button?"on":"off").wrapper().color(toggleColor(button))
-                .hover(HoverAction.of(LANG.hover("state", toggleTxT(!button))))
-                .click(new ClickAction(ClickActions.RUN_COMMAND,cmd+(button?"off":"on")));
+                .hover(LANG.hover("state", toggleTxT(!button)))
+                .click(ClickEvent.runCommand(cmd+(button?"off":"on")));
     }
 
     /**
@@ -106,16 +104,16 @@ public class CUtl {
                 command.replaceFirst(returnKey,returnKey+"-r") : command;
 
         CTxT clickButton = DLANG.btn("click").wrapper().color(CUtl.s())
-                .hover(HoverAction.of(DLANG.get("confirm.hover").color(CUtl.s())
-                        .append("\n").append(new CTxT(command))))
-                .click(new ClickAction(ClickActions.RUN_COMMAND, returnCmd));
+                .hover(DLANG.get("confirm.hover").color(CUtl.s())
+                        .append("\n").append(new CTxT(command)))
+                .click(ClickEvent.runCommand(returnCmd));
         CTxT line = makeLine(55);
 
         CTxT msg = new CTxT(" ").append(DLANG.get("confirm.ui").color(CUtl.s()))
                 .append(line).append("\n ")
                 .append(DLANG.get("confirm.msg")).append("\n\n ")
                 .append(DLANG.get("confirm.msg.action",clickButton)).append("\n ")
-                .append(new CTxT(command).color(CUtl.s()).click(new ClickAction(ClickActions.SUGGEST_COMMAND,command)))
+                .append(new CTxT(command).color(CUtl.s()).click(ClickEvent.suggestCommand(command)))
                 .append(line);
 
         player.sendMessage(msg);
@@ -202,8 +200,7 @@ public class CUtl {
                                 boolean bold, boolean italic, boolean strikethrough,
                                 boolean underline, boolean obfuscated) {
         // append the currently built string using the hud rainbow object
-        Rainbow hudRainbow = player.getPCache().getRainbow(color);
-        CTxT build = Hud.color.addColor(player,new CTxT(text),color,new Rainbow(hudRainbow));
+        CTxT build = Hud.color.addColor(player,text,color,HudRainbow.current());
 
         // only apply bold and italic if enabled
         if (bold) build.bold(true);
@@ -218,8 +215,8 @@ public class CUtl {
     public static class CButton {
         public static CTxT back(String cmd) {
             return new CTxT(LANG.btn("back")).wrapper().color(Assets.mainColors.back)
-                    .click(new ClickAction(ClickActions.RUN_COMMAND,cmd))
-                    .hover(HoverAction.of(new CTxT(cmd).color(Assets.mainColors.back).append("\n").append(LANG.hover("back"))));
+                    .click(ClickEvent.runCommand(cmd))
+                    .hover(new CTxT(cmd).color(Assets.mainColors.back).append("\n").append(LANG.hover("back")));
         }
     }
 

@@ -1,11 +1,8 @@
 package one.oth3r.directionhud.common.files.playerdata;
 
-import one.oth3r.directionhud.common.hud.HudColor;
 import one.oth3r.directionhud.common.utils.Dest;
-import one.oth3r.directionhud.common.hud.HudRainbow;
 import one.oth3r.directionhud.common.utils.Vec;
 import one.oth3r.directionhud.utils.DPlayer;
-import one.oth3r.otterlib.chat.Rainbow;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -27,7 +24,6 @@ public class CachedPData {
     private CachedDestination destination;
     private final SpeedData speedData;
     private final HashMap<String,Integer> msgMap = new HashMap<>();
-    private final HudRainbow hudRainbow;
     // READ AND WRITE
     private Integer socialCooldown;
     private ArrayList<HashMap<String,String>> inbox;
@@ -36,7 +32,6 @@ public class CachedPData {
         this.hud = new PDHud(pData.getHud());
         this.destination = new CachedDestination(pData.getDEST());
         this.speedData = new SpeedData(pData.getPlayer());
-        this.hudRainbow = new HudRainbow(pData.getPlayer());
         this.inbox = pData.getInbox();
         this.socialCooldown = pData.getSocialCooldown();
     }
@@ -60,14 +55,6 @@ public class CachedPData {
 
     public SpeedData getSpeedData() {
         return speedData;
-    }
-
-    /**
-     * get rainbow based on hud color type
-     * @return rainbow for the hud color type
-     */
-    public Rainbow getRainbow(HudColor color) {
-        return this.hudRainbow.select(color);
     }
 
     public ArrayList<String> getMsgKeys() {

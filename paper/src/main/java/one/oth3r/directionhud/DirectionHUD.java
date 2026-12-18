@@ -56,7 +56,6 @@ public class DirectionHUD extends com.artillexstudios.jiujiuwarps.JiuJiuWarps im
         getData().setVersion(getPluginMeta().getVersion());
         LOGGER = this.getLogger();
 
-        Events.init(false);
         Events.serverStart();
 
         saveDefaultConfig();

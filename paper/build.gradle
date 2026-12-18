@@ -39,7 +39,6 @@ dependencies {
     implementation 'org.apache.commons:commons-configuration2:2.13.0'
     compileOnly ("io.papermc.paper:paper-api:${project.minecraft_version}.build.+")
 
-    implementation "one.oth3r:otterlib:${project.otterlib_version}-paper"
 }
 
 def targetJavaVersion = 25
@@ -96,7 +95,7 @@ publishMods {
         projectId = "H8WCXRtb"
         minecraftVersions.addAll(minecraft_versions.split(",").toList())
 
-        requires("fabric-api", "otterlib")
+        requires("fabric-api")
 
         announcementTitle = "Download from Modrinth"
     }

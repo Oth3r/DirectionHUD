@@ -12,9 +12,7 @@ import one.oth3r.directionhud.common.hud.module.setting.ModuleSettingAdapterFact
 import one.oth3r.directionhud.utils.CTxT;
 import one.oth3r.directionhud.utils.DPlayer;
 import one.oth3r.directionhud.utils.Utl;
-import one.oth3r.otterlib.chat.click.ClickAction;
-import one.oth3r.otterlib.chat.click.ClickActions;
-import one.oth3r.otterlib.chat.hover.HoverAction;
+import net.kyori.adventure.text.event.ClickEvent;
 import org.apache.commons.text.similarity.FuzzyScore;
 import org.apache.commons.text.similarity.JaroWinklerSimilarity;
 
@@ -533,16 +531,16 @@ public class Helper {
             CTxT right = new CTxT();
             // if at the start left is gray else not
             if (page==1) left.append(new CTxT("<<").wrapper().color(DColors.DISABLED));
-            else left.append(new CTxT("<<").wrapper().color(CUtl.s()).click(new ClickAction(ClickActions.RUN_COMMAND,command+(page-1))));
+            else left.append(new CTxT("<<").wrapper().color(CUtl.s()).click(ClickEvent.runCommand(command+(page-1))));
             // if at the end right is gray else not
             if (page==max) right.append(new CTxT(">>").wrapper().color(DColors.DISABLED));
-            else right.append(new CTxT(">>").wrapper().color(CUtl.s()).click(new ClickAction(ClickActions.RUN_COMMAND,command+(page+1))));
+            else right.append(new CTxT(">>").wrapper().color(CUtl.s()).click(ClickEvent.runCommand(command+(page+1))));
             // build and return
             return new CTxT()
                     .append(left).append(" ")
                     .append(new CTxT(String.valueOf(page)).wrapper().color(CUtl.p())
-                            .click(new ClickAction(ClickActions.SUGGEST_COMMAND,command))
-                            .hover(HoverAction.of(CUtl.LANG.hover("page_set").color(CUtl.p()))))
+                            .click(ClickEvent.suggestCommand(command))
+                            .hover(CUtl.LANG.hover("page_set").color(CUtl.p())))
                     .append(" ").append(right);
         }
     }

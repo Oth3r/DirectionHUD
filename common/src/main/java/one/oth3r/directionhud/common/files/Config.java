@@ -459,9 +459,6 @@ public class Config implements CustomFile<Config> {
             // rename lang to have lowercase letters (en_US -> en_us)
             this.lang = this.lang.substring(0,3)+this.lang.substring(3).toLowerCase();
         }
-
-        // update the language file
-        one.oth3r.directionhud.common.Events.language().updateLanguage(this.lang);
     }
 
     /**

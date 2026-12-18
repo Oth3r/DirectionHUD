@@ -66,7 +66,7 @@ recents:
     - "[SOUND] ui.button.click|1|1"
 
 category-building:
-  slot: 21
+  slot: 20
   name: "&#33EEBB&l建筑"
   type: OAK_PLANKS
   lore:
@@ -80,38 +80,8 @@ category-building:
     - "[CATEGORY] building"
     - "[SOUND] ui.button.click|1|1"
 
-category-shop:
-  slot: 22
-  name: "&#33EEBB&l商店"
-  type: EMERALD
-  lore:
-    - "&#AAAAAA传送分类"
-    - " "
-    - " &f点击查看此分类下的"
-    - " &f全部传送点。"
-    - " "
-    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD查看此分类"
-  actions:
-    - "[CATEGORY] shop"
-    - "[SOUND] ui.button.click|1|1"
-
-category-farm:
-  slot: 23
-  name: "&#33EEBB&l农场"
-  type: WHEAT
-  lore:
-    - "&#AAAAAA传送分类"
-    - " "
-    - " &f点击查看此分类下的"
-    - " &f全部传送点。"
-    - " "
-    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD查看此分类"
-  actions:
-    - "[CATEGORY] farm"
-    - "[SOUND] ui.button.click|1|1"
-
 category-pvp:
-  slot: 29
+  slot: 21
   name: "&#33EEBB&l竞技"
   type: TARGET
   lore:
@@ -126,7 +96,7 @@ category-pvp:
     - "[SOUND] ui.button.click|1|1"
 
 category-event:
-  slot: 30
+  slot: 23
   name: "&#33EEBB&l活动"
   type: DIAMOND
   lore:
@@ -141,7 +111,7 @@ category-event:
     - "[SOUND] ui.button.click|1|1"
 
 category-fun:
-  slot: 31
+  slot: 24
   name: "&#33EEBB&l休闲"
   type: FIREWORK_ROCKET
   lore:
@@ -153,36 +123,6 @@ category-fun:
     - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD查看此分类"
   actions:
     - "[CATEGORY] fun"
-    - "[SOUND] ui.button.click|1|1"
-
-category-special:
-  slot: 32
-  name: "&#33EEBB&l特色"
-  type: NETHER_STAR
-  lore:
-    - "&#AAAAAA传送分类"
-    - " "
-    - " &f点击查看此分类下的"
-    - " &f全部传送点。"
-    - " "
-    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD查看此分类"
-  actions:
-    - "[CATEGORY] special"
-    - "[SOUND] ui.button.click|1|1"
-
-category-other:
-  slot: 33
-  name: "&#33EEBB&l其他"
-  type: MAP
-  lore:
-    - "&#AAAAAA传送分类"
-    - " "
-    - " &f点击查看此分类下的"
-    - " &f全部传送点。"
-    - " "
-    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD查看此分类"
-  actions:
-    - "[CATEGORY] other"
     - "[SOUND] ui.button.click|1|1"
 
 #decoration-example:

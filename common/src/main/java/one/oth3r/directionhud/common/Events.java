@@ -15,26 +15,12 @@ import one.oth3r.directionhud.common.utils.Loc;
 import one.oth3r.directionhud.utils.DPlayer;
 import one.oth3r.directionhud.utils.Utl;
 import one.oth3r.directionhud.utils.CTxT;
-import one.oth3r.otterlib.chat.LoaderTextFactory;
-import one.oth3r.otterlib.file.LanguageReader;
-import one.oth3r.otterlib.file.ResourceReader;
-import one.oth3r.otterlib.registry.LanguageReg;
 
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.List;
 
 public class Events {
-    private static volatile LanguageReader<CTxT> language;
-
-    public static LanguageReader<CTxT> language() {
-        return language;
-    }
-
-    public static void init() {
-        init(true);
-    }
-
     public static void registerDisplays() {
         // register the module text
         List<BaseModule> modules = List.of(
@@ -44,33 +30,6 @@ public class Events {
         );
         modules.forEach(bm -> DisplayRegistry.registerModuleDisplay(bm.getModuleType(),bm.getDisplaySettings()));
 
-    }
-
-    public static void init(boolean sharedRegistry) {
-        registerDisplays();
-        // register the main language file
-        language = new LanguageReader<CTxT>(
-                DirectionHUD.getData().getDefaultLanguageLocation(),
-                new ResourceReader(DirectionHUD.getData().getConfigDirectory()),
-                "en_us", FileData.getConfig().getLang(),
-                new LoaderTextFactory<>() {
-                    @Override
-                    public CTxT empty() {
-                        return new CTxT();
-                    }
-
-                    @Override
-                    public CTxT literal(String text) {
-                        return new CTxT(text);
-                    }
-
-                    @Override
-                    public CTxT fromObject(Object obj) {
-                        return DirectionHUD.getData().getCTxTFromObj(obj);
-                    }
-                });
-        // External registries keep the reader's factory and plugin class loader alive.
-        if (sharedRegistry) LanguageReg.registerLang(Assets.MOD_ID, language);
     }
 
     public static void serverStart() {

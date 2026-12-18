@@ -254,12 +254,22 @@ final class PlaceBoard implements Listener, AutoCloseable {
         int degrees=Math.floorMod(Math.round(yaw+180),360);
         return compass(degrees)+"（"+degrees+"°）";
     }
-    static Component mouse(boolean right,String what){
-        return Component.empty().font(Key.key("minecraft:default")).append(text(right?"\ue001":"\ue000",0xffffff).font(MOUSE)).append(text(" "+what,WHITE));
+    static Component mouse(boolean right,String what,int color){
+        return Component.empty().font(Key.key("minecraft:default"))
+                .append(text(right?"\ue001":"\ue000",0xffffff).font(MOUSE)).append(text(" "+what,color));
     }
-    static Component placeName(Place e){
-        return Component.empty().append(text(e.name(),0xffffff).decorate(TextDecoration.BOLD))
-                .append(text("   "+e.author(),GRAY).decoration(TextDecoration.BOLD,false));
+    static Component placeName(Place e,String badge){
+        Component title=text(e.name(),0xffffff).decorate(TextDecoration.BOLD);
+        return badge.isEmpty()?title:title.append(text("  "+badge,GOLD).decoration(TextDecoration.BOLD,false));
+    }
+    static Component byline(String type,String author){
+        return type.isBlank()?text(author,GRAY):text(type,MINT).append(text("  ·  "+author,GRAY));
+    }
+    static Component stats(String visits,int count,String heat,long score,float stars){
+        Component row=text(visits+" ",GRAY).append(text(Integer.toString(count),WHITE));
+        if(score!=0)row=row.append(text("   "+heat+" ",GRAY)).append(text(Long.toString(score),score>0?MINT:0xffa4ab));
+        if(stars>0)row=row.append(text("   ★ "+Math.round(stars*10)/10.0,GOLD));
+        return row;
     }
     static String cleanNote(String value){
         if(value==null)return "";
@@ -269,15 +279,14 @@ final class PlaceBoard implements Listener, AutoCloseable {
         return note.strip();
     }
 
-    static List<Component> description(Place e){
-        List<Component> lines=new ArrayList<>();
+    static void description(List<Component> lines,String note,int limit){
         // Lore has no automatic wrapping. Estimate default font advances in GUI pixels.
-        for(String paragraph:e.note().lines().toList()){
+        for(String paragraph:note.lines().toList()){
             int start=0,width=0;
             for(int i=0;i<paragraph.length();){
                 int cp=paragraph.codePointAt(i);
                 int advance=cp>127?9:" il.,!:'|".indexOf(cp)>=0?4:"@~".indexOf(cp)>=0?8:6;
-                if(width+advance>162){
+                if(width+advance>limit){
                     lines.add(text(paragraph.substring(start,i),0xffffff).decoration(TextDecoration.BOLD,false));
                     start=i;
                     width=0;
@@ -287,7 +296,6 @@ final class PlaceBoard implements Listener, AutoCloseable {
             }
             lines.add(text(paragraph.substring(start),0xffffff).decoration(TextDecoration.BOLD,false));
         }
-        return lines;
     }
     enum Operation { TELEPORT, FAVORITE, EDIT, CONFIRM_DELETE, NONE }
     static Operation operation(Tab tab,ClickType click,boolean own,boolean moderator){
@@ -311,18 +319,27 @@ final class PlaceBoard implements Listener, AutoCloseable {
         var head=heads.get(e.owner());
         if(head==null)head=ResolvableProfile.resolvableProfile().uuid(e.owner()).build();
         item.setData(DataComponentTypes.PROFILE,head);
-        List<Component> lines=description(e);
-        lines.add(text(summary(p,e),MINT));
+        var warp=WarpBridge.resolve(e);
+        var score=HeatStore.get(e);
+        String badge=Landmarks.on("pin") && score.pinned(System.currentTimeMillis())?msg(p,"pinned"):"";
+        var category=warp!=null && Landmarks.on("categories")?warp.getCategory():null;
+        List<Component> lines=new ArrayList<>(7);
+        lines.add(byline(category==null?"":category.formatted(),e.author()));
+        description(lines,e.note(),Landmarks.loreWidth());
+        if(warp!=null)lines.add(stats(msg(p,"visits"),warp.getVisits(),msg(p,"heat"),
+                Landmarks.on("voting")?score.heat():0,Landmarks.on("rating")?warp.getRating():0));
         if(tab==Tab.MINE){
-            lines.add(mouse(false,msg(p,"edit")).appendSpace().append(mouse(true,msg(p,"delete"))));
+            lines.add(mouse(false,msg(p,"edit"),MINT).append(text("   ",WHITE)).append(mouse(true,msg(p,"delete"),0xffa4ab)));
         }else{
-            lines.add(Landmarks.on("favorites")?mouse(false,details?msg(p,"detail"):msg(p,"travel")).appendSpace().append(mouse(true,starred?msg(p,"unfav"):msg(p,"fav"))):mouse(false,details?msg(p,"detail"):msg(p,"travel")));
+            Component primary=mouse(false,msg(p,details?"detail":"travel"),MINT);
+            if(Landmarks.on("favorites"))primary=primary.append(text("   ",WHITE)).append(mouse(true,msg(p,starred?"unfav":"fav"),GOLD));
+            lines.add(primary);
             if(!details)lines.add(text("Shift + "+msg(p,"left")+" · "+msg(p,"detail"),GRAY));
             if(!e.owner().equals(p.getUniqueId()) && p.hasPermission("jjcoor.moderate"))
                 lines.add(text("Shift + "+msg(p,"right"),GRAY));
         }
         item.editMeta(m->{
-            m.displayName(placeName(e));
+            m.displayName(placeName(e,badge));
             m.lore(lines);
             m.addItemFlags(org.bukkit.inventory.ItemFlag.values());
         });
@@ -425,6 +442,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         var types=CategoryManager.getCategories();
         if(!Landmarks.on("categories") || types.isEmpty())return;
         var options=new ArrayList<SingleOptionDialogInput.OptionEntry>();
+        if(!types.containsKey(selected))selected="";
         if(search)options.add(pick("any",msg(p,"all"),selected.isEmpty()));
         String initial=selected.isEmpty() && !search?types.keySet().iterator().next():selected;
         types.forEach((id,t)->options.add(pick(id,t.formatted(),id.equals(initial))));
@@ -439,7 +457,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         var category=w.getCategory();
         if(Landmarks.on("categories") && category!=null)parts.add(category.formatted());
         if(Landmarks.on("rating") && w.getRatingAmount()>0)parts.add("★ "+Math.round(w.getRating()*10)/10.0);
-        if(Landmarks.on("voting"))parts.add(msg(p,"heat")+" "+score.heat());
+        if(Landmarks.on("voting") && score.heat()!=0)parts.add(msg(p,"heat")+" "+score.heat());
         parts.add(msg(p,"visits")+" "+w.getVisits());
         return String.join(" · ",parts);
     }
@@ -634,7 +652,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
                         String category=Objects.requireNonNullElse(data.getText("type"),"any");
                         String order=Objects.requireNonNullElse(data.getText("sort"),"hot");
                         show(p,new View(Tab.SEARCH,0,clean(data.getText("query"),32),
-                                category.equals("any") || !Landmarks.on("categories")?"":category,
+                                Landmarks.on("categories") && CategoryManager.getCategories().containsKey(category)?category:"",
                                 Landmarks.on("sorting")?order:"hot",Boolean.TRUE.equals(data.getBoolean("details"))));
                     }
                     case DETAIL -> {
@@ -669,8 +687,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
                         int amount=u?Landmarks.price("publish-u"):price;
                         if(u && amount<=0)return;
                         String type=Landmarks.on("categories")?data.getText("type"):null;
-                        if(Landmarks.on("categories") && !CategoryManager.getCategories().isEmpty()
-                                && (type==null || !CategoryManager.getCategories().containsKey(type)))
+                        if(Landmarks.on("categories") && (type==null || !CategoryManager.getCategories().containsKey(type)))
                             throw new IllegalArgumentException("请选择有效类型。");
                         int max=Landmarks.limit(p,limit);
                         Place changed=e.edit(name,note,"PLAYER_HEAD",true);
