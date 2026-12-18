@@ -150,6 +150,12 @@ public class PlayerData {
         playerData.put(player, Objects.requireNonNullElseGet(pData, () -> new PData(player)));
     }
 
+    public static void discardSession(DPlayer player) {
+        Queue.clearPlayer(player);
+        removePlayerCache(player);
+        playerData.remove(player);
+    }
+
     public static void removePlayerData(DPlayer player) {
         playerData.remove(player);
     }

@@ -68,9 +68,6 @@ public final class HeatStore {
     }
     public static void remove(int id){
         scores.remove(id);
-        try(var c=connection();var q=c.prepareStatement("DELETE FROM jjwarp_heat WHERE warp_id=?")){
-            q.setInt(1,id);q.executeUpdate();
-        }catch(SQLException e){throw new IllegalStateException(e);}
     }
     static void change(Place place,UUID user,String action){
         var w=WarpBridge.resolve(place);

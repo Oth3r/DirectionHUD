@@ -16,7 +16,7 @@ import java.util.logging.Logger;
 
 public class DirectionHUD extends com.artillexstudios.jiujiuwarps.JiuJiuWarps implements PluginMessageListener {
     public static Logger LOGGER;
-    private PlaceBoard board;
+    private volatile PlaceBoard board;
 
     public void publish(org.bukkit.entity.Player player){ if(board!=null) board.publish(player); }
     public void warpCommand(org.bukkit.entity.Player player,String action,String name){if(board!=null)board.command(player,action,name);}
@@ -34,6 +34,10 @@ public class DirectionHUD extends com.artillexstudios.jiujiuwarps.JiuJiuWarps im
 
     private static final PluginData pluginData = new PluginData(false, "#3b82f6", "#ffee35");
 
+    void pruneBoard(long now){
+        var current=board;
+        if(current!=null)current.prune(now);
+    }
     public static PluginData getData() {
         return pluginData;
     }

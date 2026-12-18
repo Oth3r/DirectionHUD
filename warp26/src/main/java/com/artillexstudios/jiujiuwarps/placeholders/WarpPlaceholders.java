@@ -268,7 +268,8 @@ public class WarpPlaceholders {
             if (player == null) return empty;
             Warp warp = getWarp(handler);
             if (warp == null) return empty;
-            Integer rating = warp.getAllRatings().get(player.getUniqueId());
+            var session=com.artillexstudios.jiujiuwarps.user.Users.find(player);
+            Integer rating=session==null?null:session.rating(warp.getId());
             return rating == null ? "" : format(rating);
         });
 
@@ -277,7 +278,8 @@ public class WarpPlaceholders {
             if (player == null) return empty;
             Warp warp = getWarp(handler);
             if (warp == null) return empty;
-            Integer rating = warp.getAllRatings().get(player.getUniqueId());
+            var session=com.artillexstudios.jiujiuwarps.user.Users.find(player);
+            Integer rating=session==null?null:session.rating(warp.getId());
             return rating == null ? LANG.getString("placeholders.no-rating") : StarUtils.getFormatted(rating, 5);
         });
     }

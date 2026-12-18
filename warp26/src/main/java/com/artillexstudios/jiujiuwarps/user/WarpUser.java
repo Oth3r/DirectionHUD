@@ -24,16 +24,23 @@ public class WarpUser {
     private final List<Warp> favorites = new java.util.concurrent.CopyOnWriteArrayList<>();
     private volatile boolean active = true;
     private final java.util.concurrent.atomic.AtomicLong loadGeneration = new java.util.concurrent.atomic.AtomicLong();
+    private final java.util.Map<Integer,Integer> ratings=new java.util.concurrent.ConcurrentHashMap<>();
+    public Integer rating(int id){return ratings.get(id);}
+    public void rating(int id,int stars){
+        if(stars==0)ratings.remove(id);
+        else if(active){ratings.put(id,stars);if(!active)ratings.clear();}
+    }
     public boolean isActive() { return active; }
     public long nextLoad() { return loadGeneration.incrementAndGet(); }
     public boolean isLatest(long generation) { return active && loadGeneration.get() == generation; }
-    public void dispose() { active = false; nextLoad(); synchronized (lastGuis) { lastGuis.clear(); } favorites.clear(); }
+    public void dispose() { active = false; ratings.clear(); nextLoad(); synchronized (lastGuis) { lastGuis.clear(); } favorites.clear(); }
 
     public WarpUser(Player player) {
         this.player = player;
 
         JiuJiuWarps.getThreadedQueue().submit(() -> {
             JiuJiuWarps.getDatabase().loadOrUpdate(player);
+            if(active)((com.artillexstudios.jiujiuwarps.database.impl.Base)JiuJiuWarps.getDatabase()).loadRatings(this);
             var loaded = JiuJiuWarps.getDatabase().getFavoriteWarps(player);
             if (active) { favorites.addAll(loaded); if (!active) favorites.clear(); }
         });

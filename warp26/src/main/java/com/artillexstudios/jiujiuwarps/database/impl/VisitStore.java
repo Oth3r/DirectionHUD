@@ -30,6 +30,7 @@ final class VisitStore {
         index(connection, "jiujiuwarps_visit_totals", "jjw_visits_warp", "warp_id");
         index(connection, "jiujiuwarps_favorites", "jjw_favorites_player_warp", "player_id,warp_id");
         index(connection, "jiujiuwarps_favorites", "jjw_favorites_warp", "warp_id");
+        index(connection,"jiujiuwarps_ratings","jjw_votes_user","reviewer_id,warp_id");
         index(connection, "jiujiuwarps_ratings", "jjw_ratings_warp_reviewer", "warp_id,reviewer_id");
         index(connection, "jiujiuwarps_whitelisted", "jjw_whitelist_warp_player", "warp_id,player_id");
         index(connection, "jiujiuwarps_blacklisted", "jjw_blacklist_warp_player", "warp_id,player_id");

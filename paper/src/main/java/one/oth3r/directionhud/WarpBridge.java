@@ -22,7 +22,7 @@ public final class WarpBridge {
         var l=w.getLocation();
         return new Place(key(w),w.getOwner(),Objects.requireNonNullElse(w.getOwnerName(),"?"),w.getName(),
                 Objects.requireNonNullElse(w.getRealDescription(),""),"PLAYER_HEAD",w.getWorldName(),
-                l.getBlockX(),l.getBlockY(),l.getBlockZ(),w.getAccess()==Access.PUBLIC,w.getCreated());
+                l.getBlockX(),l.getBlockY(),l.getBlockZ(),w.getAccess()==Access.PUBLIC,w.getCreated(),l.getYaw(),l.getPitch());
     }
     static Warp resolve(Place p){
         Warp w=WarpManager.getWarp((int)p.id().getLeastSignificantBits());
@@ -42,6 +42,14 @@ public final class WarpBridge {
         var list=List.copyOf(result);
         if(stamp==revision.get())snapshot=new Snapshot(stamp,list);
         return list;
+    }
+    static State single(Player p,Place target){
+        if(resolve(target)==null)throw new IllegalArgumentException("坐标已变化，请刷新。");
+        var session=Users.find(p);
+        if(session==null)throw new IllegalArgumentException("玩家已离线。");
+        Set<UUID> stars=new HashSet<>();
+        for(var w:session.getFavorites())stars.add(key(w));
+        return new State(List.of(target),Map.of(p.getUniqueId(),stars));
     }
     static State read(Player p){
         var user=Users.find(p);
@@ -73,8 +81,8 @@ public final class WarpBridge {
     private static int create(Connection c,Place p,long now,Category category)throws SQLException{
         int world=find(c,"SELECT id FROM jiujiuwarps_worlds WHERE world=?",p.world());
         if(world<0)world=insert(c,"INSERT INTO jiujiuwarps_worlds(world) VALUES (?)",p.world());
-        return insert(c,"INSERT INTO jiujiuwarps_warps(owner_id,world_id,x,y,z,yaw,pitch,name,description,created,category_id) VALUES(?,?,?,?,?,0,0,?,?,?,?)",
-                player(c,p.owner(),p.author()),world,p.x(),p.y(),p.z(),p.name(),p.note(),now,category==null?null:category.id());
+        return insert(c,"INSERT INTO jiujiuwarps_warps(owner_id,world_id,x,y,z,yaw,pitch,name,description,created,category_id) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                player(c,p.owner(),p.author()),world,p.x(),p.y(),p.z(),p.yaw(),p.pitch(),p.name(),p.note(),now,category==null?null:category.id());
     }
     public static void migrate(){
         var file=JiuJiuWarps.getInstance().getDataFolder().toPath().resolve("shared-places.json");
@@ -124,7 +132,7 @@ public final class WarpBridge {
             var world=org.bukkit.Bukkit.getWorld(added.world());
             if(world==null)throw new IllegalArgumentException("世界不可用。");
             long now=System.currentTimeMillis();
-            var w=new Warp(null,now,added.note(),added.name(),new org.bukkit.Location(world,added.x(),added.y(),added.z()),
+            var w=new Warp(null,now,added.note(),added.name(),new org.bukkit.Location(world,added.x(),added.y(),added.z(),added.yaw(),added.pitch()),
                     added.world(),category,added.owner(),added.author(),Access.PUBLIC,null,0,0,null);
             try(var c=db().getConnection()){w.setId(create(c,added,now,category));}
             WarpManager.add(w);
@@ -154,4 +162,3 @@ public final class WarpBridge {
         }
     }
 }
-

@@ -529,37 +529,34 @@ public class Base implements Database {
 
     @Override
     public void deleteWarp(Warp warp) {
-        for (WarpUser user : Users.getPlayers().values()) {
-            user.getFavorites().removeIf(w -> w.equals(warp));
-        }
-
-        execute("DELETE FROM jiujiuwarps_warps WHERE id = ?;", warp.getId());
-        execute("DELETE FROM jiujiuwarps_visits WHERE warp_id = ?;", warp.getId());
-        execute("DELETE FROM jiujiuwarps_visit_totals WHERE warp_id = ?;", warp.getId());
-        execute("DELETE FROM jiujiuwarps_ratings WHERE warp_id = ?;", warp.getId());
-        execute("DELETE FROM jiujiuwarps_favorites WHERE warp_id = ?;", warp.getId());
-        execute("DELETE FROM jiujiuwarps_whitelisted WHERE warp_id = ?;", warp.getId());
-        execute("DELETE FROM jiujiuwarps_blacklisted WHERE warp_id = ?;", warp.getId());
-
+        try(var c=getConnection()){WarpRows.delete(c,warp.getId());}
+        catch(SQLException error){throw new IllegalStateException(error);}
         WarpManager.remove(warp);
         one.oth3r.directionhud.HeatStore.remove(warp.getId());
+        for(var user:Users.getPlayers().values()){
+            user.getFavorites().remove(warp);
+            user.rating(warp.getId(),0);
+        }
     }
 
-    @Override
-    public void setRating(Player player, Warp warp, int stars) {
-        removeRating(player, warp);
-        warp.getAllRatings().put(player.getUniqueId(), stars);
-        ThreadUtils.checkNotMain("This method can only be called async!");
-        execute("INSERT INTO jiujiuwarps_ratings (reviewer_id, warp_id, stars, date) VALUES (?, ?, ?, ?);",
-                getPlayerId(player), warp.getId(), stars, System.currentTimeMillis());
+    @Override public void removeRating(Player player,Warp warp){setRating(player,warp,0);}
+    @Override public void setRating(Player player,Warp warp,int stars){
+        ThreadUtils.checkNotMain("Datastore thread required");
+        if(WarpManager.getWarp(warp.getId())!=warp)throw new IllegalStateException("Missing warp");
+        int reviewer=getPlayerId(player);
+        try(var c=getConnection()){
+            var result=WarpRows.rate(c,warp.getId(),reviewer,stars);
+            warp.ratingStats(result.sum(),result.count());
+            var session=Users.find(player);
+            if(session!=null)session.rating(warp.getId(),stars);
+        }catch(SQLException error){throw new IllegalStateException(error);}
     }
-
-    @Override
-    public void removeRating(Player player, Warp warp) {
-        warp.getAllRatings().remove(player.getUniqueId());
-        ThreadUtils.checkNotMain("This method can only be called async!");
-        execute("DELETE FROM jiujiuwarps_ratings WHERE reviewer_id = ? AND warp_id = ?;",
-                getPlayerId(player), warp.getId());
+    public void loadRatings(WarpUser user){
+        int reviewer=getPlayerId(user.getPlayer());
+        try(var c=getConnection();var q=createStatement(c,"SELECT warp_id,stars FROM jiujiuwarps_ratings WHERE reviewer_id=?",reviewer);
+            var rows=q.executeQuery()){
+            while(rows.next() && user.isActive())user.rating(rows.getInt(1),rows.getInt(2));
+        }catch(SQLException error){throw new IllegalStateException(error);}
     }
 
     @Nullable
@@ -890,65 +887,46 @@ public class Base implements Database {
 
     @Override
     public void loadWarps() {
-        var loaded = new java.util.ArrayList<Warp>();
-        ThreadUtils.checkNotMain("This method can only be called async!");
-        try (Connection conn = getConnection(); PreparedStatement stmt = createStatement(conn,
-                "SELECT * FROM jiujiuwarps_warps;")
-        ) {
-            try (ResultSet rs = stmt.executeQuery()) {
-                while (rs.next()) {
-                    String world = getWorldFromId(rs.getInt("world_id"));
-                    Location loc = new Location(
-                            Bukkit.getWorld(world),
-                            rs.getDouble("x"),
-                            rs.getDouble("y"),
-                            rs.getDouble("z"),
-                            rs.getFloat("yaw"),
-                            rs.getFloat("pitch")
-                    );
-
-                    Category category = null;
-                    if (rs.getString("category_id") != null) {
-                        category = getCategoryFromId(rs.getInt("category_id"));
-                    }
-
-                    String currency = null;
-                    if (rs.getString("currency_id") != null) {
-                        currency = getCurrencyFromId(rs.getInt("currency_id"));
-                    }
-
-                    Material material = null;
-                    if (rs.getString("icon_id") != null) {
-                        material = getMaterialFromId(rs.getInt("icon_id"));
-                    }
-
-                    Pair<UUID, String> player = getUUIDAndNameFromId(rs.getInt("owner_id"));
-                    if (player == null) continue;
-
-                    Warp warp = new Warp(
-                            rs.getInt("id"),
-                            rs.getLong("created"),
-                            rs.getString("description"),
-                            rs.getString("name"),
-                            loc,
-                            world,
-                            category,
-                            player.getKey(),
-                            player.getValue(),
-                            Access.values()[rs.getInt("access")],
-                            currency,
-                            rs.getDouble("price"),
-                            rs.getDouble("earned_money"),
-                            material
-                    );
-
-                    loaded.add(warp);
+        ThreadUtils.checkNotMain("Datastore thread required");
+        var loaded=new java.util.LinkedHashMap<Integer,Warp>();
+        try(var c=getConnection()){
+            WarpRows.read(c,WarpRows.BOARD,rs->{
+                String world=rs.getString("level_name"),kind=rs.getString("kind"),icon=rs.getString("icon_type");
+                var loc=new Location(Bukkit.getWorld(world),rs.getDouble("x"),rs.getDouble("y"),rs.getDouble("z"),
+                        rs.getFloat("yaw"),rs.getFloat("pitch"));
+                Warp w=new Warp(null,rs.getLong("created"),rs.getString("description"),rs.getString("name"),loc,world,
+                        kind==null?null:CategoryManager.getCategories().get(kind),UUID.fromString(rs.getString("owner_uuid")),
+                        rs.getString("author"),Access.values()[rs.getInt("access")],rs.getString("unit"),
+                        rs.getDouble("price"),rs.getDouble("earned_money"),icon==null?null:Material.matchMaterial(icon));
+                w.setId(rs.getInt("id"));
+                loaded.put(w.getId(),w);
+            });
+            WarpRows.read(c,WarpRows.FAVORITES,rs->{
+                Warp w=loaded.get(rs.getInt("warp_id"));
+                if(w!=null)w.setFavorites(rs.getInt("favs"));
+            });
+            WarpRows.read(c,WarpRows.RATINGS,rs->{
+                Warp w=loaded.get(rs.getInt("warp_id"));
+                if(w!=null)w.ratingStats(rs.getLong("total"),rs.getInt("votes"));
+            });
+            WarpRows.read(c,WarpRows.VISITS,rs->{
+                Warp w=loaded.get(rs.getInt("warp_id"));
+                if(w!=null){
+                    w.setVisits(Math.clamp(rs.getLong("traffic"),0,Integer.MAX_VALUE));
+                    w.setUniqueVisits(rs.getInt("visitors"));
                 }
+            });
+            for(var type:AccessList.values()){
+                var lists=new HashMap<Integer,List<AccessPlayer>>();
+                WarpRows.read(c,WarpRows.access(type==AccessList.WHITELIST),rs->{
+                    int id=rs.getInt("warp_id");
+                    if(loaded.containsKey(id))lists.computeIfAbsent(id,k->new ArrayList<>()).add(
+                        new AccessPlayer(UUID.fromString(rs.getString("uuid")),rs.getLong("date"),rs.getString("name")));
+                });
+                lists.forEach((id,entries)->loaded.get(id).getAccessList(type).addAll(entries));
             }
-            WarpManager.addAll(loaded);
-        } catch (SQLException ex) {
-            throw new IllegalStateException(ex);
-        }
+            WarpManager.addAll(new ArrayList<>(loaded.values()));
+        }catch(SQLException error){throw new IllegalStateException(error);}
     }
 
     @Override

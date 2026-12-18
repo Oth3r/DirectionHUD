@@ -77,9 +77,9 @@ public final class PlayerLoops {
         } catch (Exception error) {
             failed = true;
             ready = false;
+            PlayerData.discardSession(owner);
+            cancel();
             DirectionHUD.getData().getBossBarManager().removePlayer(owner);
-            PlayerData.removePlayerData(owner);
-            PlayerData.removePlayerCache(owner);
             DirectionHUD.LOGGER.severe("玩家数据暂不可用，已保留原文件：" + path + ": " + error);
         } finally {
             loading = null;
@@ -141,18 +141,25 @@ public final class PlayerLoops {
         loop.begin();
         PlayerLoops old = sessions.put(id, loop);
         if (old != null) old.cancel();
-        loop.task = p.getScheduler().runAtFixedRate(DirectionHUD.getData().getPlugin(), scheduled -> {
-            synchronized (loop) {
-                if (!running || sessions.get(id) != loop) {
-                    scheduled.cancel();
-                    return;
-                }
-                if (!loop.ready) { loop.finish(); return; }
-                loop.capture();
-                loop.clock.tick(player);
+        loop.schedule(1);
+    }
+
+    private void schedule(long delay) {
+        Player p=owner.getPlayer();
+        UUID id=p.getUniqueId();
+        task=p.getScheduler().runAtFixedRate(DirectionHUD.getData().getPlugin(), ignored -> {
+            synchronized(this){
+                if(!running || sessions.get(id)!=this || failed){ignored.cancel();return;}
+                if(!ready){finish();return;}
+                boolean active=LoopManager.PlayerClock.active(owner);
+                capture();
+                if(active) clock.tick(owner);
+                else clock.idle(owner);
+                long next=active?1:20;
+                if(delay!=next){ignored.cancel();schedule(next);}
             }
-        }, () -> sessions.remove(id, loop), 1L, 1L);
-        if (loop.task == null) sessions.remove(id, loop);
+        },()->sessions.remove(id,this),delay,delay);
+        if(task==null)sessions.remove(id,this);
     }
 
     private void capture() {

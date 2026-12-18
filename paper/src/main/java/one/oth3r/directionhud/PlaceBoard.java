@@ -122,6 +122,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
     void settings(Player p,String page){
         if(!allowed(p)){error(p,"暂时无法使用坐标设置。");return;}
         prompts.remove(p.getUniqueId());
+        requests.remove(p.getUniqueId());
         settings.start(p,page,()->open(p));
     }
     void open(Player p){
@@ -157,6 +158,11 @@ final class PlaceBoard implements Listener, AutoCloseable {
         });
     }
 
+    void prune(long now){
+        store.prune(now);
+        long nanos=System.nanoTime();
+        prompts.entrySet().removeIf(entry->nanos-entry.getValue().expires>=0);
+    }
     void mine(Player p){show(p,new View(Tab.MINE));}
     void connect(){store.connect();}
     void publish(Player p){publish(p,new View(Tab.MINE));}
@@ -166,10 +172,14 @@ final class PlaceBoard implements Listener, AutoCloseable {
         var loc=p.getLocation();
         Place draft=new Place(UUID.randomUUID(),p.getUniqueId(),p.getName(),"","",
                 "PLAYER_HEAD",
-                p.getWorld().getName(),loc.getBlockX(),loc.getBlockY(),loc.getBlockZ(),true,1);
+                p.getWorld().getName(),loc.getBlockX(),loc.getBlockY(),loc.getBlockZ(),true,1,loc.getYaw(),loc.getPitch());
         sound(p,"click");
         ask(p,view,Action.ADD,draft);
     }
+    private final java.util.concurrent.ThreadPoolExecutor reader=new java.util.concurrent.ThreadPoolExecutor(
+            1,1,20,java.util.concurrent.TimeUnit.SECONDS,new java.util.concurrent.ArrayBlockingQueue<>(64),
+            r->Thread.ofPlatform().daemon().name("JJWarp-board").unstarted(r));
+    private final Map<UUID,Object> requests=new ConcurrentHashMap<>();
     private void show(Player p,View request){
         if(!allowed(p))return;
         if(request.tab==Tab.STARS && !Landmarks.on("favorites")){error(p,msg(p,"disabled"));return;}
@@ -179,8 +189,32 @@ final class PlaceBoard implements Listener, AutoCloseable {
         prompts.remove(user);
         capture(p);
         if(!WarpBridge.ready){error(p,"传送点正在加载，请稍后再试。");return;}
-        State state=store.read(p);
-        List<Place> entries=sorted(state.find(user,request.tab,request.search),request);
+        var previous=p.getOpenInventory().getTopInventory();
+        var ticket=new Object();
+        requests.put(user,ticket);
+        try{
+            reader.execute(()->{
+                if(requests.get(user)!=ticket)return;
+                try{
+                    State state=store.read(p);
+                    List<Place> entries=pageResults(state,user,request);
+                    if(closed || requests.get(user)!=ticket)return;
+                    var task=p.getScheduler().run(plugin,t->{
+                        if(requests.remove(user,ticket) && allowed(p) && !prompts.containsKey(user)
+                                && previous==p.getOpenInventory().getTopInventory())render(p,request,state,entries);
+                    },()->requests.remove(user,ticket));
+                    if(task==null)requests.remove(user,ticket);
+                }catch(RuntimeException ex){
+                    requests.remove(user,ticket);
+                    if(!closed)plugin.getLogger().warning("地标列表加载失败："+ex);
+                }
+            });
+        }catch(java.util.concurrent.RejectedExecutionException full){
+            requests.remove(user,ticket);error(p,msg(p,"busy"));
+        }
+    }
+    private void render(Player p,View request,State state,List<Place> entries){
+        UUID user=p.getUniqueId();
         int count=Math.max(1,(entries.size()+27)/28);
         int page=Math.clamp(request.page,0,count-1);
         View view=request.page(page);
@@ -300,17 +334,15 @@ final class PlaceBoard implements Listener, AutoCloseable {
         switch(operation(view.tab,c.type(),own,c.type()==ClickType.SHIFT_RIGHT && p.hasPermission("jjcoor.moderate"))){
             case TELEPORT -> visit(p,place);
             case FAVORITE -> {
-                if(Landmarks.on("favorites") && place.visible())write(p,view,s->s.star(user,place,!starred),starred?msg(p,"removed"):msg(p,"added"));
+                if(Landmarks.on("favorites") && place.visible())write(p,view,s->s.star(user,place,!starred),starred?msg(p,"removed"):msg(p,"added"),null,"j",null,place);
             }
             case EDIT -> ask(p,view,Action.EDIT,place);
             case CONFIRM_DELETE -> ask(p,view,Action.DELETE,place);
             case NONE -> {}
         }
     }
-    private void write(Player p,View view,UnaryOperator<State> change,String feedback){
-        write(p,view,change,feedback,null,"j",null);
-    }
-    private void write(Player p,View view,UnaryOperator<State> change,String feedback,Place added,String unit,String category){
+
+    private void write(Player p,View view,UnaryOperator<State> change,String feedback,Place added,String unit,String category,Place target){
         UUID id=p.getUniqueId();
         long now=System.nanoTime();
         if(now-cooldown.getOrDefault(id,now-6_000_000_000L)<waitMs*1_000_000L || !saving.add(id)){
@@ -320,7 +352,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         var before=p.getOpenInventory().getTopInventory();
         var session=new java.lang.ref.WeakReference<>(p);
         var screen=new java.lang.ref.WeakReference<>(before);
-        store.submit(p,change,added,unit.equals("u")?Landmarks.price("publish-u"):price,wallet,unit,category,err->{
+        store.submit(p,change,added,unit.equals("u")?Landmarks.price("publish-u"):price,wallet,unit,category,target,err->{
             saving.remove(id);
             Player viewer=session.get();
             if(viewer!=null)later(viewer,()->{
@@ -341,7 +373,20 @@ final class PlaceBoard implements Listener, AutoCloseable {
     }
     private record Ranking(List<Place> source, List<Place> result, long expires) {}
     private volatile Ranking cache;
-    private List<Place> sorted(List<Place> found,View v){
+    private record Query(String search,String category,String order){}
+    private final Map<Query,Ranking> searches=new LinkedHashMap<>(8,0.75f,true){
+        protected boolean removeEldestEntry(Map.Entry<Query,Ranking> entry){return size()>8;}
+    };
+    private List<Place> pageResults(State state,UUID user,View v){
+        if(v.tab==Tab.ALL)return sorted(state.places(),v,null);
+        if(v.tab!=Tab.SEARCH)return sorted(state.find(user,v.tab,v.search),v,null);
+        var key=new Query(v.search,v.category,v.order);
+        var hit=searches.get(key);
+        if(hit!=null && hit.source==state.places() && hit.expires>System.currentTimeMillis())return hit.result;
+        searches.values().removeIf(row->row.source!=state.places());
+        return sorted(state.find(user,v.tab,v.search),v,new AbstractMap.SimpleImmutableEntry<>(key,state.places()));
+    }
+    private List<Place> sorted(List<Place> found,View v,Map.Entry<Query,List<Place>> search){
         long now=System.currentTimeMillis();
         var existing=cache;
         if(v.tab==Tab.ALL && existing!=null && existing.source==found && existing.expires>now)return existing.result;
@@ -363,6 +408,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         ranked.sort(Comparator.comparing(Row::pinned).thenComparingLong(Row::rank).reversed());
         var result=ranked.stream().map(Row::e).toList();
         if(v.tab==Tab.ALL)cache=new Ranking(found,result,expires);
+        if(search!=null && result.size()<=20000)searches.put(search.getKey(),new Ranking(search.getValue(),result,expires));
         return result;
     }
     private void categoryInput(Player p,List<DialogInput> inputs,String selected,boolean search){
@@ -422,6 +468,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         }catch(java.util.concurrent.RejectedExecutionException busy){error(p,msg(p,"busy"));}
     }
     private void visit(Player p,Place e){
+        requests.remove(p.getUniqueId());
         var warp=WarpBridge.resolve(e);
         if(warp==null || !p.hasPermission("jiujiuwarps.use")){error(p,"该传送点已失效或无权使用。");return;}
         p.closeInventory();
@@ -448,6 +495,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
                 DialogAction.customClick(Key.key("jjwarp",token+"/"+key),null));
     }
     private void ask(Player p,View view,Action action,Place e){
+        requests.remove(p.getUniqueId());
         String feature=switch(action){
             case ADD -> "publish";
             case SEARCH -> "search";
@@ -506,7 +554,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         }else{
             boolean add=action==Action.ADD;
             if(add)body.add(DialogBody.plainMessage(text(msg(p,"location"),GOLD)));
-            body.add(DialogBody.plainMessage(text(coords(e)+(add?" · "+facing(p.getLocation().getYaw()):""),WHITE)));
+            body.add(DialogBody.plainMessage(text(coords(e)+(add?" · "+facing(e.yaw()):""),WHITE)));
             inputs.add(DialogInput.text("name",text(msg(p,"name"),WHITE)).initial(e.name()).maxLength(18).build());
             inputs.add(DialogInput.text("note",text(msg(p,"note"),WHITE)).initial(e.note()).width(180).maxLength(40)
                     .multiline(TextDialogInput.MultilineOptions.create(5,44)).build());
@@ -586,7 +634,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
                     case DELETE -> {
                         boolean moderator=p.hasPermission("jjcoor.moderate");
                         if(!Landmarks.on("delete") || !moderator && !p.hasPermission("jiujiuwarps.delete"))return;
-                        write(p,a.view,s->s.change(user,e,null,moderator,limit),msg(p,"deleted"));
+                        write(p,a.view,s->s.change(user,e,null,moderator,limit),msg(p,"deleted"),null,"j",null,e);
                     }
                     case ADD,EDIT -> {
                         boolean adding=a.action==Action.ADD;
@@ -611,7 +659,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
                         int max=Landmarks.limit(p,limit);
                         Place changed=e.edit(name,note,"PLAYER_HEAD",true);
                         write(p,new View(Tab.MINE),s->s.change(user,adding?null:e,changed,false,max),
-                                adding?msg(p,"published")+" "+amount+(u?" U":" J"):msg(p,"success"),adding?changed:null,u?"u":"j",type);
+                                adding?msg(p,"published")+" "+amount+(u?" U":" J"):msg(p,"success"),adding?changed:null,u?"u":"j",type,adding?null:e);
                     }
                 }
             }catch(IllegalArgumentException bad){error(p,bad.getMessage());}
@@ -619,11 +667,13 @@ final class PlaceBoard implements Listener, AutoCloseable {
     }
     @EventHandler public void quit(PlayerQuitEvent e){
         UUID id=e.getPlayer().getUniqueId();
+        requests.remove(id);
         settings.forget(id);
         prompts.remove(id);cooldown.remove(id);
     }
     public void close(){
         closed=true;
+        requests.clear();reader.shutdownNow();
         settings.close();
         cache=null;
         heads.clear();
@@ -632,4 +682,3 @@ final class PlaceBoard implements Listener, AutoCloseable {
         saving.clear();
     }
 }
-

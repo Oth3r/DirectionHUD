@@ -39,13 +39,21 @@ public class WarpManager {
     }
 
     private static final java.util.Map<Integer,Warp> ids = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.concurrent.ConcurrentMap<String,Warp> names =
+            new java.util.concurrent.ConcurrentSkipListMap<>(String.CASE_INSENSITIVE_ORDER);
+    static void rename(Warp warp,String previous){
+        if(ids.get(warp.getId())!=warp)return;
+        names.remove(previous,warp);
+        names.put(warp.getName(),warp);
+    }
+    private static void index(Warp w){ids.put(w.getId(),w);names.put(w.getName(),w);}
     public static Warp getWarp(int id) {
         return ids.get(id);
     }
-    public static void addAll(List<Warp> loaded) { loaded.forEach(w -> ids.put(w.getId(),w)); warps.addAll(loaded); one.oth3r.directionhud.WarpBridge.invalidate(); }
-    public static void add(Warp warp) { ids.put(warp.getId(),warp); warps.add(warp); one.oth3r.directionhud.WarpBridge.invalidate(); }
-    public static void remove(Warp warp) { ids.remove(warp.getId(),warp); warps.remove(warp); one.oth3r.directionhud.WarpBridge.invalidate(); }
-    public static void clear() { warps.clear(); ids.clear(); one.oth3r.directionhud.WarpBridge.invalidate(); }
+    public static void addAll(List<Warp> loaded) { loaded.forEach(WarpManager::index); warps.addAll(loaded); one.oth3r.directionhud.WarpBridge.invalidate(); }
+    public static void add(Warp warp) { index(warp); warps.add(warp); one.oth3r.directionhud.WarpBridge.invalidate(); }
+    public static void remove(Warp warp) { ids.remove(warp.getId(),warp); names.remove(warp.getName(),warp); warps.remove(warp); one.oth3r.directionhud.WarpBridge.invalidate(); }
+    public static void clear() { warps.clear(); ids.clear(); names.clear(); one.oth3r.directionhud.WarpBridge.invalidate(); }
 
     @Nullable
     public static Warp getWarp(String name) {
@@ -54,15 +62,7 @@ public class WarpManager {
 
     @Nullable
     public static Warp getWarp(String name, boolean caseSensitive) {
-        Warp matching = null; // first look for exact matches, if none are found, then insensitive matches are also good
-        for (Warp warp : warps) {
-            if (warp.getName().equals(name)) {
-                return warp;
-            }
-            if (caseSensitive) continue;
-            if (!warp.getName().equalsIgnoreCase(name)) continue;
-            matching = warp;
-        }
-        return matching;
+        Warp match=name==null?null:names.get(name);
+        return match!=null && (!caseSensitive || match.getName().equals(name))?match:null;
     }
 }

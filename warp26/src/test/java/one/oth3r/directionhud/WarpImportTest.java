@@ -15,13 +15,13 @@ class WarpImportTest {
             q.execute("CREATE TABLE jiujiuwarps_favorites(player_id INT,warp_id INT,date BIGINT)");
             var a=UUID.randomUUID();
             var b=UUID.randomUUID();
-            var p=new Place(UUID.randomUUID(),a,"A","楼","第一行","PLAYER_HEAD","world",1,80,-1,true,1);
+            var p=new Place(UUID.randomUUID(),a,"A","楼","第一行","PLAYER_HEAD","world",1,80,-1,true,1,123.5f,-15f);
             var hidden=new Place(UUID.randomUUID(),a,"A","私人","","PLAYER_HEAD","world",2,80,-1,false,1);
             var state=new State(List.of(p,hidden),Map.of(b,Set.of(p.id(),hidden.id())));
             assertEquals(1,WarpBridge.migrate(c,state));
             assertEquals(0,WarpBridge.migrate(c,state));
-            try(var rs=q.executeQuery("SELECT w.name,p.uuid FROM jiujiuwarps_warps w JOIN jiujiuwarps_favorites f ON w.id=f.warp_id JOIN jiujiuwarps_players p ON p.id=f.player_id")){
-                assertTrue(rs.next());assertEquals("楼",rs.getString(1));assertEquals(b.toString(),rs.getString(2));assertFalse(rs.next());
+            try(var rs=q.executeQuery("SELECT w.name,p.uuid,w.yaw,w.pitch FROM jiujiuwarps_warps w JOIN jiujiuwarps_favorites f ON w.id=f.warp_id JOIN jiujiuwarps_players p ON p.id=f.player_id")){
+                assertTrue(rs.next());assertEquals("楼",rs.getString(1));assertEquals(b.toString(),rs.getString(2));assertEquals(123.5f,rs.getFloat(3));assertEquals(-15f,rs.getFloat(4));assertFalse(rs.next());
             }
             assertEquals(1,q.executeUpdate("DELETE FROM jiujiuwarps_warps"));
             assertEquals(0,WarpBridge.migrate(c,state));

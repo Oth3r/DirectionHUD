@@ -4,7 +4,6 @@ import com.artillexstudios.jiujiuwarps.world.WorldManager;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.world.WorldLoadEvent;
-import org.bukkit.event.world.WorldUnloadEvent;
 
 public class WorldListeners implements Listener {
 
@@ -13,8 +12,4 @@ public class WorldListeners implements Listener {
         WorldManager.onWorldLoad(event.getWorld());
     }
 
-    @EventHandler
-    public void onUnload(WorldUnloadEvent event) {
-        WorldManager.onWorldUnload(event.getWorld());
-    }
 }

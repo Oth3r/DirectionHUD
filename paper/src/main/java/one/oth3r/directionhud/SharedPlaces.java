@@ -13,9 +13,12 @@ import java.util.logging.Logger;
 /** Snapshots are published only after atomic replacement. No Bukkit state on the writer. */
 final class SharedPlaces implements AutoCloseable {
     record Place(UUID id, UUID owner, String author, String name, String note, String icon,
-                 String world, int x, int y, int z, boolean visible, long version) {
+                 String world, int x, int y, int z, boolean visible, long version, float yaw, float pitch) {
+        Place(UUID id,UUID owner,String author,String name,String note,String icon,String world,int x,int y,int z,boolean visible,long version){
+            this(id,owner,author,name,note,icon,world,x,y,z,visible,version,0,0);
+        }
         Place edit(String title, String description, String material, boolean publish) {
-            return new Place(id,owner,author,title,description,material,world,x,y,z,publish,version+1);
+            return new Place(id,owner,author,title,description,material,world,x,y,z,publish,version+1,yaw,pitch);
         }
     }
     enum Tab { ALL, MINE, STARS, SEARCH }
@@ -143,14 +146,14 @@ final class SharedPlaces implements AutoCloseable {
         submit(edit,null,0,null,done);
     }
     void submit(UnaryOperator<State> edit,Place added,int price,CurrencyService wallet,Consumer<String> done) {
-        submit(null,edit,added,price,wallet,"j",null,done);
+        submit(null,edit,added,price,wallet,"j",null,null,done);
     }
-    void submit(org.bukkit.entity.Player player,UnaryOperator<State> edit,Place added,int price,CurrencyService wallet,String unit,String category,Consumer<String> done) {
+    void submit(org.bukkit.entity.Player player,UnaryOperator<State> edit,Place added,int price,CurrencyService wallet,String unit,String category,Place target,Consumer<String> done) {
         try {
             worker.execute(() -> {
                 String error = null;
                 try {
-                    State before=read(player);
+                    State before=connected && target!=null?WarpBridge.single(player,target):read(player);
                     State changed = edit.apply(before);
                     Commit persist=()->{
                         if(connected)WarpBridge.persist(player,before,changed,added,category);
@@ -169,6 +172,8 @@ final class SharedPlaces implements AutoCloseable {
             });
         } catch (RejectedExecutionException busy) { done.accept("保存繁忙，请稍后再试。"); }
     }
+    private final Map<UUID,Long> votes=new ConcurrentHashMap<>();
+    void prune(long now){votes.entrySet().removeIf(x->x.getValue()<=now);}
     void promote(UUID user,Place target,String action,int amount,CurrencyService wallet,Consumer<String> done){
         try {
             worker.execute(()->{
@@ -176,9 +181,16 @@ final class SharedPlaces implements AutoCloseable {
                 try {
                     if(amount<=0 || !WarpBridge.ready || WarpBridge.resolve(target)==null
                             || action.equals("pin")!=target.owner().equals(user))throw new IllegalArgumentException("不能操作此地标。");
+                    boolean vote=!"pin".equals(action);
+                    if(vote && votes.getOrDefault(user,0L)>System.currentTimeMillis())
+                        throw new IllegalArgumentException("顶踩冷却中，请稍后再试。");
                     HeatStore.get(target).change(action,System.currentTimeMillis());
                     charge(user,target.id(),action,amount,"j",wallet,()->
                         com.artillexstudios.jiujiuwarps.JiuJiuWarps.getThreadedQueue().submit(()->HeatStore.change(target,user,action)).join());
+                    if(vote && Landmarks.voteSeconds()>0){
+                        long now=System.currentTimeMillis();
+                        votes.put(user,now+Landmarks.voteSeconds()*1000L);
+                    }
                 }catch(IllegalArgumentException failure){error=failure.getMessage();}
                 catch(Exception | LinkageError failure){log.warning("地标交易失败："+failure);error="交易失败，请稍后再试。";}
                 done.accept(error);

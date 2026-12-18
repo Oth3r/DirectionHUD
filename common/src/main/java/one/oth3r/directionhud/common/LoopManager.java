@@ -33,6 +33,16 @@ public class LoopManager {
     public static final class PlayerClock {
         private int hud, particles, second;
 
+        public static boolean active(DPlayer player) {
+            return (boolean)player.getPCache().getHud().getSetting(Hud.Setting.state)
+                    || player.getPCache().getDEST().getTracking()!=null || Destination.dest.get(player).hasXYZ();
+        }
+        public void idle(DPlayer player) {
+            second=0;
+            secondLoop(player);
+            PlayerData.Queue.tick(player);
+        }
+
         public void tick(DPlayer player) {
             if (++hud >= FileData.hudInterval()) {
                 hud = 0;

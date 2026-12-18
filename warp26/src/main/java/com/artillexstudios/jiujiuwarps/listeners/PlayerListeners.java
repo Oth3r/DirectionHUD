@@ -28,7 +28,7 @@ public class PlayerListeners implements Listener {
         com.artillexstudios.jiujiuwarps.guis.GuiLoads.cancel(event.getPlayer().getUniqueId());
         com.artillexstudios.jiujiuwarps.guis.GuiLifecycle.remove(event.getPlayer().getUniqueId());
         com.artillexstudios.jiujiuwarps.guis.HeadTextures.remove(event.getPlayer().getUniqueId());
-        for (var warp : com.artillexstudios.jiujiuwarps.warps.WarpManager.getWarps()) warp.clearPlayer(event.getPlayer());
+        WarpQueue.clearConfirmation(event.getPlayer());
         WarpQueue.remove(event.getPlayer());
         WarpQueue.finish(event.getPlayer());
     }

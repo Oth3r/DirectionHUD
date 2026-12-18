@@ -11,9 +11,24 @@ import static com.artillexstudios.jiujiuwarps.JiuJiuWarps.MESSAGEUTILS;
 public final class WarpQueue {
     private static final Map<Player,TeleportData> queue=new ConcurrentHashMap<>();
     private static final Map<UUID,Runnable> timers=new ConcurrentHashMap<>();
-    private static final Set<UUID> inFlight=ConcurrentHashMap.newKeySet();
+    private static final Map<UUID,Object> inFlight=new ConcurrentHashMap<>();
+    private record Confirmation(int warp,long until){}
+    private static final Map<UUID,Confirmation> confirmations=new ConcurrentHashMap<>();
+    static void confirm(Player p,int warp,long ms){
+        confirmations.put(p.getUniqueId(),new Confirmation(warp,System.currentTimeMillis()+Math.clamp(ms,0,300000)));
+    }
+    static boolean confirmed(Player p,int warp){
+        var current=confirmations.get(p.getUniqueId());
+        return current!=null && current.warp==warp && current.until>System.currentTimeMillis();
+    }
+    public static void clearConfirmation(Player p){confirmations.remove(p.getUniqueId());}
     public static void start() {}
-    public static boolean begin(Player player) { return inFlight.add(player.getUniqueId()); }
+    static Object begin(Player player){
+        Object token=new Object();
+        return inFlight.putIfAbsent(player.getUniqueId(),token)==null?token:null;
+    }
+    static boolean current(UUID id,Object token){return inFlight.get(id)==token;}
+    static boolean finish(UUID id,Object token){return inFlight.remove(id,token);}
     public static void finish(Player player) { inFlight.remove(player.getUniqueId()); }
     public static void addToQueue(Player player,Warp warp) {
         remove(player);
@@ -32,5 +47,5 @@ public final class WarpQueue {
     }
     public static Map<Player,TeleportData> getQueue() { return queue; }
     public static void remove(Player player) { queue.remove(player); Runnable cancel=timers.remove(player.getUniqueId()); if(cancel!=null) cancel.run(); }
-    public static void stop() { timers.values().forEach(Runnable::run); timers.clear(); queue.clear(); inFlight.clear(); }
+    public static void stop() { timers.values().forEach(Runnable::run); timers.clear(); queue.clear(); inFlight.clear(); confirmations.clear(); }
 }

@@ -14,7 +14,6 @@ import com.artillexstudios.jiujiuwarps.guis.WhitelistGui;
 import com.artillexstudios.jiujiuwarps.hooks.HookManager;
 import com.artillexstudios.jiujiuwarps.placeholders.WarpPlaceholders;
 import com.artillexstudios.jiujiuwarps.sorting.SortingManager;
-import com.artillexstudios.jiujiuwarps.world.WorldManager;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 
@@ -118,7 +117,6 @@ public enum Reload {
 
         WarpPlaceholders.reload();
         HookManager.updateHooks();
-        WorldManager.reload();
         CategoryManager.reload();
         SortingManager.reload();
 

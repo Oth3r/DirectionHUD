@@ -47,7 +47,6 @@ import com.artillexstudios.jiujiuwarps.sorting.SortingManager;
 import com.artillexstudios.jiujiuwarps.utils.UpdateNotifier;
 import com.artillexstudios.jiujiuwarps.warps.WarpManager;
 import com.artillexstudios.jiujiuwarps.warps.WarpQueue;
-import com.artillexstudios.jiujiuwarps.world.WorldManager;
 import org.bstats.bukkit.Metrics;
 import org.bukkit.Bukkit;
 
@@ -130,7 +129,6 @@ public class JiuJiuWarps extends AxPlugin {
 
         HookManager.setupHooks();
 
-        WorldManager.reload();
         CategoryManager.reload();
         SortingManager.reload();
 
@@ -162,7 +160,7 @@ public class JiuJiuWarps extends AxPlugin {
         HeadTextures.clear();
         com.artillexstudios.jiujiuwarps.input.InputListener.inputPlayers.clear();
         GuiUpdater.stop();
-        if (threadedQueue != null) threadedQueue.closeAfterDrain(() -> { if (database != null) database.disable(); WarpManager.clear(); com.artillexstudios.jiujiuwarps.world.WorldManager.getWorlds().clear(); });
+        if (threadedQueue != null) threadedQueue.closeAfterDrain(() -> { if (database != null) database.disable(); WarpManager.clear(); });
     }
 
     public void updateFlags() {

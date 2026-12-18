@@ -30,6 +30,7 @@ public final class Landmarks {
         }
         maintenance=Bukkit.getAsyncScheduler().runAtFixedRate(plugin,task->{
             long now=System.currentTimeMillis();
+            plugin.pruneBoard(now);
             next.entrySet().removeIf(e->e.getValue()<=now);
             if(WarpBridge.ready && resetDays()>0 && JiuJiuWarps.getThreadedQueue().hasCapacity())
                 JiuJiuWarps.getThreadedQueue().submit(HeatStore::resetIfDue);
@@ -41,6 +42,7 @@ public final class Landmarks {
     }
     static boolean on(String key){return cfg.getBoolean("features."+key,true);}
     static int price(String key){return Math.clamp(cfg.getInt(key),0,100000000);}
+    static int voteSeconds(){return Math.clamp(cfg.getInt("vote-cooldown-seconds",30),0,3600);}
     static int resetDays(){return Math.clamp(cfg.getInt("reset-days"),0,3650);}
     static String msg(Player p,String key){
         String lang=cfg.getString("language","zh");
