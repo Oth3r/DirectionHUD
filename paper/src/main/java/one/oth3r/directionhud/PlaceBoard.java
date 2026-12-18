@@ -139,14 +139,14 @@ final class PlaceBoard implements Listener, AutoCloseable {
     }
 
     private static char glyph(int index){return (char)(0xe100+index);}
-    static Component menuTitle(Tab tab,int page,int pages){
+    static Component menuTitle(Tab tab,int page,int pages,boolean split){
         // Inventory titles default to dark gray, which tints the entire bitmap.
-        return Component.text(title(tab,page,pages),TextColor.color(0xFFFFFF)).font(FONT);
+        return Component.text(title(tab,page,pages,split),TextColor.color(0xFFFFFF)).font(FONT);
     }
 
-    static String title(Tab tab,int page,int pages){
+    static String title(Tab tab,int page,int pages,boolean split){
         StringBuilder b=new StringBuilder().append(glyph(32));
-        for(int row:new int[]{0,2+tab.ordinal()*2,10,12}){
+        for(int row:new int[]{0,2+tab.ordinal()*2,tab==Tab.ALL && split?60:10,12}){
             b.append(glyph(row)).append(glyph(33)).append(glyph(row+1));
             b.append(glyph(row==12?35:34));
         }
@@ -211,11 +211,11 @@ final class PlaceBoard implements Listener, AutoCloseable {
                 if(requests.get(user)!=ticket)return;
                 try{
                     State state=store.read(p);
-                    List<Place> entries=pageResults(state,user,request);
+                    Ranking ranking=pageResults(state,user,request);
                     if(closed || requests.get(user)!=ticket)return;
                     var task=p.getScheduler().run(plugin,t->{
                         if(requests.remove(user,ticket) && allowed(p) && !prompts.containsKey(user)
-                                && previous==p.getOpenInventory().getTopInventory())render(p,request,state,entries);
+                                && previous==p.getOpenInventory().getTopInventory())render(p,request,state,ranking);
                     },()->requests.remove(user,ticket));
                     if(task==null)requests.remove(user,ticket);
                 }catch(RuntimeException ex){
@@ -227,12 +227,45 @@ final class PlaceBoard implements Listener, AutoCloseable {
             requests.remove(user,ticket);error(p,msg(p,"busy"));
         }
     }
-    private void render(Player p,View request,State state,List<Place> entries){
+    // One sorted snapshot, no copies per page. Ranks [0,pinned) are ordered before ordinary entries.
+    record BoardPage(int page,int count,int pinStart,int pinCount,int normalStart,int total){
+        boolean split(){return pinCount>0;}
+        int index(int cell){
+            if(cell<0 || cell>=28)return -1;
+            if(split() && cell<7)return cell<pinCount?pinStart+cell:-1;
+            int i=normalStart+cell-(split()?7:0);
+            return i<total?i:-1;
+        }
+        static int slot(int cell){return 10+(cell/7)*9+cell%7;}
+    }
+    static BoardPage layout(int total,int pinned,int requested,boolean sections){
+        if(total<0 || pinned<0 || pinned>total)throw new IllegalArgumentException("Invalid pin count");
+        if(!sections)pinned=0;
+        int pinPages=(pinned+6)/7;
+        int normal=total-pinned;
+        int normalAfterPinPages=normal-pinPages*21;
+        int normalPages=Math.max(0,(normalAfterPinPages+27)/28);
+        int count=pinPages==0?Math.max(1,(total+27)/28):pinPages+normalPages;
+        int page=Math.clamp(requested,0,count-1);
+        if(pinPages>0 && page<pinPages){
+            int pinStart=page*7;
+            int remaining=pinned-pinStart;
+            int normalStart=pinned+page*21;
+            return new BoardPage(page,count,pinStart,Math.min(7,remaining),normalStart,total);
+        }
+        int normalPage=page-pinPages;
+        int normalStart=pinned+pinPages*21+normalPage*28;
+        return new BoardPage(page,count,pinned,0,normalStart,total);
+    }
+
+    private void render(Player p,View request,State state,Ranking ranking){
+        if(ranking.expires<=System.currentTimeMillis()){show(p,request);return;}
         UUID user=p.getUniqueId();
-        int count=Math.max(1,(entries.size()+27)/28);
-        int page=Math.clamp(request.page,0,count-1);
+        var entries=ranking.result;
+        var grid=layout(entries.size(),ranking.pinned,request.page,request.tab==Tab.ALL && Landmarks.on("pin-section"));
+        int page=grid.page(), count=grid.count();
         View view=request.page(page);
-        GuiWindow w=gui.create(menuTitle(view.tab,page,count),6)
+        GuiWindow w=gui.create(menuTitle(view.tab,page,count,grid.split()),6)
                 .cancelClicks(true).acceptedClicks(Set.of(ClickType.LEFT,ClickType.RIGHT,ClickType.SHIFT_LEFT,ClickType.SHIFT_RIGHT));
         button(w,0,2,"select",()->show(p,new View(Tab.ALL)));
         button(w,3,4,"select",()->show(p,new View(Tab.MINE)));
@@ -242,9 +275,11 @@ final class PlaceBoard implements Listener, AutoCloseable {
         if(page>0)button(w,47,47,"page",()->show(p,view.page(page-1)));
         if(page+1<count)button(w,51,51,"page",()->show(p,view.page(page+1)));
         button(w,48,50,null,()->publish(p,view));
-        for(int i=0;i<28 && page*28+i<entries.size();i++){
-            Place entry=entries.get(page*28+i);
-            int slot=10+(i/7)*9+i%7;
+        for(int i=0;i<28;i++){
+            int index=grid.index(i);
+            if(index<0)continue;
+            Place entry=entries.get(index);
+            int slot=BoardPage.slot(i);
             boolean starred=state.starred(user,entry.id());
             w.item(slot,icon(p,entry,starred,view.tab,view.details)).click(slot,c->click(c,view,entry,starred));
         }
@@ -509,45 +544,48 @@ final class PlaceBoard implements Listener, AutoCloseable {
         var category=warp==null?null:warp.getCategory();
         return category==null?"":category.raw();
     }
-    private record Ranking(List<Place> source, List<Place> result, long expires) {}
+    private record Ranking(List<Place> source, List<Place> result, long expires, int pinned) {}
     private volatile Ranking cache;
     private record Query(String search,String category,String order){}
     private final Map<Query,Ranking> searches=new LinkedHashMap<>(8,0.75f,true){
         protected boolean removeEldestEntry(Map.Entry<Query,Ranking> entry){return size()>8;}
     };
-    private List<Place> pageResults(State state,UUID user,View v){
+    private Ranking pageResults(State state,UUID user,View v){
         if(v.tab==Tab.ALL)return sorted(state.places(),v,null);
         if(v.tab!=Tab.SEARCH)return sorted(state.find(user,v.tab,v.search),v,null);
         var key=new Query(v.search,v.category,v.order);
         var hit=searches.get(key);
-        if(hit!=null && hit.source==state.places() && hit.expires>System.currentTimeMillis())return hit.result;
+        if(hit!=null && hit.source==state.places() && hit.expires>System.currentTimeMillis())return hit;
         searches.values().removeIf(row->row.source!=state.places());
         return sorted(state.find(user,v.tab,v.search),v,new AbstractMap.SimpleImmutableEntry<>(key,state.places()));
     }
-    private List<Place> sorted(List<Place> found,View v,Map.Entry<Query,List<Place>> search){
+    private Ranking sorted(List<Place> found,View v,Map.Entry<Query,List<Place>> search){
         long now=System.currentTimeMillis();
         var existing=cache;
-        if(v.tab==Tab.ALL && existing!=null && existing.source==found && existing.expires>now)return existing.result;
+        if(v.tab==Tab.ALL && existing!=null && existing.source==found && existing.expires>now)return existing;
         long expires=Long.MAX_VALUE;
+        int pinned=0;
         boolean heat=Landmarks.on("voting"),pin=Landmarks.on("pin");
         record Row(Place e,boolean pinned,long rank) {}
         List<Row> ranked=new ArrayList<>(found.size());
         for(var e:found){
             if(!v.category.isEmpty() && !type(e).equals(v.category))continue;
             var s=HeatStore.get(e);
-            if(pin && s.pinned(now))expires=Math.min(expires,s.until());
+            boolean active=pin && s.pinned(now);
+            if(active){pinned++;expires=Math.min(expires,s.until());}
             long rank=switch(v.order){
                 case "oldest" -> -e.version();
                 case "newest" -> e.version();
                 default -> heat?s.heat():e.version();
             };
-            ranked.add(new Row(e,pin && s.pinned(now),rank));
+            ranked.add(new Row(e,active,rank));
         }
         ranked.sort(Comparator.comparing(Row::pinned).thenComparingLong(Row::rank).reversed());
         var result=ranked.stream().map(Row::e).toList();
-        if(v.tab==Tab.ALL)cache=new Ranking(found,result,expires);
-        if(search!=null && result.size()<=20000)searches.put(search.getKey(),new Ranking(search.getValue(),result,expires));
-        return result;
+        var ranking=new Ranking(search==null?found:search.getValue(),result,expires,pinned);
+        if(v.tab==Tab.ALL)cache=ranking;
+        if(search!=null && result.size()<=20000)searches.put(search.getKey(),ranking);
+        return ranking;
     }
     private void categoryInput(Player p,List<DialogInput> inputs,String selected,boolean search){
         var types=CategoryManager.getCategories();

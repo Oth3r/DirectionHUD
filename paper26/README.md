@@ -1,4 +1,6 @@
-# JiuJiuwarp 2.1.9+26.2
+# JiuJiuwarp 2.1.10+26.2
+
+全服坐标按实际置顶数量分页。有置顶的页面首排 7 格为置顶，下面 21 格为普通坐标。置顶排用完后恢复每页 28 格。更新 paper26/ce/jj_coords_261218_c19936a 里的 menu.json 和 places.png 并重发客户端包。旧资源环境可临时关闭 features.pin-section。
 
 地标头颅的中文置顶标签复用现有 nameplates:default、jiujiu_island_arrival_20261117:icons 和 jj_coords_261218_c19936a:menu。旧版默认「置顶」自动显示为「置顶卡」。缺少字体时在 landmarks.yml 设置 features.pin-card 为 false，使用文字。其他自定义标签沿用原文。仅改变显示，无新物品或资源包。
 

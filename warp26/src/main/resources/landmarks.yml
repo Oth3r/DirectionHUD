@@ -20,6 +20,8 @@ features:
   pin: true
   # 中文置顶标签使用已有的粉底团子字形。缺少配套字体时设为 false，改用文字，不影响置顶功能。
   pin-card: true
+  # 全服坐标分区。需要新版 menu.json 和 places.png；关闭后恢复连续排列，置顶仍优先。
+  pin-section: true
   teleport: true
   command-teleport: true
   pre-commands: true

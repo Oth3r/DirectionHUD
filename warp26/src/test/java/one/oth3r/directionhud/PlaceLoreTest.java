@@ -76,6 +76,39 @@ class PlaceLoreTest {
         }
         assertTrue(TEXT.serialize(PlaceBoard.placeName(e,"置顶",126,false)).matches("海湾 +\\[置顶卡\\]"));
     }
+    @Test void pinnedAndOrdinaryRowsAreSeparatedOnTheFirstPage(){
+        var first=PlaceBoard.layout(28,2,0,true);
+        assertEquals(2,first.count());
+        assertEquals(2,first.pinCount());
+        assertEquals(0,first.index(0));
+        assertEquals(1,first.index(1));
+        assertEquals(-1,first.index(2));
+        assertEquals(2,first.index(7));
+        assertEquals(22,first.index(27));
+        var second=PlaceBoard.layout(29,2,1,true);
+        assertEquals(2,second.count());
+        assertEquals(23,second.index(0));
+        assertEquals(-1,second.index(27));
+    }
+    @Test void manyPinnedEntriesStayInTheirOwnTopRow(){
+        var page=PlaceBoard.layout(40,10,0,true);
+        assertEquals(2,page.count());
+        assertEquals(0,page.index(0));
+        assertEquals(6,page.index(6));
+        assertEquals(10,page.index(7));
+        var ordinary=PlaceBoard.layout(40,10,1,true);
+        assertEquals(7,ordinary.index(0));
+        assertEquals(31,ordinary.index(7));
+        assertEquals(39,ordinary.index(15));
+        assertEquals(-1,ordinary.index(16));
+        assertEquals(-1,ordinary.index(27));
+    }
+    @Test void sectionSwitchKeepsTheExistingContinuousGrid(){
+        var page=PlaceBoard.layout(29,2,0,false);
+        assertFalse(page.split());
+        assertEquals(0,page.index(0));
+        assertEquals(27,page.index(27));
+    }
     @Test void emptyDescriptionHasNoEmptyParagraph(){
         var e=new SharedPlaces.Place(UUID.randomUUID(),UUID.randomUUID(),"Krypton_QG","云海","", "PLAYER_HEAD","hidden",1,2,3,true,1);
         var title=PlaceBoard.placeName(e,"置顶",126,false);
