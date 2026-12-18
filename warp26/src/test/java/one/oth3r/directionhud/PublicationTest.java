@@ -13,9 +13,12 @@ import static org.junit.jupiter.api.Assertions.*;
 class PublicationTest {
     @Test void onlyTheViewButtonHasAnActionAndItContainsNoPlayerText(){
         var notice=new Publication(27,123456L,"Krypton_QG","/op @a <red>");
-        var line=notice.message("[地标]","发布了","查看");
-        assertEquals("[地标] Krypton_QG 发布了 「/op @a <red>」 [查看]",
+        var line=notice.message(true,"发现新地标","来自","去看看");
+        assertEquals(Character.toString(0xF7C21)+"\uF809 发现新地标 「/op @a <red>」  来自 Krypton_QG  [去看看]",
                 PlainTextComponentSerializer.plainText().serialize(line));
+        assertEquals("minecraft:default",line.font().asString());
+        assertEquals("New landmark 「/op @a <red>」  by Krypton_QG  [View]",
+                PlainTextComponentSerializer.plainText().serialize(notice.message(false,"New landmark","by","View")));
         assertNull(line.clickEvent());
         for(var part:line.children().subList(0,line.children().size()-1))assertNull(part.clickEvent());
         var event=line.children().getLast().clickEvent();

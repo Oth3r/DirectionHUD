@@ -3,6 +3,8 @@ features:
   publish: true
   # 新建公开地标成功后发全服公告，点击查看详情。编辑、导入和失败不公告。
   announce-publish: true
+  # 使用已有的 CE 动态小喇叭。没有 jj_notice_cat_261204 和配套着色器时关闭此项。
+  notice-speaker: true
   # 使用配套 CE 地标图标字体；没有安装配套资源可设 false，回退为文字和星号。
   stat-icons: true
   edit: true
@@ -54,10 +56,10 @@ messages:
   zh:
     type-label: "坐标类型："
     author-label: "发布玩家："
-    # 公告按前缀、玩家、动词、地标名、查看按钮组合，按钮自动添加方括号。
-    notice-prefix: "[地标]"
-    notice-published: "发布了"
-    notice-view: "查看"
+    # 公告按标题、地标名、来源、玩家、查看按钮组合，按钮自动添加方括号。
+    notice-title: "发现新地标"
+    notice-from: "来自"
+    notice-button: "去看看"
     travel: "传送"
     edit: "编辑"
     delete: "删除"
@@ -121,9 +123,9 @@ messages:
   en:
     type-label: "Type: "
     author-label: "Published by: "
-    notice-prefix: "[Landmark]"
-    notice-published: "published"
-    notice-view: "View"
+    notice-title: "New landmark"
+    notice-from: "by"
+    notice-button: "View"
     travel: "Travel"
     edit: "Edit"
     delete: "Delete"

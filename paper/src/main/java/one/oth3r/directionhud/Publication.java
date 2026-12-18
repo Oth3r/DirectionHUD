@@ -21,16 +21,23 @@ record Publication(int id,long created,String author,String name) {
         if(w==null || w.getAccess()!=Access.PUBLIC || !added.owner().equals(w.getOwner()))return null;
         return new Publication(w.getId(),w.getCreated(),added.author(),added.name());
     }
+    // Existing CE animated speaker plus its -10 px advance correction.
+    private static final Component SPEAKER=text(Character.toString(0xF7C21)+"\uF809 ",0xffffff)
+            .font(Key.key("minecraft:default"));
+
     Component message(Player p){
-        return message(Landmarks.loreText(p,"notice-prefix","[地标]","[Landmark]"),
-                Landmarks.loreText(p,"notice-published","发布了","published"),
-                Landmarks.loreText(p,"notice-view","查看","View"));
+        return message(Landmarks.on("notice-speaker") && p.hasResourcePack(),
+                Landmarks.loreText(p,"notice-title","发现新地标","New landmark"),
+                Landmarks.loreText(p,"notice-from","来自","by"),
+                Landmarks.loreText(p,"notice-button","去看看","View"));
     }
-    Component message(String prefix,String verb,String view){
-        return text(prefix+" ",0xA2E4DD)
-                .append(text(author,0xFFDE99)).append(text(" "+verb+" ",0xDBE7F4))
+    Component message(boolean speaker,String title,String from,String view){
+        return (speaker?SPEAKER:Component.empty())
+                .append(text(title+" ",0xFFDE99))
                 .append(text("「"+name+"」",0xffffff))
-                .append(text(" ["+view+"]",0xA2E4DD)
+                .append(text("  "+from+" ",0xB2A9C8))
+                .append(text(author,0xA2E4DD))
+                .append(text("  ["+view+"]",0xFFDE99)
                         .clickEvent(ClickEvent.custom(Key.key("jjwarp",PREFIX+id+"/"+created))));
     }
 
