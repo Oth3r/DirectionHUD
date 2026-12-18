@@ -45,10 +45,17 @@ public final class Landmarks {
     static int price(String key){return Math.clamp(cfg.getInt(key),0,100000000);}
     static int voteSeconds(){return Math.clamp(cfg.getInt("vote-cooldown-seconds",30),0,3600);}
     static int resetDays(){return Math.clamp(cfg.getInt("reset-days"),0,3650);}
-    static String msg(Player p,String key){
+    private static String language(Player p){
         String lang=cfg.getString("language","zh");
         if("auto".equals(lang))lang=p.locale().getLanguage().equals("zh")?"zh":"en";
-        return cfg.getString("messages."+lang+"."+key,cfg.getString("messages.zh."+key,key));
+        return lang;
+    }
+    static String loreText(Player p,String key,String zh,String en){
+        String lang=language(p);
+        return cfg.getString("messages."+lang+"."+key,"en".equals(lang)?en:zh);
+    }
+    static String msg(Player p,String key){
+        return cfg.getString("messages."+language(p)+"."+key,cfg.getString("messages.zh."+key,key));
     }
     static boolean inside(Player p){
         if(!cfg.getBoolean("dominion-only"))return true;

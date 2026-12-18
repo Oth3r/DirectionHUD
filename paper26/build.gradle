@@ -1,5 +1,5 @@
 plugins { id 'base' }
-version = '2.1.3+26.2'
+version = '2.1.4+26.2'
 tasks.register('mergedJar', Exec) {
     workingDir rootProject.projectDir.parentFile
     commandLine System.getProperty('os.name').startsWith('Windows') ? 'mvn.cmd' : 'mvn',

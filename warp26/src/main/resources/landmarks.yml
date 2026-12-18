@@ -94,6 +94,9 @@ messages:
     detail: 详情
     pin: 置顶 7 天
     pinned: 置顶中
+    # 悬浮标题自动加方括号；详情提示自动带上 Shift 和左键。
+    lore-badge: 置顶
+    lore-detail: 查看详情
     up: 顶
     down: 踩
     back: 返回
@@ -150,6 +153,8 @@ messages:
     detail: Details
     pin: Pin for 7 days
     pinned: Pinned
+    lore-badge: Pinned
+    lore-detail: View details
     up: Upvote
     down: Downvote
     back: Back

@@ -258,9 +258,45 @@ final class PlaceBoard implements Listener, AutoCloseable {
         return Component.empty().font(Key.key("minecraft:default"))
                 .append(text(right?"\ue001":"\ue000",0xffffff).font(MOUSE)).append(text(" "+what,color));
     }
-    static Component placeName(Place e,String badge){
+    private static int advance(int cp){
+        if(cp>127)return 9;
+        if(cp==' ')return 4;
+        if("i.,!:'|".indexOf(cp)>=0)return 2;
+        if("l`".indexOf(cp)>=0)return 3;
+        if("[](){}ftI".indexOf(cp)>=0)return 4;
+        return cp=='@'?7:6;
+    }
+    private static int width(String s,boolean bold){
+        int total=0;
+        for(int i=0;i<s.length();){
+            int cp=s.codePointAt(i);
+            total+=advance(cp)+(bold?1:0);
+            i+=Character.charCount(cp);
+        }
+        return total;
+    }
+    static Component placeName(Place e,String badge,int limit){
         Component title=text(e.name(),0xffffff).decorate(TextDecoration.BOLD);
-        return badge.isEmpty()?title:title.append(text("  "+badge,GOLD).decoration(TextDecoration.BOLD,false));
+        if(badge.isBlank())return title;
+        String tag="["+badge+"]";
+        int gap=Math.max(2,(limit-width(e.name(),true)-width(tag,false))/4);
+        return title.append(text(" ".repeat(gap)+tag,GOLD).decoration(TextDecoration.BOLD,false));
+    }
+    static List<Component> loreBody(Place e,String category,int limit,Component statistics){
+        var lines=new ArrayList<Component>(12);
+        lines.add(byline(category,e.author()));
+        lines.add(Component.empty());
+        if(!e.note().isBlank()){
+            description(lines,e.note().strip(),limit);
+            lines.add(Component.empty());
+        }
+        if(statistics!=null){
+            // A single continuous rule in the default font; no bitmap or custom glyph required.
+            lines.add(text(" ".repeat(limit/4),0x645775).decorate(TextDecoration.STRIKETHROUGH));
+            lines.add(statistics);
+            lines.add(Component.empty());
+        }
+        return lines;
     }
     static Component byline(String type,String author){
         return type.isBlank()?text(author,GRAY):text(type,MINT).append(text("  ·  "+author,GRAY));
@@ -285,7 +321,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
             int start=0,width=0;
             for(int i=0;i<paragraph.length();){
                 int cp=paragraph.codePointAt(i);
-                int advance=cp>127?9:" il.,!:'|".indexOf(cp)>=0?4:"@~".indexOf(cp)>=0?8:6;
+                int advance=advance(cp);
                 if(width+advance>limit){
                     lines.add(text(paragraph.substring(start,i),0xffffff).decoration(TextDecoration.BOLD,false));
                     start=i;
@@ -321,25 +357,24 @@ final class PlaceBoard implements Listener, AutoCloseable {
         item.setData(DataComponentTypes.PROFILE,head);
         var warp=WarpBridge.resolve(e);
         var score=HeatStore.get(e);
-        String badge=Landmarks.on("pin") && score.pinned(System.currentTimeMillis())?msg(p,"pinned"):"";
+        int limit=Landmarks.loreWidth();
+        String badge=Landmarks.on("pin") && score.pinned(System.currentTimeMillis())?Landmarks.loreText(p,"lore-badge","置顶","Pinned"):"";
         var category=warp!=null && Landmarks.on("categories")?warp.getCategory():null;
-        List<Component> lines=new ArrayList<>(7);
-        lines.add(byline(category==null?"":category.formatted(),e.author()));
-        description(lines,e.note(),Landmarks.loreWidth());
-        if(warp!=null)lines.add(stats(msg(p,"visits"),warp.getVisits(),msg(p,"heat"),
-                Landmarks.on("voting")?score.heat():0,Landmarks.on("rating")?warp.getRating():0));
+        Component statistics=warp==null?null:stats(msg(p,"visits"),warp.getVisits(),msg(p,"heat"),
+                Landmarks.on("voting")?score.heat():0,Landmarks.on("rating")?warp.getRating():0);
+        List<Component> lines=loreBody(e,category==null?"":category.formatted(),limit,statistics);
         if(tab==Tab.MINE){
             lines.add(mouse(false,msg(p,"edit"),MINT).append(text("   ",WHITE)).append(mouse(true,msg(p,"delete"),0xffa4ab)));
         }else{
             Component primary=mouse(false,msg(p,details?"detail":"travel"),MINT);
             if(Landmarks.on("favorites"))primary=primary.append(text("   ",WHITE)).append(mouse(true,msg(p,starred?"unfav":"fav"),GOLD));
             lines.add(primary);
-            if(!details)lines.add(text("Shift + "+msg(p,"left")+" · "+msg(p,"detail"),GRAY));
+            if(!details)lines.add(text("Shift + "+msg(p,"left")+" "+Landmarks.loreText(p,"lore-detail","查看详情","View details"),0xA597B3));
             if(!e.owner().equals(p.getUniqueId()) && p.hasPermission("jjcoor.moderate"))
-                lines.add(text("Shift + "+msg(p,"right"),GRAY));
+                lines.add(text("Shift + "+msg(p,"right"),0xA597B3));
         }
         item.editMeta(m->{
-            m.displayName(placeName(e,badge));
+            m.displayName(placeName(e,badge,limit));
             m.lore(lines);
             m.addItemFlags(org.bukkit.inventory.ItemFlag.values());
         });

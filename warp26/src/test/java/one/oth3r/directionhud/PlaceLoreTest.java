@@ -20,13 +20,30 @@ class PlaceLoreTest {
         }
     }
 
-    @Test void compactMineTooltip(){
+    @Test void emptyDescriptionHasNoEmptyParagraph(){
         var e=new SharedPlaces.Place(UUID.randomUUID(),UUID.randomUUID(),"Krypton_QG","云海","", "PLAYER_HEAD","hidden",1,2,3,true,1);
-        var title=PlaceBoard.placeName(e,"置顶中");
-        assertEquals("云海  置顶中",TEXT.serialize(title));
+        var title=PlaceBoard.placeName(e,"置顶",126);
+        assertTrue(TEXT.serialize(title).matches("云海 {10,}\\[置顶\\]"));
+        assertEquals("云海",TEXT.serialize(PlaceBoard.placeName(e,"",126)));
+        assertEquals(TextDecoration.State.FALSE,title.children().getLast().decoration(TextDecoration.BOLD));
+        var stats=PlaceBoard.stats("访问",2,"热度",0,0);
+        var lines=PlaceBoard.loreBody(e,"建筑",126,stats);
+        assertEquals(List.of("建筑  ·  Krypton_QG","","","访问 2",""),lines.stream().map(TEXT::serialize).map(String::strip).toList());
+        assertEquals(TextDecoration.State.TRUE,lines.get(2).decoration(TextDecoration.STRIKETHROUGH));
         assertEquals(TextDecoration.State.TRUE,title.decoration(TextDecoration.BOLD));
         assertEquals("建筑  ·  Krypton_QG",TEXT.serialize(PlaceBoard.byline("建筑",e.author())));
         assertEquals("访问 2",TEXT.serialize(PlaceBoard.stats("访问",2,"热度",0,0)));
         assertEquals("访问 2   热度 -1   ★ 4.8",TEXT.serialize(PlaceBoard.stats("访问",2,"热度",-1,4.78f)));
+    }
+    @Test void pinnedListingKeepsNameAndSeparatesTextStatsAndActions(){
+        String name="云".repeat(18);
+        var e=new SharedPlaces.Place(UUID.randomUUID(),UUID.randomUUID(),"Krypton_QG",name,"欢迎参观\n"+"1".repeat(26),
+                "PLAYER_HEAD","hidden",1,2,3,true,1);
+        assertEquals(name+"  [置顶]",TEXT.serialize(PlaceBoard.placeName(e,"置顶",126)));
+        var lines=PlaceBoard.loreBody(e,"建筑",126,PlaceBoard.stats("访问",2,"热度",12,4.8f));
+        assertEquals(List.of("建筑  ·  Krypton_QG","","欢迎参观","1".repeat(21),"11111","","","访问 2   热度 12   ★ 4.8",""),
+                lines.stream().map(TEXT::serialize).map(String::strip).toList());
+        assertEquals(TextDecoration.State.TRUE,lines.get(6).decoration(TextDecoration.STRIKETHROUGH));
+        assertEquals(1,lines.stream().filter(row->row.decoration(TextDecoration.STRIKETHROUGH)==TextDecoration.State.TRUE).count());
     }
 }
