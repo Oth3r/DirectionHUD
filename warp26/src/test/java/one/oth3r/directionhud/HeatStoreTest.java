@@ -9,11 +9,11 @@ class HeatStoreTest {
     @Test void voteAndPinBoundaries(){
         long day=TimeUnit.DAYS.toMillis(1);
         var pinned=HeatStore.ZERO.change("up",1).change("pin",day);
-        assertEquals(8*day,pinned.until());
-        assertTrue(pinned.pinned(8*day-1));
-        assertThrows(IllegalArgumentException.class,()->pinned.change("pin",8*day-1));
-        assertFalse(pinned.pinned(8*day));
-        assertEquals(15*day,pinned.change("pin",8*day).until());
+        assertEquals(4*day,pinned.until());
+        assertTrue(pinned.pinned(4*day-1));
+        assertThrows(IllegalArgumentException.class,()->pinned.change("pin",4*day-1));
+        assertFalse(pinned.pinned(4*day));
+        assertEquals(7*day,pinned.change("pin",4*day).until());
         assertEquals(0,pinned.change("down",day).heat());
         assertThrows(IllegalArgumentException.class,()->pinned.change("bad",day));
     }

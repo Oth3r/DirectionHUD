@@ -45,6 +45,11 @@ final class PlaceBoard implements Listener, AutoCloseable {
     private static final int MINT=0xA2E4DD, GOLD=0xFFDE99, GRAY=0xB2A9C8, WHITE=0xDBE7F4;
     private static final Key FONT=Key.key("jj_coords_261218_c19936a:menu");
     private static final Key MOUSE=Key.key("jiujiu_mouse_20261118:icons");
+    private static final Key MARKS=Key.key("jj_warp_marks_261218_6d91c2:stats");
+    private static final Component PAW=mark("\ue001"), FLAME=mark("\ue002"), STAR=mark("\ue003");
+    private static Component mark(String code){
+        return text(code,0xffffff).font(MARKS).append(Component.space().font(Key.key("minecraft:default")));
+    }
     private final DirectionHUD plugin;
     final CoordinateSettings settings;
     private final SharedPlaces store;
@@ -283,9 +288,9 @@ final class PlaceBoard implements Listener, AutoCloseable {
         int gap=Math.max(2,(limit-width(e.name(),true)-width(tag,false))/4);
         return title.append(text(" ".repeat(gap)+tag,GOLD).decoration(TextDecoration.BOLD,false));
     }
-    static List<Component> loreBody(Place e,String category,int limit,Component statistics){
-        var lines=new ArrayList<Component>(12);
-        lines.add(byline(category,e.author()));
+    static List<Component> loreBody(Place e,List<Component> labels,int limit,Component statistics){
+        var lines=new ArrayList<Component>(13);
+        lines.addAll(labels);
         lines.add(Component.empty());
         if(!e.note().isBlank()){
             description(lines,e.note().strip(),limit);
@@ -299,19 +304,36 @@ final class PlaceBoard implements Listener, AutoCloseable {
         }
         return lines;
     }
-    static Component byline(String type,String author){
-        return type.isBlank()?text(author,GRAY):text(type,MINT).append(text("  ·  "+author,GRAY));
+    static List<Component> labels(String category,String author,String typeLabel,String authorLabel){
+        Component owner=text(authorLabel,GRAY).append(text(author,WHITE));
+        if(category.isBlank())return List.of(owner);
+        return List.of(text(typeLabel,GRAY).append(text(category,MINT)),owner);
+    }
+    private static List<Component> labels(Player p,Warp warp,String author){
+        var category=warp!=null && Landmarks.on("categories")?warp.getCategory():null;
+        return labels(category==null?"":category.formatted(),author,
+                Landmarks.loreText(p,"type-label","坐标类型：","Type: "),
+                Landmarks.loreText(p,"author-label","发布玩家：","Published by: "));
     }
     private static Component stats(Player p,Warp warp,HeatStore.Score score){
-        return stats(msg(p,"visits"),warp.getVisits(),
+        return stats(Landmarks.on("stat-icons") && p.hasResourcePack(),msg(p,"visits"),warp.getVisits(),
                 Landmarks.on("voting")?msg(p,"heat"):null,score.heat(),
                 Landmarks.on("rating")?Landmarks.loreText(p,"unrated","暂无评分","Not rated"):null,warp.getRating());
     }
     // Only a disabled feature has a null label. Zero is a valid heat value.
-    static Component stats(String visits,int count,String heat,long score,String unrated,float stars){
-        Component row=text(visits+" ",GRAY).append(text(Integer.toString(count),WHITE));
-        if(heat!=null)row=row.append(text("   "+heat+" ",GRAY)).append(text(Long.toString(score),score<0?0xffa4ab:score>0?MINT:WHITE));
-        if(unrated!=null)row=row.append(text("   ★ "+(stars>0?String.valueOf(Math.round(stars*10)/10.0):unrated),GOLD));
+    static Component stats(boolean icons,String visits,int count,String heat,long score,String unrated,float stars){
+        Component row=Component.empty();
+        if(icons)row=row.append(PAW);
+        row=row.append(text(visits+" ",GRAY)).append(text(Integer.toString(count),WHITE));
+        if(heat!=null){
+            row=row.append(text(icons?"  ":"   ",WHITE));
+            if(icons)row=row.append(FLAME);
+            row=row.append(text(heat+" ",GRAY)).append(text(Long.toString(score),score<0?0xffa4ab:score>0?MINT:WHITE));
+        }
+        if(unrated!=null){
+            row=row.append(icons?text("  ",WHITE).append(STAR):text("   ★ ",GOLD));
+            row=row.append(text(stars>0?String.valueOf(Math.round(stars*10)/10.0):unrated,GOLD));
+        }
         return row;
     }
     static String cleanNote(String value){
@@ -366,9 +388,8 @@ final class PlaceBoard implements Listener, AutoCloseable {
         var score=HeatStore.get(e);
         int limit=Landmarks.loreWidth();
         String badge=Landmarks.on("pin") && score.pinned(System.currentTimeMillis())?Landmarks.loreText(p,"lore-badge","置顶","Pinned"):"";
-        var category=warp!=null && Landmarks.on("categories")?warp.getCategory():null;
         Component statistics=warp==null?null:stats(p,warp,score);
-        List<Component> lines=loreBody(e,category==null?"":category.formatted(),limit,statistics);
+        List<Component> lines=loreBody(e,labels(p,warp,e.author()),limit,statistics);
         if(tab==Tab.MINE){
             lines.add(mouse(false,msg(p,"edit"),MINT).append(text("   ",WHITE)).append(mouse(true,msg(p,"delete"),0xffa4ab)));
         }else{
@@ -420,6 +441,14 @@ final class PlaceBoard implements Listener, AutoCloseable {
         var refresh=track(id);
         store.submit(p,change,added,unit.equals("u")?Landmarks.price("publish-u"):price,wallet,unit,category,target,err->{
             saving.remove(id);
+            if(added!=null && err==null && !closed && Landmarks.on("announce-publish")){
+                try{
+                    Publication notice=Publication.committed(added,err);
+                    if(notice!=null)announce(notice);
+                }catch(RuntimeException failure){
+                    if(!closed)plugin.getLogger().warning("地标已保存，公告发送失败："+failure);
+                }
+            }
             Player viewer=session.get();
             if(viewer!=null)later(viewer,()->{
                 boolean current=requests.remove(id,refresh);
@@ -429,6 +458,18 @@ final class PlaceBoard implements Listener, AutoCloseable {
                 if(current && screen.get()==viewer.getOpenInventory().getTopInventory() && !prompts.containsKey(id))
                     show(viewer,view);
             });
+        });
+    }
+    private void announce(Publication notice){
+        if(closed || !plugin.isEnabled())return;
+        Bukkit.getGlobalRegionScheduler().run(plugin,task->{
+            if(closed || !plugin.isEnabled())return;
+            for(Player recipient:Bukkit.getOnlinePlayers()){
+                recipient.getScheduler().run(plugin,t->{
+                    if(!closed && plugin.isEnabled() && recipient.isOnline())
+                        recipient.sendMessage(notice.message(recipient));
+                },null);
+            }
         });
     }
     private static SingleOptionDialogInput.OptionEntry pick(String key,String name,boolean current){
@@ -492,13 +533,12 @@ final class PlaceBoard implements Listener, AutoCloseable {
     private static Component summary(Player p,Place e){
         var w=WarpBridge.resolve(e);
         if(w==null)return Component.empty();
-        List<String> parts=new ArrayList<>();
         var score=HeatStore.get(e);
-        if(Landmarks.on("pin") && score.pinned(System.currentTimeMillis()))parts.add(msg(p,"pinned"));
-        var category=w.getCategory();
-        if(Landmarks.on("categories") && category!=null)parts.add(category.formatted());
-        Component row=stats(p,w,score);
-        return parts.isEmpty()?row:text(String.join(" · ",parts),MINT).appendNewline().append(row);
+        Component body=Component.empty();
+        if(Landmarks.on("pin") && score.pinned(System.currentTimeMillis()))
+            body=body.append(text(msg(p,"pinned"),GOLD)).appendNewline();
+        for(Component label:labels(p,w,e.author()))body=body.append(label).appendNewline();
+        return body.append(stats(p,w,score));
     }
     private void promote(Player p,View view,Place e,String action){
         int cost=Landmarks.price(action+"-j");
@@ -666,6 +706,15 @@ final class PlaceBoard implements Listener, AutoCloseable {
         if(!id.namespace().equals("jjwarp") || !(event.getCommonConnection() instanceof PlayerGameConnection conn))return;
         Player p=conn.getPlayer();
         UUID user=p.getUniqueId();
+        if(id.value().startsWith(Publication.PREFIX)){
+            later(p,()->{
+                if(!WarpBridge.ready || !Landmarks.on("announce-publish"))return;
+                Warp target=Publication.resolve(id.value());
+                if(target==null){error(p,"该地标已下架或不存在。");return;}
+                ask(p,new View(Tab.ALL),Action.DETAIL,WarpBridge.place(target));
+            });
+            return;
+        }
         if(id.value().startsWith("settings/")){settings.response(p,event);return;}
         Prompt a=prompts.get(user);
         if(a==null)return;

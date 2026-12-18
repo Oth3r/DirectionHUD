@@ -18,7 +18,7 @@ public final class HeatStore {
                 case "down" -> new Score(Math.subtractExact(heat,1),until);
                 case "pin" -> {
                     if(pinned(now))throw new IllegalArgumentException("置顶还未到期。");
-                    yield new Score(heat,now+TimeUnit.DAYS.toMillis(7));
+                    yield new Score(heat,now+TimeUnit.DAYS.toMillis(3));
                 }
                 default -> throw new IllegalArgumentException("无效操作。");
             };

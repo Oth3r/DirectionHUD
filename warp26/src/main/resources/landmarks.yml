@@ -1,6 +1,10 @@
 # 地标功能；改动后重启。旧 config.yml 继续控制 J 点价格、数量、禁用世界、音效。
 features:
   publish: true
+  # 新建公开地标成功后发全服公告，点击查看详情。编辑、导入和失败不公告。
+  announce-publish: true
+  # 使用配套 CE 地标图标字体；没有安装配套资源可设 false，回退为文字和星号。
+  stat-icons: true
   edit: true
   delete: true
   favorites: true
@@ -23,8 +27,8 @@ up-j: 10
 down-j: 10
 # 每名玩家顶、踩共用的冷却秒数；成功后开始，0 关闭，最大 3600。
 vote-cooldown-seconds: 30
-# 每次购买七天，未到期不能重复购买；0 表示不开放。
-pin-j: 500
+# 每次购买三天，未到期不能重复购买；0 表示不开放。
+pin-j: 200
 # 定时清理热度、访问量的周期天数；0 不清理，保留收藏、评分及未过期置顶。
 reset-days: 0
 # 所有传送免费。权限组可用 jjwarp.limit.数量、jjwarp.limit.unlimited 调整上限。
@@ -48,6 +52,12 @@ warpErrorCommand: []
 language: zh
 messages:
   zh:
+    type-label: "坐标类型："
+    author-label: "发布玩家："
+    # 公告按前缀、玩家、动词、地标名、查看按钮组合，按钮自动添加方括号。
+    notice-prefix: "[地标]"
+    notice-published: "发布了"
+    notice-view: "查看"
     travel: "传送"
     edit: "编辑"
     delete: "删除"
@@ -66,7 +76,7 @@ messages:
     note: "简介（选填）"
     location: "将当前位置公开给全服玩家"
     required: "请填写坐标名称。"
-    pininfo: "购买后置顶 7 天"
+    pininfo: "购买后置顶 3 天"
     gain: "地标热度 +1"
     loss: "地标热度 −1"
     invalid: "当前位置不能发布。"
@@ -94,7 +104,7 @@ messages:
     unrated: 暂无评分
     stars: 评分
     detail: 详情
-    pin: 置顶 7 天
+    pin: 置顶 3 天
     pinned: 置顶中
     # 悬浮标题自动加方括号；详情提示自动带上 Shift 和左键。
     lore-badge: 置顶
@@ -109,6 +119,11 @@ messages:
     rule: 仅供展示建筑。共享资源并开放掉落物拾取权限让萌新获利，系统将清空岛屿。
     style: 名称与简介统一白色，名称加粗。
   en:
+    type-label: "Type: "
+    author-label: "Published by: "
+    notice-prefix: "[Landmark]"
+    notice-published: "published"
+    notice-view: "View"
     travel: "Travel"
     edit: "Edit"
     delete: "Delete"
@@ -127,7 +142,7 @@ messages:
     note: "Description (optional)"
     location: "Publish your current location"
     required: "Enter a name."
-    pininfo: "Pin this listing for 7 days"
+    pininfo: "Pin this listing for 3 days"
     gain: "Heat +1"
     loss: "Heat −1"
     invalid: "This location is not available."
@@ -154,7 +169,7 @@ messages:
     unrated: Not rated
     stars: Rating
     detail: Details
-    pin: Pin for 7 days
+    pin: Pin for 3 days
     pinned: Pinned
     lore-badge: Pinned
     lore-detail: View details

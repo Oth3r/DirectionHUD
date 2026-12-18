@@ -1,0 +1,13 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "jj_warp_marks_261218_6d91c2:ui/stat_marks.png",
+      "ascent": 9,
+      "height": 12,
+      "chars": [
+        "\ue001\ue002\ue003"
+      ]
+    }
+  ]
+}
