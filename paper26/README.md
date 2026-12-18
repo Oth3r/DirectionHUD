@@ -1,4 +1,6 @@
-# JiuJiuwarp 2.1.10+26.2
+# JiuJiuwarp 2.1.11+26.2
+
+顶踩在确认页显示共用的冷却时间，冷却中再次操作显示剩余整秒（向上取整）。沿用 vote-cooldown-seconds。已有 landmarks.yml 需要设置 features.rating 为 false 才会隐藏星级和评分按钮，历史记录保留。
 
 全服坐标按实际置顶数量分页。有置顶的页面首排 7 格为置顶，下面 21 格为普通坐标。置顶排用完后恢复每页 28 格。更新 paper26/ce/jj_coords_261218_c19936a 里的 menu.json 和 places.png 并重发客户端包。旧资源环境可临时关闭 features.pin-section。
 

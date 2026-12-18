@@ -51,6 +51,21 @@ class WarpMessagesTest {
         assertEquals(0xFFA4AB,error.color().value());
     }
 
+    @Test void voteCooldownRoundsUpAndUsesExistingHint() {
+        long end=93000L;
+        assertEquals(30,SharedPlaces.secondsLeft(end,63000));
+        assertEquals(18,SharedPlaces.secondsLeft(end,75001));
+        assertEquals(2,SharedPlaces.secondsLeft(end,91999));
+        assertEquals(1,SharedPlaces.secondsLeft(end,92000));
+        assertEquals(1,SharedPlaces.secondsLeft(end,92999));
+        assertEquals(0,SharedPlaces.secondsLeft(end,93000));
+        assertEquals(0,SharedPlaces.secondsLeft(end,93001));
+        assertEquals(0,SharedPlaces.secondsLeft(0,63000));
+        assertEquals("! 顶踩冷却还剩 18 秒",plain(WarpMessages.line(true,
+                WarpMessages.cooldown("顶踩冷却还剩 %s 秒",SharedPlaces.secondsLeft(end,75001)))));
+        assertEquals("顶踩共用 30 秒冷却",plain(WarpMessages.cooldown("顶踩共用 %s 秒冷却",30)));
+    }
+
     @Test void cooldownHighlightsActualTimeAndPreservesOtherLanguages() {
         assertEquals("请等待 3 秒后再传送",plain(WarpMessages.cooldown("传送冷却还剩 %s 秒。",3)));
         assertEquals("Wait 1 seconds",plain(WarpMessages.cooldown("Wait %s seconds",1)));

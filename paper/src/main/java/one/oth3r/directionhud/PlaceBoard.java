@@ -607,6 +607,11 @@ final class PlaceBoard implements Listener, AutoCloseable {
         for(Component label:labels(p,w,e.author()))body=body.append(label).appendNewline();
         return body.append(stats(p,w,score));
     }
+    private void voteWait(Player p,long remaining){
+        sound(p,"error");
+        WarpMessages.chat(p,WarpMessages.cooldown(Landmarks.loreText(p,"vote-remaining",
+                "顶踩冷却还剩 %s 秒","Vote cooldown: %s s remaining"),remaining));
+    }
     private void promote(Player p,View view,Place e,String action){
         int cost=Landmarks.price(action+"-j");
         UUID id=p.getUniqueId();
@@ -615,11 +620,12 @@ final class PlaceBoard implements Listener, AutoCloseable {
         }
         var weak=new java.lang.ref.WeakReference<>(p);
         var refresh=track(id);
-        store.promote(id,e,action,cost,wallet,err->{
+        store.promote(id,e,action,cost,wallet,(err,remaining)->{
             saving.remove(id);
             var player=weak.get();
             if(player!=null)later(player,()->{
                 boolean current=requests.remove(id,refresh);
+                if(remaining>0){voteWait(player,remaining);return;}
                 if(err!=null){error(player,err);return;}
                 sound(player,"success");
                 WarpMessages.bar(player,text(msg(player,"done"),MINT).append(text(" · −"+cost+" J",GOLD)));
@@ -686,6 +692,10 @@ final class PlaceBoard implements Listener, AutoCloseable {
             default -> null;
         };
         if(feature!=null && !Landmarks.on(feature)){error(p,msg(p,"disabled"));return;}
+        if(action==Action.UP || action==Action.DOWN){
+            long remaining=store.voteRemaining(p.getUniqueId());
+            if(remaining>0){voteWait(p,remaining);return;}
+        }
         String token=UUID.randomUUID().toString();
         String key=action.name().toLowerCase(Locale.ROOT);
         String title=switch(action){
@@ -727,6 +737,10 @@ final class PlaceBoard implements Listener, AutoCloseable {
         }else if(action==Action.PIN || action==Action.UP || action==Action.DOWN){
             int cost=Landmarks.price(key+"-j");
             body.add(DialogBody.plainMessage(text(action==Action.PIN?msg(p,"pininfo"):action==Action.UP?msg(p,"gain"):msg(p,"loss"),WHITE)));
+            int seconds=Landmarks.voteSeconds();
+            if(action!=Action.PIN && seconds>0)
+                body.add(DialogBody.plainMessage(WarpMessages.cooldown(Landmarks.loreText(p,"vote-shared",
+                        "顶踩共用 %s 秒冷却","Both votes share a %s s cooldown"),seconds)));
             buttons.add(option(token,"ok",msg(p,"confirm")+" "+cost+" J",GOLD));
         }else if(action==Action.DELETE){
             body.add(DialogBody.plainMessage(text(msg(p,"deltext").replace("%s",e.name()),GOLD)));

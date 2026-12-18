@@ -20,6 +20,25 @@ class SettlementTest {
         when(wallet.available("u")).thenReturn(true);
         return new SharedPlaces(root.resolve("places.json"),Logger.getAnonymousLogger());
     }
+    @Test void bothVotesShareTheWriterGuardButPinAndOtherPlayersDoNot()throws Exception{
+        try(var b=board()){
+            var place=new SharedPlaces.Place(target,UUID.randomUUID(),"System","Test","","PLAYER_HEAD","world",0,70,0,true,1);
+            b.startVoteCooldown(player,0);
+            assertEquals(0,b.voteRemaining(player));
+            b.startVoteCooldown(player,30);
+            assertEquals(0,b.voteRemaining(place.owner()));
+            for(String action:java.util.List.of("up","down","pin")){
+                var result=new java.util.concurrent.CompletableFuture<Long>();
+                b.promote(player,place,action,10,wallet,(error,seconds)->result.complete(seconds));
+                long remaining=result.get(3,java.util.concurrent.TimeUnit.SECONDS);
+                if(action.equals("pin"))assertEquals(0,remaining);
+                else assertTrue(remaining>0 && remaining<=30);
+            }
+            verify(wallet,never()).withdrawAndGetBalance(any(),anyString(),anyDouble());
+            b.prune(System.currentTimeMillis()+31000L);
+            assertEquals(0,b.voteRemaining(player));
+        }
+    }
     @Test void sqlStartupDefersLegacyParsingToMigration()throws Exception{
         Path path=root.resolve("shared-places.json");
         Files.writeString(path,"{broken");

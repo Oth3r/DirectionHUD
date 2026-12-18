@@ -199,28 +199,35 @@ final class SharedPlaces implements AutoCloseable {
     }
     private final Map<UUID,Long> votes=new ConcurrentHashMap<>();
     void prune(long now){votes.entrySet().removeIf(x->x.getValue()<=now);}
-    void promote(UUID user,Place target,String action,int amount,CurrencyService wallet,Consumer<String> done){
+    static long secondsLeft(long until,long now){
+        return until<=now ? 0 : Math.ceilDiv(until-now,1000L);
+    }
+    long voteRemaining(UUID user){
+        return secondsLeft(votes.getOrDefault(user,0L),System.currentTimeMillis());
+    }
+    void startVoteCooldown(UUID user,int seconds){
+        if(seconds>0)votes.put(user,System.currentTimeMillis()+seconds*1000L);
+    }
+    void promote(UUID user,Place target,String action,int amount,CurrencyService wallet,BiConsumer<String,Long> done){
         try {
             worker.execute(()->{
+                boolean vote="up".equals(action) || "down".equals(action);
+                // The dialog may be stale. Recheck on the serial writer before any debit.
+                long remaining=vote?voteRemaining(user):0;
+                if(remaining>0){done.accept(null,remaining);return;}
                 String error=null;
                 try {
                     if(amount<=0 || !WarpBridge.ready || WarpBridge.resolve(target)==null
                             || action.equals("pin")!=target.owner().equals(user))throw new IllegalArgumentException("不能操作此地标。");
-                    boolean vote=!"pin".equals(action);
-                    if(vote && votes.getOrDefault(user,0L)>System.currentTimeMillis())
-                        throw new IllegalArgumentException("顶踩冷却中，请稍后再试。");
                     HeatStore.get(target).change(action,System.currentTimeMillis());
                     charge(user,target.id(),action,amount,"j",wallet,()->
                         com.artillexstudios.jiujiuwarps.JiuJiuWarps.getThreadedQueue().submit(()->HeatStore.change(target,user,action)).join());
-                    if(vote && Landmarks.voteSeconds()>0){
-                        long now=System.currentTimeMillis();
-                        votes.put(user,now+Landmarks.voteSeconds()*1000L);
-                    }
+                    if(vote)startVoteCooldown(user,Landmarks.voteSeconds());
                 }catch(IllegalArgumentException failure){error=failure.getMessage();}
                 catch(Exception | LinkageError failure){log.warning("地标交易失败："+failure);error="交易失败，请稍后再试。";}
-                done.accept(error);
+                done.accept(error,0L);
             });
-        }catch(RejectedExecutionException failure){done.accept("保存繁忙，请稍后再试。");}
+        }catch(RejectedExecutionException failure){done.accept("保存繁忙，请稍后再试。",0L);}
     }
     @Override public void close() {
         worker.shutdown();
