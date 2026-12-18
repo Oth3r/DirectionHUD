@@ -9,13 +9,9 @@ import static com.artillexstudios.jiujiuwarps.JiuJiuWarps.MESSAGEUTILS;
 
 public class MoveListener implements Listener {
 
-    @EventHandler
+    @EventHandler(ignoreCancelled=true,priority=org.bukkit.event.EventPriority.MONITOR)
     public void onMove(PlayerMoveEvent event) {
-        if (event.getTo() == null) return;
-        if (!WarpQueue.getQueue().containsKey(event.getPlayer())) return;
-        // using distanceSquared to avoid heavy Math.sqrt call
-        if (event.getFrom().getWorld()==event.getTo().getWorld() && event.getFrom().distanceSquared(event.getTo()) < 0.005) return;
-        WarpQueue.remove(event.getPlayer());
+        if(event.getTo()==null || !WarpQueue.moved(event.getPlayer(),event.getTo()))return;
         MESSAGEUTILS.sendLang(event.getPlayer(), "errors.moved");
     }
 }

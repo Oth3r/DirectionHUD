@@ -84,7 +84,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         volume=(float)Math.clamp(cfg.getDouble("volume",0.4),0,1);
         soundPrefix=cfg.getString("sound-prefix","jiujiu_mall_manage_20261124:ui.");
         excluded=Set.copyOf(cfg.getStringList("blocked-worlds"));
-        store=new SharedPlaces(Path.of(DirectionHUD.getData().getDataDirectory(),"shared-places.json"),plugin.getLogger());
+        store=new SharedPlaces(Path.of(DirectionHUD.getData().getDataDirectory(),"shared-places.json"),plugin.getLogger(),true);
         settings=new CoordinateSettings(this,gui,plugin);
         plugin.getServer().getPluginManager().registerEvents(this,plugin);
         for(Player online:Bukkit.getOnlinePlayers())captureLater(online);
@@ -164,7 +164,6 @@ final class PlaceBoard implements Listener, AutoCloseable {
         prompts.entrySet().removeIf(entry->nanos-entry.getValue().expires>=0);
     }
     void mine(Player p){show(p,new View(Tab.MINE));}
-    void connect(){store.connect();}
     void publish(Player p){publish(p,new View(Tab.MINE));}
     private void publish(Player p,View view){
         if(!allowed(p))return;
@@ -180,6 +179,15 @@ final class PlaceBoard implements Listener, AutoCloseable {
             1,1,20,java.util.concurrent.TimeUnit.SECONDS,new java.util.concurrent.ArrayBlockingQueue<>(64),
             r->Thread.ofPlatform().daemon().name("JJWarp-board").unstarted(r));
     private final Map<UUID,Object> requests=new ConcurrentHashMap<>();
+    private Object track(UUID id){
+        Object ticket=new Object();
+        requests.put(id,ticket);
+        return ticket;
+    }
+    @EventHandler(priority=EventPriority.MONITOR,ignoreCancelled=true)
+    public void opened(org.bukkit.event.inventory.InventoryOpenEvent event){
+        requests.remove(event.getPlayer().getUniqueId());
+    }
     private void show(Player p,View request){
         if(!allowed(p))return;
         if(request.tab==Tab.STARS && !Landmarks.on("favorites")){error(p,msg(p,"disabled"));return;}
@@ -190,8 +198,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
         capture(p);
         if(!WarpBridge.ready){error(p,"传送点正在加载，请稍后再试。");return;}
         var previous=p.getOpenInventory().getTopInventory();
-        var ticket=new Object();
-        requests.put(user,ticket);
+        var ticket=track(user);
         try{
             reader.execute(()->{
                 if(requests.get(user)!=ticket)return;
@@ -352,14 +359,16 @@ final class PlaceBoard implements Listener, AutoCloseable {
         var before=p.getOpenInventory().getTopInventory();
         var session=new java.lang.ref.WeakReference<>(p);
         var screen=new java.lang.ref.WeakReference<>(before);
+        var refresh=track(id);
         store.submit(p,change,added,unit.equals("u")?Landmarks.price("publish-u"):price,wallet,unit,category,target,err->{
             saving.remove(id);
             Player viewer=session.get();
             if(viewer!=null)later(viewer,()->{
+                boolean current=requests.remove(id,refresh);
                 if(err!=null){error(viewer,err);return;}
                 sound(viewer,"success");
                 viewer.sendActionBar(text(feedback,MINT));
-                if(screen.get()==viewer.getOpenInventory().getTopInventory() && !prompts.containsKey(id))
+                if(current && screen.get()==viewer.getOpenInventory().getTopInventory() && !prompts.containsKey(id))
                     show(viewer,view);
             });
         });
@@ -369,7 +378,8 @@ final class PlaceBoard implements Listener, AutoCloseable {
     }
     private static String type(Place e){
         var warp=WarpManager.getWarp((int)e.id().getLeastSignificantBits());
-        return warp==null || warp.getCategory()==null?"":warp.getCategory().raw();
+        var category=warp==null?null:warp.getCategory();
+        return category==null?"":category.raw();
     }
     private record Ranking(List<Place> source, List<Place> result, long expires) {}
     private volatile Ranking cache;
@@ -426,7 +436,8 @@ final class PlaceBoard implements Listener, AutoCloseable {
         List<String> parts=new ArrayList<>();
         var score=HeatStore.get(e);
         if(Landmarks.on("pin") && score.pinned(System.currentTimeMillis()))parts.add(msg(p,"pinned"));
-        if(Landmarks.on("categories") && w.getCategory()!=null)parts.add(w.getCategory().formatted());
+        var category=w.getCategory();
+        if(Landmarks.on("categories") && category!=null)parts.add(category.formatted());
         if(Landmarks.on("rating") && w.getRatingAmount()>0)parts.add("★ "+Math.round(w.getRating()*10)/10.0);
         if(Landmarks.on("voting"))parts.add(msg(p,"heat")+" "+score.heat());
         parts.add(msg(p,"visits")+" "+w.getVisits());
@@ -439,14 +450,16 @@ final class PlaceBoard implements Listener, AutoCloseable {
             error(p,msg(p,"busy"));return;
         }
         var weak=new java.lang.ref.WeakReference<>(p);
+        var refresh=track(id);
         store.promote(id,e,action,cost,wallet,err->{
             saving.remove(id);
             var player=weak.get();
             if(player!=null)later(player,()->{
+                boolean current=requests.remove(id,refresh);
                 if(err!=null){error(player,err);return;}
                 sound(player,"success");
                 player.sendActionBar(text(msg(player,"done")+" · −"+cost+" J",MINT));
-                if(!prompts.containsKey(id) && player.getOpenInventory().getType()==org.bukkit.event.inventory.InventoryType.CRAFTING)
+                if(current && !prompts.containsKey(id) && player.getOpenInventory().getType()==org.bukkit.event.inventory.InventoryType.CRAFTING)
                     show(player,view);
             });
         });
@@ -454,18 +467,21 @@ final class PlaceBoard implements Listener, AutoCloseable {
     private void rate(Player p,Place e,int stars,View view){
         var w=WarpBridge.resolve(e);
         if(!Landmarks.on("rating") || w==null || stars<1 || stars>5 || e.owner().equals(p.getUniqueId()))return;
+        var id=p.getUniqueId();
+        var refresh=track(id);
         try {
             JiuJiuWarps.getThreadedQueue().submit(()->{
                 if(WarpBridge.resolve(e)!=w)throw new IllegalArgumentException("坐标已变化");
                 JiuJiuWarps.getDatabase().setRating(p,w,stars);
             }).whenComplete((v,err)->later(p,()->{
+                boolean current=requests.remove(id,refresh);
                 if(err!=null){error(p,"评分失败。");return;}
                 sound(p,"success");
                 p.sendActionBar(text("★".repeat(stars),GOLD));
-                if(!prompts.containsKey(p.getUniqueId()) && p.getOpenInventory().getType()==org.bukkit.event.inventory.InventoryType.CRAFTING)
+                if(current && !prompts.containsKey(id) && p.getOpenInventory().getType()==org.bukkit.event.inventory.InventoryType.CRAFTING)
                     show(p,view);
             }));
-        }catch(java.util.concurrent.RejectedExecutionException busy){error(p,msg(p,"busy"));}
+        }catch(java.util.concurrent.RejectedExecutionException busy){requests.remove(id,refresh);error(p,msg(p,"busy"));}
     }
     private void visit(Player p,Place e){
         requests.remove(p.getUniqueId());

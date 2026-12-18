@@ -73,13 +73,19 @@ public final class HeatStore {
         var w=WarpBridge.resolve(place);
         if(w==null || (action.equals("pin")!=user.equals(w.getOwner())))throw new IllegalArgumentException("不能操作此地标。");
         var updated=get(place).change(action,System.currentTimeMillis());
-        try(var c=connection();var q=c.prepareStatement("UPDATE jjwarp_heat SET heat=?,pin_until=? WHERE warp_id=?")){
-            q.setLong(1,updated.heat);q.setLong(2,updated.until);q.setInt(3,w.getId());
-            if(q.executeUpdate()==0)try(var i=c.prepareStatement("INSERT INTO jjwarp_heat VALUES(?,?,?)")){
-                i.setInt(1,w.getId());i.setLong(2,updated.heat);i.setLong(3,updated.until);i.executeUpdate();
-            }
-            scores.put(w.getId(),updated);
-            WarpBridge.invalidate();
+        try{
+            PaidWrite.save(connection(),c->{
+                try(var q=c.prepareStatement("UPDATE jjwarp_heat SET heat=?,pin_until=? WHERE warp_id=?")){
+                    q.setLong(1,updated.heat);q.setLong(2,updated.until);q.setInt(3,w.getId());
+                    if(q.executeUpdate()==0)try(var i=c.prepareStatement("INSERT INTO jjwarp_heat VALUES(?,?,?)")){
+                        i.setInt(1,w.getId());i.setLong(2,updated.heat);i.setLong(3,updated.until);i.executeUpdate();
+                    }
+                }
+                return updated;
+            },score->{
+                scores.put(w.getId(),score);
+                WarpBridge.invalidate();
+            });
         }catch(SQLException e){throw new IllegalStateException(e);}
     }
 }

@@ -88,7 +88,7 @@ public final class WarpBridge {
         var file=JiuJiuWarps.getInstance().getDataFolder().toPath().resolve("shared-places.json");
         if(!Files.isRegularFile(file))return;
         try(var c=db().getConnection()){
-            int count=migrate(c,new com.google.gson.Gson().fromJson(Files.readString(file),State.class));
+            int count=migrate(c,SharedPlaces.legacy(file));
             JiuJiuWarps.getInstance().getLogger().info("导入公开坐标："+count);
         }catch(Exception e){throw new IllegalStateException("坐标迁移失败",e);}
     }
@@ -134,8 +134,9 @@ public final class WarpBridge {
             long now=System.currentTimeMillis();
             var w=new Warp(null,now,added.note(),added.name(),new org.bukkit.Location(world,added.x(),added.y(),added.z(),added.yaw(),added.pitch()),
                     added.world(),category,added.owner(),added.author(),Access.PUBLIC,null,0,0,null);
-            try(var c=db().getConnection()){w.setId(create(c,added,now,category));}
-            WarpManager.add(w);
+            PaidWrite.save(db().getConnection(),c->create(c,added,now,category),id->{
+                w.setId(id);WarpManager.add(w);
+            });
             return;
         }
         Map<UUID,Place> next=new HashMap<>();
@@ -151,7 +152,8 @@ public final class WarpBridge {
             if(!old.equals(t)){
                 Warp same=WarpManager.getWarp(t.name());
                 if(same!=null && same!=w)throw new IllegalArgumentException("传送点名称已占用。");
-                try(var c=db().getConnection();var q=stmt(c,"UPDATE jiujiuwarps_warps SET name=?,description=?,category_id=? WHERE id=?",t.name(),t.note(),category==null?(w.getCategory()==null?null:Integer.valueOf(w.getCategory().id())):Integer.valueOf(category.id()),w.getId())){
+                var previousCategory=w.getCategory();
+                try(var c=db().getConnection();var q=stmt(c,"UPDATE jiujiuwarps_warps SET name=?,description=?,category_id=? WHERE id=?",t.name(),t.note(),category==null?(previousCategory==null?null:Integer.valueOf(previousCategory.id())):Integer.valueOf(category.id()),w.getId())){
                     if(q.executeUpdate()!=1)throw new SQLException("Missing warp");
                 }
                 if(category!=null)w.setCategory(category);

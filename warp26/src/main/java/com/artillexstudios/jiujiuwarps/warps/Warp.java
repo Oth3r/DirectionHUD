@@ -161,6 +161,7 @@ public class Warp {
 
     public void setCategory(@Nullable Category category) {
         this.category = category;
+        WarpBridge.invalidate();
     }
 
     public long getCreated() {
@@ -312,20 +313,26 @@ public class Warp {
         if (!Tasks.owns(player)) { Tasks.player(player, () -> teleportPlayer(player)); return; }
         if (!one.oth3r.directionhud.Landmarks.canTravel(player)) return;
         if (one.oth3r.directionhud.Landmarks.delay(player)==0) {
+            WarpQueue.remove(player);
             completeTeleportPlayer(player);
             return;
         }
-        validateTeleport(player, false, bool -> {
-            if (!bool) return;
-            Scheduler.get().run(player, task -> {
-                player.closeInventory();
-            }, () -> {});
-            WarpQueue.addToQueue(player, this);
-        });
+        // Arm the timer immediately; only its current owner may validate the destination.
+        player.closeInventory();
+        WarpQueue.addToQueue(player,this);
     }
 
     public void validateTeleport(Player player, boolean noConfirm, Consumer<Boolean> response) {
         if (!Tasks.owns(player)) { Tasks.player(player, () -> validateTeleport(player,noConfirm,response)); return; }
+        validateLanding(player,acceptedLanding(player),response);
+    }
+
+    private Location acceptedLanding(Player player){
+        Location here=getLocation();
+        return WarpQueue.confirmed(player,id,here)?here:null;
+    }
+
+    private void validateLanding(Player player, Location accepted, Consumer<Boolean> response) {
         if (WarpManager.getWarp(id)!=this || !player.isOnline()) { response.accept(false); return; }
         if (!location.isWorldLoaded()) {
             World world = Bukkit.getWorld(worldName);
@@ -350,8 +357,8 @@ public class Warp {
             if (WarpManager.getWarp(id)!=this || !checked.equals(location)) { response.accept(false); return; }
             if(bypass){response.accept(true);return;}
             {
-                if (dangerous && !WarpQueue.confirmed(player,id)) {
-                    WarpQueue.confirm(player,id, CONFIG.getLong("confirmation-milliseconds"));
+                if (dangerous && !checked.equals(accepted)) {
+                    WarpQueue.confirm(player,id,checked, CONFIG.getLong("confirmation-milliseconds"));
                     MESSAGEUTILS.sendLang(player, "confirm.unsafe", Map.of("%warp%", getName()));
                     response.accept(false);
                     return;
@@ -383,23 +390,28 @@ public class Warp {
 
     public void completeTeleportPlayer(Player player) {
         if (!Tasks.owns(player)) { Tasks.player(player, () -> completeTeleportPlayer(player)); return; }
+        completeTeleportPlayer(player,acceptedLanding(player),null);
+    }
+
+    void completeTeleportPlayer(Player player, Location accepted, Location origin) {
         if (!one.oth3r.directionhud.Landmarks.canTravel(player)) return;
         UUID traveler=player.getUniqueId();
         Object flight=WarpQueue.begin(player);
         if(flight==null)return;
-        try{validateTeleport(player,true,valid -> {
+        try{validateLanding(player,accepted,valid -> {
             if(!WarpQueue.current(traveler,flight))return;
             if(!valid) { WarpQueue.finish(traveler,flight); return; }
             try {
+                if(origin!=null && !WarpQueue.stationary(origin,player.getLocation())){
+                    WarpQueue.finish(traveler,flight);
+                    MESSAGEUTILS.sendLang(player,"errors.moved");
+                    return;
+                }
                 var event=new JiuJiuWarpsPreTeleportEvent(player,this,0);
                 Bukkit.getPluginManager().callEvent(event);
                 if(event.isCancelled() || event.getTeleportPrice()!=0) { WarpQueue.finish(traveler,flight); return; }
                 Location destination=location.clone();
                 player.closeInventory();
-                if(!one.oth3r.directionhud.Landmarks.before(player,this) ||
-                        WarpManager.getWarp(id)!=this || !destination.equals(location) || !player.isOnline()){
-                    WarpQueue.finish(traveler,flight);return;
-                }
                 var slot=JiuJiuWarps.getThreadedQueue().reserve();
                 if(slot==null){
                     WarpQueue.finish(traveler,flight);
@@ -407,6 +419,10 @@ public class Warp {
                     return;
                 }
                 try {
+                    if(!one.oth3r.directionhud.Landmarks.before(player,this) || !WarpQueue.current(traveler,flight)
+                            || WarpManager.getWarp(id)!=this || !destination.equals(location) || !player.isOnline()){
+                        slot.close();WarpQueue.finish(traveler,flight);return;
+                    }
                     player.teleportAsync(destination).copy().orTimeout(20,java.util.concurrent.TimeUnit.SECONDS).whenComplete((ok,err)->{
                         if(!WarpQueue.current(traveler,flight)){slot.close();return;}
                         if(err!=null || !Boolean.TRUE.equals(ok)){

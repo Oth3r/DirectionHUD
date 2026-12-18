@@ -612,34 +612,34 @@ public class Base implements Database {
     }
 
     @Override
-    public void addToFavorites(Player player, Warp warp) {
-        ThreadUtils.checkNotMain("Datastore thread required");
-        removeFromFavorites(player,warp);
-        execute("INSERT INTO jiujiuwarps_favorites (player_id,warp_id,date) VALUES (?,?,?);",getPlayerId(player),warp.getId(),System.currentTimeMillis());
-        warp.setFavorites(warp.getFavorites()+1);
-        WarpUser session=Users.find(player);
-        if(session != null) session.getFavorites().add(warp);
-    }
+    public void addToFavorites(Player player,Warp warp){setFavorite(player,warp,true);}
 
     @Override
-    public void removeFromFavorites(Player player, Warp warp) {
+    public void removeFromFavorites(Player player,Warp warp){setFavorite(player,warp,false);}
+
+    private void setFavorite(Player player,Warp warp,boolean add){
         ThreadUtils.checkNotMain("Datastore thread required");
-        int removed = execute("DELETE FROM jiujiuwarps_favorites WHERE player_id = ? AND warp_id = ?;",getPlayerId(player),warp.getId());
-        if (removed > 0) warp.setFavorites(Math.max(0,warp.getFavorites()-removed));
-        WarpUser session=Users.find(player);
-        if(session != null) session.getFavorites().remove(warp);
+        if(WarpManager.getWarp(warp.getId())!=warp)throw new IllegalArgumentException("地标已变化。");
+        int playerId=getPlayerId(player);
+        try(var c=getConnection()){
+            int delta=WarpRows.favorite(c,warp.getId(),playerId,add);
+            warp.setFavorites(Math.max(0,warp.getFavorites()+delta));
+            var session=Users.find(player);
+            if(session!=null){
+                if(!add)session.getFavorites().removeIf(w->w==warp);
+                else if(!session.getFavorites().contains(warp))session.getFavorites().add(warp);
+            }
+        }catch(SQLException error){throw new IllegalStateException(error);}
     }
 
     @Override
     public void removeAllFavorites(Player player) {
-        WarpUser session = Users.find(player);
-        for (Warp warp : getFavoriteWarps(player)) {
-            warp.setFavorites(warp.getFavorites() - 1);
-        }
-        if (session != null) session.getFavorites().clear();
-        ThreadUtils.checkNotMain("This method can only be called async!");
-        execute("DELETE FROM jiujiuwarps_favorites WHERE player_id = ?;",
-                getPlayerId(player));
+        ThreadUtils.checkNotMain("Datastore thread required");
+        var previous=getFavoriteWarps(player);
+        execute("DELETE FROM jiujiuwarps_favorites WHERE player_id = ?;",getPlayerId(player));
+        for(Warp warp:previous)warp.setFavorites(Math.max(0,warp.getFavorites()-1));
+        WarpUser session=Users.find(player);
+        if(session!=null)session.getFavorites().clear();
     }
 
     @Override

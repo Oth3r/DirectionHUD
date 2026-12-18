@@ -70,7 +70,6 @@ public class DirectionHUD extends com.artillexstudios.jiujiuwarps.JiuJiuWarps im
             }
         }
         super.enable();
-        if (board != null) board.connect();
         DHUDCommand handler = new DHUDCommand();
         var root = Objects.requireNonNull(getCommand("jjwarp"));
         root.setExecutor(handler);

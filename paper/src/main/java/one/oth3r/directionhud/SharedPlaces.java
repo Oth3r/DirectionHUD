@@ -88,25 +88,46 @@ final class SharedPlaces implements AutoCloseable {
     private volatile State state;
     private final ThreadPoolExecutor worker = new ThreadPoolExecutor(1,1,30,TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(64),r -> Thread.ofPlatform().daemon().name("JJCoordinates-share").unstarted(r));
+    private final boolean connected;
     SharedPlaces(Path file, Logger log) throws IOException {
+        this(file,log,false);
+    }
+    SharedPlaces(Path file, Logger log, boolean sqlOnly) throws IOException {
         this.file=file;
         this.log=log;
-        state = Files.notExists(file) ? new State(List.of(),Map.of())
-                : Objects.requireNonNull(json.fromJson(Files.readString(file), State.class));
+        connected=sqlOnly;
+        state=sqlOnly?new State(List.of(),Map.of()):legacy(file);
+        worker.allowCoreThreadTimeOut(true);
+    }
+    static State legacy(Path file) throws IOException {
+        State state = Files.notExists(file) ? new State(List.of(),Map.of())
+                : Objects.requireNonNull(new Gson().fromJson(Files.readString(file), State.class));
         Set<UUID> seen = new HashSet<>();
         for (Place p : state.places) {
             if (!seen.add(p.id) || p.id==null || p.owner==null || p.name==null || p.note==null ||
                     p.author==null || p.world==null || p.icon==null) throw new IOException("无效的坐标记录");
         }
-        worker.allowCoreThreadTimeOut(true);
+        return state;
     }
-    private boolean connected;
-    void connect(){ connected=true; state=new State(List.of(),Map.of()); }
     State read(org.bukkit.entity.Player p){return connected?WarpBridge.read(p):state;}
     State read() { return state; }
     @FunctionalInterface interface Commit { void run() throws IOException; }
     private void charge(UUID user,UUID target,String action,int price,String unit,CurrencyService wallet,Commit commit) throws IOException {
         if(price==0){commit.run();return;}
+        if(!connected){settle(user,target,action,price,unit,wallet,commit);return;}
+        if(!WarpBridge.ready)throw new IllegalArgumentException("地标尚未加载。");
+        var queue=com.artillexstudios.jiujiuwarps.JiuJiuWarps.getThreadedQueue();
+        admitted(queue,()->settle(user,target,action,price,unit,wallet,commit));
+    }
+    static void admitted(com.artillexstudios.jiujiuwarps.utils.BoundedTaskQueue queue,Commit work)throws IOException{
+        try{
+            if(!queue.withAdmission(()->{
+                try{work.run();}
+                catch(IOException failure){throw new java.io.UncheckedIOException(failure);}
+            }))throw new IllegalArgumentException("保存繁忙，请稍后再试。");
+        }catch(java.io.UncheckedIOException failure){throw failure.getCause();}
+    }
+    void settle(UUID user,UUID target,String action,int price,String unit,CurrencyService wallet,Commit commit)throws IOException{
         String label=unit.equals("u")?" U点":" J点";
         Path receipt=file.resolveSibling("pending-"+user+".json");
         if(Files.exists(receipt))throw new IllegalArgumentException("上一笔费用待核对，请联系管理员。");
@@ -119,14 +140,18 @@ final class SharedPlaces implements AutoCloseable {
         try {
             var payment=wallet.withdrawAndGetBalance(user,unit,price);
             if(!payment.success()){
+                if(!"Insufficient funds".equals(payment.failureReason()))
+                    throw new IllegalStateException("钱包未确认扣款："+payment.failureReason());
                 settled=true;
-                throw new IllegalArgumentException("Insufficient funds".equals(payment.failureReason())
-                        ?label+"不足，需要 "+price+label+"。":"扣款失败，操作已取消。");
+                throw new IllegalArgumentException(label+"不足，需要 "+price+label+"。");
             }
             try {
                 commit.run();
                 settled=true;
             } catch(IOException | RuntimeException failure){
+                for(Throwable cause=failure;cause!=null;cause=cause.getCause()){
+                    if(cause instanceof PaidWrite.Uncertain)throw new IllegalStateException("数据库提交结果未知",cause);
+                }
                 log.severe("坐标保存失败 "+target+": "+failure);
                 settled=wallet.depositAndGetBalance(user,unit,price).success();
                 if(!settled)throw new IllegalStateException("退款未确认");

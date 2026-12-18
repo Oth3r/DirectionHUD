@@ -58,6 +58,29 @@ final class WarpRows {
             return null;
         });
     }
+    // A repeated "add" must never delete the previous row. All mutations share the writer.
+    static int favorite(Connection c,int id,int player,boolean add)throws SQLException{
+        return atomic(c,()->{
+            if(!add){
+                try(var q=c.prepareStatement("DELETE FROM jiujiuwarps_favorites WHERE player_id=? AND warp_id=?")){
+                    q.setInt(1,player);q.setInt(2,id);return -q.executeUpdate();
+                }
+            }
+            try(var q=c.prepareStatement("SELECT COUNT(*),COUNT(CASE WHEN warp_id=? THEN 1 END) FROM jiujiuwarps_favorites WHERE player_id=?")){
+                q.setInt(1,id);q.setInt(2,player);
+                try(var r=q.executeQuery()){
+                    r.next();
+                    if(r.getInt(2)>0)return 0;
+                    if(r.getInt(1)>=256)throw new IllegalArgumentException("最多收藏 256 个坐标。");
+                }
+            }
+            try(var q=c.prepareStatement("INSERT INTO jiujiuwarps_favorites(player_id,warp_id,date) SELECT ?,id,? FROM jiujiuwarps_warps WHERE id=?")){
+                q.setInt(1,player);q.setLong(2,System.currentTimeMillis());q.setInt(3,id);
+                if(q.executeUpdate()!=1)throw new SQLException("Missing warp");
+            }
+            return 1;
+        });
+    }
     record Stats(long sum,int count){}
     static Stats rate(Connection c,int id,int reviewer,int stars)throws SQLException{
         if(stars<0||stars>5)throw new IllegalArgumentException("stars");

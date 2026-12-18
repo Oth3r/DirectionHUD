@@ -28,6 +28,23 @@ class WarpRowsTest {
             }
         }
     }
+    @Test void repeatedFavoriteSurvivesFailedWriteAndRespectsLimit()throws SQLException{
+        try(var c=DriverManager.getConnection("jdbc:h2:mem:favs;MODE=MySQL");var q=c.createStatement()){
+            q.execute("CREATE TABLE jiujiuwarps_favorites(player_id INT,warp_id INT,date BIGINT)");
+            q.execute("CREATE TABLE jiujiuwarps_warps(id INT PRIMARY KEY)");
+            q.execute("INSERT INTO jiujiuwarps_warps VALUES(42),(43)");
+            assertEquals(1,WarpRows.favorite(c,42,3,true));
+            assertEquals(0,WarpRows.favorite(c,42,3,true));
+            assertThrows(SQLException.class,()->WarpRows.favorite(c,99,3,true));
+            q.execute("INSERT INTO jiujiuwarps_favorites SELECT 3,X,0 FROM SYSTEM_RANGE(100,354)");
+            assertThrows(IllegalArgumentException.class,()->WarpRows.favorite(c,43,3,true));
+            assertEquals(0,WarpRows.favorite(c,42,3,true));
+            assertEquals(-1,WarpRows.favorite(c,42,3,false));
+            assertEquals(0,WarpRows.favorite(c,42,3,false));
+            assertEquals(1,WarpRows.favorite(c,43,3,true));
+            assertTrue(c.getAutoCommit());
+        }
+    }
     @Test void bulkLoad()throws SQLException{
         try(var c=DriverManager.getConnection("jdbc:h2:mem:bulk;MODE=MySQL");var q=c.createStatement()){
             q.execute("CREATE TABLE jiujiuwarps_warps AS SELECT X id,1 owner_id,1 world_id,1 category_id,1 icon_id,1 currency_id FROM SYSTEM_RANGE(1,10000)");

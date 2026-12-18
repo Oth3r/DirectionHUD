@@ -57,9 +57,14 @@ public final class Tasks {
     }
 
     public static Runnable repeat(Player player, Runnable action, long period) {
+        return repeat(player,action,period,()->{});
+    }
+
+    public static Runnable repeat(Player player, Runnable action, long period,Runnable retired) {
         long ticks = Math.max(1, period);
         if (FOLIA) {
-            ScheduledTask task = player.getScheduler().runAtFixedRate(JiuJiuWarps.getInstance(), ignored -> action.run(), () -> {}, ticks, ticks);
+            ScheduledTask task = player.getScheduler().runAtFixedRate(JiuJiuWarps.getInstance(), ignored -> action.run(), retired, ticks, ticks);
+            if(task==null)retired.run();
             return () -> { if (task != null) task.cancel(); };
         }
         var task = Bukkit.getScheduler().runTaskTimer(JiuJiuWarps.getInstance(), action, ticks, ticks);
