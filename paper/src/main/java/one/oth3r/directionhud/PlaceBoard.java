@@ -21,6 +21,7 @@ import io.papermc.paper.registry.data.dialog.input.*;
 import io.papermc.paper.registry.data.dialog.type.DialogType;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.ShadowColor;
 import net.kyori.adventure.text.format.TextColor;
 import net.kyori.adventure.text.format.TextDecoration;
 import one.oth3r.directionhud.SharedPlaces.*;
@@ -281,9 +282,36 @@ final class PlaceBoard implements Listener, AutoCloseable {
         }
         return total;
     }
-    static Component placeName(Place e,String badge,int limit){
+    // All offsets are existing space providers in the menu font. No new bitmap.
+    private static final Component PIN_CARD = pinCard();
+    private static Component pinCard(){
+        Key frame=Key.key("nameplates:default");
+        Component seam=text("",0xffffff).font(FONT); // -1 px between slices
+        Component middle=text("뀖",0xffd9cb).font(frame);
+        var card=Component.text().decoration(TextDecoration.BOLD,false)
+                .decoration(TextDecoration.ITALIC,false).shadowColor(ShadowColor.none())
+                .append(text("뀕",0xffd9cb).font(frame));
+        // 3 + 9*5 + 3 visible pixels, with one final advance pixel.
+        for(int i=0;i<9;i++)card.append(seam).append(middle);
+        return card.append(seam).append(text("뀘",0xffd9cb).font(frame))
+                .append(text("",0xffffff).font(FONT)) // 52 - 36 - 12 - 1 = 3
+                .append(text("",0xffffff).font(Key.key("jiujiu_island_arrival_20261117:icons")))
+                .append(text("",0xffffff).font(FONT)) // 3 + 14 + 1 = 18
+                .append(text("置顶卡",0x693854).font(Key.key("minecraft:default")))
+                .build();
+    }
+
+    static Component placeName(Place e,String badge,int limit,boolean useCard){
         Component title=text(e.name(),0xffffff).decorate(TextDecoration.BOLD);
         if(badge.isBlank())return title;
+        if(badge.equals("置顶"))badge="置顶卡";
+        if(useCard && badge.equals("置顶卡")){
+            // Match the stats row on normal tooltips. Long names always have at least two spaces.
+            int gap=Math.max(8,Math.max(157,limit)-51-width(e.name(),true));
+            Component padding=text(" ".repeat(gap/4),0xffffff).decoration(TextDecoration.BOLD,false);
+            if(gap%4!=0)padding=padding.append(text("".repeat(gap%4),0xffffff).font(FONT));
+            return title.append(padding).append(PIN_CARD);
+        }
         String tag="["+badge+"]";
         int gap=Math.max(2,(limit-width(e.name(),true)-width(tag,false))/4);
         return title.append(text(" ".repeat(gap)+tag,GOLD).decoration(TextDecoration.BOLD,false));
@@ -387,7 +415,8 @@ final class PlaceBoard implements Listener, AutoCloseable {
         var warp=WarpBridge.resolve(e);
         var score=HeatStore.get(e);
         int limit=Landmarks.loreWidth();
-        String badge=Landmarks.on("pin") && score.pinned(System.currentTimeMillis())?Landmarks.loreText(p,"lore-badge","置顶","Pinned"):"";
+        String badge=Landmarks.on("pin") && score.pinned(System.currentTimeMillis())?Landmarks.loreText(p,"lore-badge","置顶卡","Pinned"):"";
+        boolean useCard=!badge.isBlank() && Landmarks.on("pin-card") && p.hasResourcePack();
         Component statistics=warp==null?null:stats(p,warp,score);
         List<Component> lines=loreBody(e,labels(p,warp,e.author()),limit,statistics);
         if(tab==Tab.MINE){
@@ -401,7 +430,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
                 lines.add(text("Shift + "+msg(p,"right"),0xA597B3));
         }
         item.editMeta(m->{
-            m.displayName(placeName(e,badge,limit));
+            m.displayName(placeName(e,badge,limit,useCard));
             m.lore(lines);
             m.addItemFlags(org.bukkit.inventory.ItemFlag.values());
         });

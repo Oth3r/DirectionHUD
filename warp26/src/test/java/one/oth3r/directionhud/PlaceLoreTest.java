@@ -30,11 +30,57 @@ class PlaceLoreTest {
         }
     }
 
+    private static SharedPlaces.Place place(String name){
+        return new SharedPlaces.Place(UUID.randomUUID(),UUID.randomUUID(),"Krypton_QG",name,"",
+                "PLAYER_HEAD","hidden",1,2,3,true,1);
+    }
+    @Test void pinCardUsesTheExistingDangoAndTheApprovedFrame(){
+        var e=place("云海小镇");
+        var title=PlaceBoard.placeName(e,"置顶",126,true);
+        assertEquals(title,PlaceBoard.placeName(e,"置顶卡",126,true));
+        var card=title.children().getLast();
+        assertEquals(TextDecoration.State.TRUE,title.decoration(TextDecoration.BOLD));
+        assertEquals(TextDecoration.State.FALSE,card.decoration(TextDecoration.BOLD));
+        assertEquals(net.kyori.adventure.text.format.ShadowColor.none(),card.shadowColor());
+        assertEquals("\ub015"+"\ue121\ub016".repeat(9)+"\ue121\ub018\ue123\ue120\ue121\ue001\ue152置顶卡",TEXT.serialize(card));
+        for(var part:card.children()){
+            var glyph=TEXT.serialize(part);
+            if(glyph.startsWith("\ue001")){
+                assertEquals("jiujiu_island_arrival_20261117:icons",part.font().asString());
+                assertEquals(0xffffff,part.color().value());
+            }else if(glyph.equals("置顶卡")){
+                assertEquals("minecraft:default",part.font().asString());
+                assertEquals(0x693854,part.color().value());
+            }else if(glyph.charAt(0)<0xe000){
+                assertEquals("nameplates:default",part.font().asString());
+                assertEquals(0xffd9cb,part.color().value());
+            }else assertEquals("jj_coords_261218_c19936a:menu",part.font().asString());
+        }
+    }
+    @Test void pinCardNeverCutsLongNamesOrInheritsBoldPadding(){
+        for(int len=1;len<=18;len++){
+            var name="云".repeat(len);
+            var title=PlaceBoard.placeName(place(name),"置顶卡",126,true);
+            var padding=title.children().getFirst();
+            assertEquals(TextDecoration.State.FALSE,padding.decoration(TextDecoration.BOLD));
+            assertTrue(TEXT.serialize(title).startsWith(name+"  "));
+            assertEquals(Math.max(8,106-10*len),TEXT.serialize(padding).chars().map(c->c==' '?4:1).sum());
+        }
+    }
+    @Test void customAndDisabledLabelsDoNotLeakGlyphs(){
+        var e=place("海湾");
+        assertEquals("海湾",TEXT.serialize(PlaceBoard.placeName(e,"",126,true)));
+        for(String custom:List.of("Pinned","推荐","节日精选")){
+            assertEquals(TEXT.serialize(PlaceBoard.placeName(e,custom,126,false)),
+                    TEXT.serialize(PlaceBoard.placeName(e,custom,126,true)));
+        }
+        assertTrue(TEXT.serialize(PlaceBoard.placeName(e,"置顶",126,false)).matches("海湾 +\\[置顶卡\\]"));
+    }
     @Test void emptyDescriptionHasNoEmptyParagraph(){
         var e=new SharedPlaces.Place(UUID.randomUUID(),UUID.randomUUID(),"Krypton_QG","云海","", "PLAYER_HEAD","hidden",1,2,3,true,1);
-        var title=PlaceBoard.placeName(e,"置顶",126);
-        assertTrue(TEXT.serialize(title).matches("云海 {10,}\\[置顶\\]"));
-        assertEquals("云海",TEXT.serialize(PlaceBoard.placeName(e,"",126)));
+        var title=PlaceBoard.placeName(e,"置顶",126,false);
+        assertTrue(TEXT.serialize(title).matches("云海 {10,}\\[置顶卡\\]"));
+        assertEquals("云海",TEXT.serialize(PlaceBoard.placeName(e,"",126,true)));
         assertEquals(TextDecoration.State.FALSE,title.children().getLast().decoration(TextDecoration.BOLD));
         var stats=PlaceBoard.stats(false,"访问",2,"热度",0,"暂无评分",0);
         var lines=PlaceBoard.loreBody(e,labels(e),126,stats);
@@ -54,7 +100,7 @@ class PlaceLoreTest {
         String name="云".repeat(18);
         var e=new SharedPlaces.Place(UUID.randomUUID(),UUID.randomUUID(),"Krypton_QG",name,"欢迎参观\n"+"1".repeat(26),
                 "PLAYER_HEAD","hidden",1,2,3,true,1);
-        assertEquals(name+"  [置顶]",TEXT.serialize(PlaceBoard.placeName(e,"置顶",126)));
+        assertEquals(name+"  [置顶卡]",TEXT.serialize(PlaceBoard.placeName(e,"置顶",126,false)));
         var lines=PlaceBoard.loreBody(e,labels(e),126,PlaceBoard.stats(false,"访问",2,"热度",12,"暂无评分",4.8f));
         assertEquals(List.of("坐标类型：建筑","发布玩家：Krypton_QG","","欢迎参观","1".repeat(21),"11111","","","访问 2   热度 12   ★ 4.8",""),
                 lines.stream().map(TEXT::serialize).map(String::strip).toList());

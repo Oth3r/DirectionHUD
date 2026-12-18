@@ -1,4 +1,6 @@
-# JiuJiuwarp 2.1.8+26.2
+# JiuJiuwarp 2.1.9+26.2
+
+地标头颅的中文置顶标签复用现有 nameplates:default、jiujiu_island_arrival_20261117:icons 和 jj_coords_261218_c19936a:menu。旧版默认「置顶」自动显示为「置顶卡」。缺少字体时在 landmarks.yml 设置 features.pin-card 为 false，使用文字。其他自定义标签沿用原文。仅改变显示，无新物品或资源包。
 
 玩家操作提示复用 jiujiu_fishing_ticket14_20261129:notice 的 ! 字形。缺少该资源的服可在 landmarks.yml 将 features.hint-icon 设为 false。原版默认传送与冷却文案自动精简，自定义文案沿用。发布公告、持续导航和控制台不加票根。
 

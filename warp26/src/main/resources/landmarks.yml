@@ -18,6 +18,8 @@ features:
   rating: true
   voting: true
   pin: true
+  # 中文置顶标签使用已有的粉底团子字形。缺少配套字体时设为 false，改用文字，不影响置顶功能。
+  pin-card: true
   teleport: true
   command-teleport: true
   pre-commands: true
@@ -111,7 +113,7 @@ messages:
     pin: 置顶 3 天
     pinned: 置顶中
     # 悬浮标题自动加方括号；详情提示自动带上 Shift 和左键。
-    lore-badge: 置顶
+    lore-badge: 置顶卡
     lore-detail: 查看详情
     up: 顶
     down: 踩
