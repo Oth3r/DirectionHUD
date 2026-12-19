@@ -1,0 +1,173 @@
+# 文档： https://docs.artillex-studios.com/axplayerwarps.html
+
+help:
+  - " "
+  - "<gradient:#33EEBB:#3388BB><b>啾啾传送点</b></gradient> <#33CCBB>使用帮助"
+  - " <#33CCBB>➤ <white>/jjwarp list <#DDDDDD>| <#BBFFDD>打开传送点菜单"
+  - " <#33CCBB>➤ <white>/jjwarp create <#DDDDDD>| <#BBFFDD>创建传送点"
+  - " <#33CCBB>➤ <white>/jjwarp delete <warp> <#DDDDDD>| <#BBFFDD>删除传送点"
+  - " <#33CCBB>➤ <white>/jjwarp edit <warp> <#DDDDDD>| <#BBFFDD>编辑传送点"
+  - " <#33CCBB>➤ <white>/jjwarp warp <warp> <#DDDDDD>| <#BBFFDD>传送到指定地点"
+  - " <#33CCBB>➤ <white>/jjwarp info <warp> <#DDDDDD>| <#BBFFDD>查看传送点详情"
+  - " <#33CCBB>➤ <white>/jjwarp set <#DDDDDD>| <#BBFFDD>创建传送点（create 的别名）"
+  - " <#33CCBB>➤ <white>/jjwarp settings <warp> <#DDDDDD>| <#BBFFDD>打开传送点设置"
+  - " <#33CCBB>➤ <#44CCBB>/jjwarpadmin <#DDDDDD>| <#BBFFDD>查看管理指令"
+  - " "
+
+admin-help:
+  - " "
+  - "<gradient:#33EEBB:#3388BB><b>啾啾传送点</b></gradient> <#33CCBB>管理帮助"
+  - " <#33CCBB>➤ <white>/jjwarpadmin reload <#DDDDDD>| <#BBFFDD>重载配置"
+  - " <#33CCBB>➤ <white>/jjwarpadmin delete <warp> <#DDDDDD>| <#BBFFDD>删除传送点"
+  - " <#33CCBB>➤ <white>/jjwarpadmin setowner <warp> <player> <#DDDDDD>| <#BBFFDD>设置传送点主人"
+  - " <#33CCBB>➤ <white>/jjwarpadmin converter <#DDDDDD>| <#BBFFDD>从其他受支持插件转换数据"
+  - " "
+
+access:
+  private: "&#EE0000仅主人可用"
+  whitelisted: "&#EEEE00仅白名单可用"
+  public: "&#00EE00公开"
+
+placeholders:
+  no-category: "未分类"
+  free: "免费"
+  no-rating: "暂无评分"
+  star:
+    bright: "&#FFFF00⭐"
+    dark: "&#DDDDDD⭐"
+  no-search: "未筛选"
+  warp-not-found: "找不到传送点"
+
+info:
+  - "&#BBFFDD===== &#33EEBB&l%name% &#BBFFDD====="
+  - " "
+  - " &#33EEBB地点介绍："
+  - " &#444444❙ &f%description%"
+  - " "
+  - " &#33EEBB基本信息"
+  - "   &#444444❙ &#BBFFDD主人： &f%owner%"
+  - "   &#444444❙ &#BBFFDD创建时间： &f%created%"
+  - "   &#444444❙ &#BBFFDD位置： &f%world%, %x%, %y%, %z%"
+  - "   &#444444❙ &#BBFFDD分类： &f%category%"
+  - " "
+  - " &#33EEBB访问统计"
+  - "   &#444444❙ &#BBFFDD独立访客： &f%visitors_unique%"
+  - "   &#444444❙ &#BBFFDD评分： &#FFDD00%rating_stars%"
+  - "   &#444444❙ &#BBFFDD收藏人数： &f%favorites% 人"
+  - " "
+  - " &#33EEBB传送费用： &#BBFFDD%price%"
+  - " &#33EEBB访问权限： &#BBFFDD%access%"
+  - " "
+  - "&#BBFFDD===== &#33EEBB&l%name% &#BBFFDD====="
+
+create:
+  created: "&#BBFFDD已创建传送点 &#33EEBB%warp%&#BBFFDD！"
+  confirm: "&#BBFFDD创建传送点需要 &#33EEBB%price%&#BBFFDD。确认后请再次输入创建指令。"
+
+whitelist:
+  clear: "&#BBFFDD已清空此传送点的白名单。"
+  remove: "&#BBFFDD已将 &#33EEBB%player% &#BBFFDD移出白名单。"
+  add: "&#BBFFDD已将 &#33EEBB%player% &#BBFFDD加入白名单。"
+
+blacklist:
+  clear: "&#BBFFDD已清空此传送点的黑名单。"
+  remove: "&#BBFFDD已将 &#33EEBB%player% &#BBFFDD移出黑名单。"
+  add: "&#BBFFDD已将 &#33EEBB%player% &#BBFFDD加入黑名单。"
+
+search:
+  show: "&#BBFFDD正在显示与 &#33EEBB%search% &#BBFFDD相关的传送点。"
+  reset: "&#BBFFDD已清除搜索条件。"
+
+rate:
+  add: "&#BBFFDD已为此传送点评出 &#33EEBB%rating% &#BBFFDD星。"
+  remove: "&#BBFFDD已撤回你的评分。"
+
+favorite:
+  add: "&#BBFFDD已收藏此传送点。"
+  remove: "&#BBFFDD已取消收藏此传送点。"
+
+editor:
+  update-location: "&#BBFFDD已更新传送点的位置。"
+  update-name: "&#BBFFDD已更新传送点的名称。"
+  update-icon: "&#BBFFDD已更新传送点的图标。"
+  remove-icon: "&#BBFFDD已恢复传送点的默认图标。"
+  transferred: "&#BBFFDD已将传送点转让给 &#33EEBB%player%&#BBFFDD。"
+  new-owner: "&#33EEBB%player% &#BBFFDD已将传送点 &#33EEBB%warp% &#BBFFDD转让给你。"
+
+delete:
+  deleted: "&#BBFFDD已删除传送点 &#33EEBB%warp%&#BBFFDD。"
+
+teleport:
+  success: "&#A2E4DD已抵达&#FFDE99「%warp%」"
+  in: "&#BBFFDD将在 &#33EEBB%seconds% &#BBFFDD秒后传送，请不要移动。"
+
+confirm:
+  unsafe: "&#BBFFDD传送点 &#33EEBB%warp% &#FF0000&n可能存在危险&#BBFFDD！确认后请再次执行传送。"
+  paid: "&#BBFFDD传送至 &#33EEBB%warp% &#BBFFDD需要 &#33EEBB%price%&#BBFFDD。确认后请再次执行传送。"
+
+money:
+  take: "&#BBFFDD已从你的余额中扣除 &#33EEBB%price%&#BBFFDD。"
+  got: "&#BBFFDD已提取传送点收益 &#33EEBB%price%&#BBFFDD。"
+
+admin:
+  deleted: "&#FF4444已删除传送点 &#FF0000%warp%&#FF4444。"
+  setowner: "&#FF4444已将传送点 &#FF0000%warp% &#FF4444转让给 &#FF0000%player%&#FF4444。"
+
+errors:
+  disallowed-name-space: "&#FF4444传送点名称不能包含空格。"
+  disallowed-name-length: "&#FF4444传送点名称过短或过长，请检查名称长度限制。"
+  disallowed-name-blacklisted: "&#FF4444此传送点名称不允许使用。"
+  blacklist-self: "&#FF4444不能将自己加入黑名单。"
+  whitelist-self: "&#FF4444不能将自己加入白名单。"
+  transfer-self: "&#FF4444你已经是此传送点的主人。"
+  player-not-found: "&#FF4444找不到此玩家的服务器记录。"
+  player-not-online: "&#FF4444该玩家当前不在线。"
+  not-a-number: "&#FF4444请输入有效的数字。"
+  must-be-positive: "&#FF4444请输入大于零的数字。"
+  invalid-name: "&#FF4444名称无效，请检查允许的字符和长度。"
+  name-exists: "&#FF4444已有同名传送点，请换一个名称。"
+  max-lines: "&#FF4444描述行数已达到上限。"
+  max-length: "&#FF4444每行描述不能超过 %length% 个字符。"
+  not-enough-balance: "&#FF4444余额不足，无法支付此传送点的费用。"
+  create-not-enough-currency: "&#FF4444创建传送点需要 &#FF0000%price%&#FF4444，当前余额不足。"
+  cannot-create-here: "&#FF4444此处受到领地或区域保护，不能创建传送点。"
+  disallowed-world: "&#FF4444当前世界不允许创建传送点。"
+  blacklisted: "&#FF4444你已被加入传送点 &#FF0000%warp% &#FF4444的黑名单，无法传送。"
+  whitelisted: "&#FF4444传送点 &#FF0000%warp% &#FF4444仅对白名单开放，你尚未获准进入。"
+  private: "&#FF4444传送点 &#FF0000%warp% &#FF4444已设为私有，仅主人可以使用。"
+  invalid-world: "&#FF4444传送失败，目标世界不可用或无法完成传送。"
+  warp-changed: "&#FF4444传送期间该点的位置或收费设置发生变化，请重新尝试。"
+  moved: "&#FF4444检测到移动，已取消本次传送。"
+  not-found: "&#FF4444找不到名为 &#FF0000%warp% &#FF4444的传送点。"
+  limit-reached: "&#FF4444传送点数量已达上限，无法继续创建。&#FF4444（&#FF0000%current%&#FF4444/&#EE0000%limit%&#FF4444）"
+  nothing-withdrawable: "&#FF4444当前没有可提取的收益。"
+  not-your-warp: "&#FF4444你不是此传送点的主人。"
+  transfer-failed: "&#FF4444无法将传送点 &#FF0000%warp% &#FF4444转让给 &#FF0000%player%&#FF4444：对方数量已满或不接受转让。"
+
+time:
+  second: "秒"
+  minute: "分"
+  hour: "时"
+  day: "天"
+
+converting: "&#33FF33已启动数据转换，请在控制台查看进度。"
+
+reload:
+  success: "&#33FF33配置重载成功。"
+  failed: "&#FF3333配置重载失败，请检查 &f%file%&#FF3333 的格式，并在控制台查看详细错误。"
+
+commands:
+  console-only: "&#FF0000此指令只能在服务器控制台使用。"
+  invalid-value: "&#FF0000参数无效：&#BB0000%value%"
+  invalid-command: "&#FF0000指令或子指令不存在，请输入 /jjwarp help 查看帮助。"
+  missing-argument: "&#FF0000缺少参数，请填写 &#BB0000%value%&#FF0000。"
+  no-permission: "&#FF0000你没有使用此指令的权限。"
+  out-of-range: "&#FF0000数值 &#BB0000%number% &#FF0000必须在 &#BB0000%min% &#FF0000至 &#BB0000%max% &#FF0000之间。"
+  player-only: "&#FF0000此指令只能由游戏内玩家使用。"
+  invalid-player: "&#FF0000找不到玩家 &#BB0000%player%&#FF0000。"
+  invalid-selector: "&#FF0000此指令不支持使用该选择器。"
+
+update-notifier: "&#88CCFF啾啾传送点 有新版本可用！&#DDDDDD（当前：&#FF0000%current% &#DDDDDD| 最新：&#00FF00%latest%&#DDDDDD）"
+
+# 配置版本，请勿手动修改。
+version: 7

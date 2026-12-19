@@ -11,42 +11,53 @@ public class PlayerData {
         /**
          * anyone in the savePlayers list will have the playerData saved to file and removed from the list every second
          */
-        private static final ArrayList<DPlayer> SAVE = new ArrayList<>();
+        private static final Set<DPlayer> SAVE = ConcurrentHashMap.newKeySet();
 
         private static final ConcurrentHashMap<DPlayer, Integer> EXPIRE = new ConcurrentHashMap<>();
 
         public static void addSavePlayer(DPlayer player) {
-            if (!SAVE.contains(player)) SAVE.add(player);
+            SAVE.add(player);
         }
 
         public static void updateExpireTime(DPlayer player) {
-            EXPIRE.put(player, 30);
+            if (!PlayerFiles.active()) EXPIRE.put(player, 30);
         }
 
         /**
          * ticks both the SAVE and EXPIRE lists
          */
         public static void tick() {
-            // save everyone in the list and remove
-            // use an iterator to not cause any issues
-            Iterator<DPlayer> iterator = SAVE.iterator();
-            while (iterator.hasNext()) {
-                DPlayer player = iterator.next();
-                player.getPData().save();
-                // remove player from the save list
-                iterator.remove();
-            }
-            // tick everyone in the expire map, and remove the pData for the expired people
-            // use an iterator to not cause any issues
-            iterator = EXPIRE.keySet().iterator();
-            while (iterator.hasNext()) {
-                DPlayer player = iterator.next();
-                EXPIRE.put(player, EXPIRE.get(player)-1);
-                if (EXPIRE.get(player) < 1) {
-                    removePlayerData(player);
-                    iterator.remove();
+            for (DPlayer player : SAVE) savePending(player);
+            for (DPlayer player : EXPIRE.keySet()) expire(player);
+        }
+
+        public static void tick(DPlayer player) {
+            savePending(player);
+            if (!PlayerFiles.active()) expire(player);
+        }
+
+        private static void savePending(DPlayer player) {
+            if (!SAVE.remove(player)) return;
+            PData data = playerData.get(player);
+            if (data != null) {
+                CachedPData cached = playerCache.get(player);
+                if (cached != null) {
+                    data.inbox = cached.getInbox();
+                    data.socialCooldown = cached.getSocialCooldown();
                 }
+                updateExpireTime(player);
+                try { data.save(); }
+                catch (RuntimeException error) { SAVE.add(player); throw error; }
             }
+        }
+
+        private static void expire(DPlayer player) {
+            EXPIRE.computeIfPresent(player, (key, seconds) -> {
+                if (seconds > 1) return seconds - 1;
+                if (SAVE.contains(key)) return 30;
+                removePlayerData(key);
+                return null;
+            });
         }
 
         /**
@@ -81,7 +92,7 @@ public class PlayerData {
         return new DefaultPData(defaults);
     }
 
-    private static final Map<DPlayer, CachedPData> playerCache = new HashMap<>();
+    private static final Map<DPlayer, CachedPData> playerCache = new ConcurrentHashMap<>();
 
     /**
      * clears everything inside the playerCache map
@@ -103,20 +114,31 @@ public class PlayerData {
      * @return the pData
      */
     public static CachedPData getPCache(DPlayer player) {
-        if (!playerCache.containsKey(player)) {
-            // make a new cache if there is none
-            setPlayerCache(player, new CachedPData(player.getPData()));
-        }
-        return playerCache.get(player);
+        CachedPData cached = playerCache.get(player);
+        if (cached != null) return cached;
+        CachedPData created = new CachedPData(player.getPData());
+        CachedPData existing = playerCache.putIfAbsent(player, created);
+        return existing == null ? created : existing;
     }
 
 
-    private static final Map<DPlayer, PData> playerData = new HashMap<>();
+    private static final Map<DPlayer, PData> playerData = new ConcurrentHashMap<>();
 
     /**
      * clears everything inside the playerData map
      */
+    public static boolean loaded(DPlayer player) { return playerData.containsKey(player); }
+
+    public static void flushSessions() {
+        for (DPlayer player : playerData.keySet()) {
+            try { removePlayer(player); }
+            catch (RuntimeException e) { one.oth3r.directionhud.DirectionHUD.LOGGER.severe("存档写入失败：" + e); }
+        }
+    }
+
     public static void clearPlayerData() {
+        Queue.SAVE.clear();
+        Queue.EXPIRE.clear();
         playerData.clear();
     }
 
@@ -128,6 +150,12 @@ public class PlayerData {
         playerData.put(player, Objects.requireNonNullElseGet(pData, () -> new PData(player)));
     }
 
+    public static void discardSession(DPlayer player) {
+        Queue.clearPlayer(player);
+        removePlayerCache(player);
+        playerData.remove(player);
+    }
+
     public static void removePlayerData(DPlayer player) {
         playerData.remove(player);
     }
@@ -137,13 +165,14 @@ public class PlayerData {
      * @return the pData
      */
     public static PData getPData(DPlayer player) {
-        if (!playerData.containsKey(player)) {
-            addPlayer(player);
-        }
-        // we're accessing the pData, bump the timer
         Queue.updateExpireTime(player);
-        // return the playerData
-        return playerData.get(player);
+        PData data = playerData.get(player);
+        if (data != null) return data;
+        if (PlayerFiles.active()) throw new IllegalStateException("No active player data session");
+        PData created = new PData(player);
+        created.load();
+        PData existing = playerData.putIfAbsent(player, created);
+        return existing == null ? created : existing;
     }
 
     /**
@@ -162,16 +191,14 @@ public class PlayerData {
      * removes a player from the system
      */
     public static void removePlayer(DPlayer player) {
-        // only clear the playerData if the player has it
-        if (playerData.containsKey(player)) {
-            // save the playerdata
-            getPData(player).save();
-            // remove them from the player data
-            removePlayerData(player);
+        PData data = playerData.remove(player);
+        CachedPData cached = playerCache.get(player);
+        if (data != null && cached != null) {
+            data.inbox = cached.getInbox();
+            data.socialCooldown = cached.getSocialCooldown();
         }
-        // remove the player from any queues
         Queue.clearPlayer(player);
-        // clear the player's cache
         removePlayerCache(player);
+        if (data != null) data.save();
     }
 }

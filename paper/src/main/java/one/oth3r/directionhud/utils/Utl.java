@@ -44,7 +44,7 @@ public class Utl {
 
         @Override
         public boolean globalEditing() {
-            return super.globalEditing() && player.getPlayer().hasPermission("directionhud.destination.global-saving");
+            return global() && super.saving() && player.getPlayer().hasPermission("directionhud.destination.saving") && player.getPlayer().hasPermission("directionhud.destination.global-saving");
         }
 
         @Override
@@ -59,7 +59,7 @@ public class Utl {
 
         @Override
         public boolean saving() {
-            return super.saving() && player.getPlayer().hasPermission("directionhud.destination.saving");
+            return false; // Personal destinations are disabled; use the public board.
         }
     }
 

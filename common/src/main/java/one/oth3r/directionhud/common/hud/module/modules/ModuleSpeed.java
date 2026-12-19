@@ -80,9 +80,13 @@ public class ModuleSpeed extends BaseModule {
     @Override
     public DisplaySettings getDisplaySettings() {
         DisplaySettings display = new DisplaySettings();
-        display.addDisplay(DISPLAY_XZ,"&2%s &1B/S");
-        display.addDisplay(DISPLAY_XYZ,"&2%s &1B/S");
-
+        if (one.oth3r.directionhud.common.files.FileData.simplifiedChinese()) {
+            display.addDisplay(DISPLAY_XZ,"&2%s &1格/秒");
+            display.addDisplay(DISPLAY_XYZ,"&2%s &1格/秒");
+        } else {
+            display.addDisplay(DISPLAY_XZ,"&2%s &1B/S");
+            display.addDisplay(DISPLAY_XYZ,"&2%s &1B/S");
+        }
         return display;
     }
 }

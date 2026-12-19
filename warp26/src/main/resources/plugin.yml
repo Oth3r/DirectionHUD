@@ -1,0 +1,111 @@
+name: JiuJiuwarp
+description: 全服玩家传送点与导航。
+website: https://github.com/Oth3r/DirectionHUD
+version: '${project.version}'
+author: "Oth3r"
+main: one.oth3r.directionhud.DirectionHUD
+api-version: 26.2
+folia-supported: true
+depend: [JiuJiuLib]
+libraries:
+  - org.apache.commons:commons-configuration2:2.15.1
+commands:
+  jjwarp:
+    description: 全服传送点
+    usage: "/jjwarp [create|go|list|help|reload]"
+permissions:
+  directionhud.hud:
+    description: 使用信息栏
+    default: true
+  directionhud.destination:
+    description: 使用目的地
+    default: true
+  directionhud.destination.global-saving:
+    description: 保存全局目的地
+    default: op
+  directionhud.destination.saving:
+    description: 保存个人目的地
+    default: true
+  directionhud.reload:
+    description: 重新加载坐标配置
+    default: op
+  jjcoor.board:
+    description: 浏览和收藏玩家坐标
+    default: true
+  jjcoor.publish:
+    description: 发布自己的坐标
+    default: true
+  jjcoor.moderate:
+    description: 下架其他玩家的公开坐标
+    default: op
+
+  jiujiuwarps.help:
+    default: true
+  jiujiuwarps.open:
+    default: true
+  jiujiuwarps.use:
+    default: true
+  jiujiuwarps.delete:
+    default: true
+  jiujiuwarps.edit:
+    default: true
+  jiujiuwarps.info:
+    default: true
+  jiujiuwarps.open.other:
+    default: op
+  jiujiuwarps.create:
+    default: true
+  jiujiuwarps.warps.1:
+    default: true
+  jiujiuwarps.delay-bypass:
+    default: op
+  jiujiuwarps.admin.help:
+    default: op
+  jiujiuwarps.admin.reload:
+    default: op
+  jiujiuwarps.admin.delete:
+    default: op
+  jiujiuwarps.admin.setowner:
+    default: op
+  jiujiuwarps.admin.converter:
+    default: op
+  jiujiuwarps.admin.bypass:
+    default: op
+
+  jjwarp.vip:
+    default: op
+  jjwarp.limit.unlimited:
+    default: op
+
+softdepend:
+  - PlugManX
+  - JiuJiuEco
+  - Dominion
+  - PlaceholderAPI
+  - BentoBox
+  - GriefPrevention
+  - HuskClaims
+  - HuskTowns
+  - IridiumSkyBlock
+  - Lands
+  - LockettePro
+  - PlotSquared
+  - Residence
+  - SaberFactions
+  - SuperiorSkyblock2
+  - Towny
+  - WorldGuard
+  - AxQuestBoard
+  - BeastTokens
+  - CoinsEngine
+  - ExcellentEconomy
+  - EcoBits
+  - Kingdoms
+  - PlayerPoints
+  - RivalHarvesterHoes
+  - RoyaleEconomy
+  - SuperMobCoins
+  - TheOnly-MobCoins
+  - TokenManager
+  - UltraEconomy
+  - Vault

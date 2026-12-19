@@ -7,9 +7,7 @@ import one.oth3r.directionhud.common.utils.CUtl;
 import one.oth3r.directionhud.common.utils.Helper;
 import one.oth3r.directionhud.common.utils.Lang;
 import one.oth3r.directionhud.utils.CTxT;
-import one.oth3r.otterlib.chat.click.ClickAction;
-import one.oth3r.otterlib.chat.click.ClickActions;
-import one.oth3r.otterlib.chat.hover.HoverAction;
+import net.kyori.adventure.text.event.ClickEvent;
 
 public class ModuleSettingDisplay {
 
@@ -47,7 +45,7 @@ public class ModuleSettingDisplay {
     @SuppressWarnings("unchecked")
     public <T> CTxT getButton(String value) {
         Lang LANG = ModuleManager.Setting.LANG, moduleLang = new Lang(LANG,module.getName()+".");
-        String setCMD = "/hud modules setting-r "+module.getName()+" ";
+        String setCMD = "/jjwarp hud modules setting-r "+module.getName()+" ";
 
         String buttonString = buttonDisplay.getText(value);
         CTxT buttonTxT, exampleTxT = new CTxT(" - ").append(moduleLang.get(settingID+"."+value).color(DColors.GRAY));
@@ -91,8 +89,8 @@ public class ModuleSettingDisplay {
 
                 // build the button TxT
                 buttonTxT
-                        .hover(HoverAction.of(hover))
-                        .click(ClickAction.of(ClickActions.RUN_COMMAND,setCMD+settingID+" "+!state));
+                        .hover(hover)
+                        .click(ClickEvent.runCommand(setCMD+settingID+" "+!state));
             }
             case ENUM_SWITCH -> {
                 // should convert no issue
@@ -108,8 +106,8 @@ public class ModuleSettingDisplay {
                         moduleLang.get(settingID+"."+next).color(CUtl.s())));
                 // build the button TxT
                 buttonTxT
-                        .hover(HoverAction.of(hover))
-                        .click(ClickAction.of(ClickActions.RUN_COMMAND,setCMD+settingID+" "+next));
+                        .hover(hover)
+                        .click(ClickEvent.runCommand(setCMD+settingID+" "+next));
             }
             case CUSTOM -> {
                 // rebuild the hover text cuz it's custom
@@ -128,8 +126,8 @@ public class ModuleSettingDisplay {
                         moduleLang.get(settingID).color(CUtl.s())));
                 // build the button TxT
                 buttonTxT
-                        .hover(HoverAction.of(hover))
-                        .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,setCMD+settingID+" "));
+                        .hover(hover)
+                        .click(ClickEvent.suggestCommand(setCMD+settingID+" "));
             }
         }
 

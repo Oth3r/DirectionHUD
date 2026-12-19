@@ -14,9 +14,7 @@ import one.oth3r.directionhud.utils.DPlayer;
 import one.oth3r.directionhud.utils.Utl;
 import one.oth3r.directionhud.common.Destination.Setting.*;
 import one.oth3r.directionhud.utils.CTxT;
-import one.oth3r.otterlib.chat.click.ClickAction;
-import one.oth3r.otterlib.chat.click.ClickActions;
-import one.oth3r.otterlib.chat.hover.HoverAction;
+import net.kyori.adventure.text.event.ClickEvent;
 
 import java.util.*;
 import java.util.stream.Collectors;
@@ -170,17 +168,17 @@ public class Destination {
     public static class dest {
         public static CTxT SET_BUTTON() {
             return LANG.btn("set").wrapper().color(Assets.mainColors.set)
-                    .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,"/dest set "))
-                    .hover(HoverAction.of(new CTxT(Assets.cmdUsage.destSet).color(Assets.mainColors.set)
-                            .append("\n").append(LANG.hover("set_self"))));
+                    .click(ClickEvent.suggestCommand("/jjwarp dest set "))
+                    .hover(new CTxT(Assets.cmdUsage.destSet).color(Assets.mainColors.set)
+                            .append("\n").append(LANG.hover("set_self")));
         }
         public static CTxT CLEAR_BUTTON(DPlayer player) {
             boolean o = Destination.dest.get(player).hasXYZ();
             String clearColor = o ? DColors.DELETE : DColors.DISABLED;
             return new CTxT(Assets.symbols.x).wrapper().color(clearColor)
-                    .click(ClickAction.of(o?1:0,"/dest clear"))
-                    .hover(HoverAction.of(new CTxT(Assets.cmdUsage.destClear).color(clearColor)
-                            .append("\n").append(LANG.hover("clear"))));
+                    .click(o ? ClickEvent.runCommand("/jjwarp dest clear") : null)
+                    .hover(new CTxT(Assets.cmdUsage.destClear).color(clearColor)
+                            .append("\n").append(LANG.hover("clear")));
         }
         public static Dest get(DPlayer player) {
             // get from cache because called in a loop
@@ -190,6 +188,7 @@ public class Destination {
             return new Dest(dest);
         }
         public static boolean inAutoClearRadius(DPlayer player, Loc loc) {
+            if (loc.getDimension() != null && !loc.getDimension().equals(player.getDimension())) return false;
             if ((boolean) player.getPData().getDEST().getSetting(Setting.autoclear))
                 return player.getVec().distanceTo(loc.getVec(player)) <= (int) player.getPData().getDEST().getSetting(Setting.autoclear_rad);
             else return false;
@@ -266,31 +265,37 @@ public class Destination {
          * @param convert to convert to the players dimension or not
          */
         public static void playerSet(DPlayer player, Dest dest, boolean convert) {
+            trySet(player, dest, convert);
+        }
+
+        /** Report whether navigation actually started, for menu and command feedback. */
+        public static boolean trySet(DPlayer player, Dest dest, boolean convert) {
             // handle bad data
             if (!dest.hasXYZ()) {
                 player.sendMessage(CUtl.error("coordinates"));
-                return;
+                return false;
             }
             if (dest.getDimension() == null) {
                 player.sendMessage(CUtl.error("dimension"));
-                return;
+                return false;
             }
 
             CTxT convertTag = new CTxT("");
             if (convert && Dimension.canConvert(player.getDimension(),dest.getDimension())) {
                 // fill the convert tag
-                convertTag.append(" ").append(LANG.msg("set.converted").color(DColors.EXTRA_INFO).italic().hover(HoverAction.of(dest.getBadge())));
+                convertTag.append(" ").append(LANG.msg("set.converted").color(DColors.EXTRA_INFO).italic().hover(dest.getBadge()));
                 // convert the loc
                 dest.convertTo(player.getDimension());
             }
             // check if already in autoclear radius
             if (inAutoClearRadius(player,dest)) {
                 player.sendMessage(LANG.err("already_at"));
-                return;
+                return false;
             }
             // set the destination and send the message
             set(player, dest);
             setMSG(player,dest.getBadge().append(convertTag));
+            return true;
         }
 
         /**
@@ -309,7 +314,7 @@ public class Destination {
             CTxT convertTag = new CTxT("");
             if (convert && Dimension.canConvert(player.getDimension(),destination.getDimension())) {
                 // fill the convert tag
-                convertTag.append(" ").append(LANG.msg("set.converted").color(DColors.EXTRA_INFO).italic().hover(HoverAction.of(destination.getBadge())));
+                convertTag.append(" ").append(LANG.msg("set.converted").color(DColors.EXTRA_INFO).italic().hover(destination.getBadge()));
                 // convert the loc
                 destination.convertTo(player.getDimension());
             }
@@ -333,17 +338,17 @@ public class Destination {
             if (!destination.isValid()) return out;
 
             // get the set command
-            String setCMD = "/dest set " + destination.toCMD();
+            String setCMD = "/jjwarp dest set " + destination.toCMD();
 
             out.append(LANG.btn("set").wrapper().color(Assets.mainColors.set)
-                    .click(ClickAction.of(ClickActions.RUN_COMMAND,setCMD))
-                    .hover(HoverAction.of(LANG.btn("set").color(Assets.mainColors.set).append("\n").append(LANG.hover("set")))));
+                    .click(ClickEvent.runCommand(setCMD))
+                    .hover(LANG.btn("set").color(Assets.mainColors.set).append("\n").append(LANG.hover("set"))));
 
             // make the convert button if needed
             if (convert) {
                 out.append(" ").append(new CTxT(Assets.symbols.convert).wrapper().color(Assets.mainColors.convert)
-                        .click(ClickAction.of(ClickActions.RUN_COMMAND, setCMD + " convert"))
-                        .hover(HoverAction.of(LANG.btn("convert").color(Assets.mainColors.convert).append("\n").append(LANG.hover("convert")))));
+                        .click(ClickEvent.runCommand(setCMD + " convert"))
+                        .hover(LANG.btn("convert").color(Assets.mainColors.convert).append("\n").append(LANG.hover("convert"))));
             }
 
             return out;
@@ -355,6 +360,7 @@ public class Destination {
          * @return the destination from the args
          */
         public static Dest getDestArgs(DPlayer player, String[] args, boolean reqName) {
+            if (args.length == 0) return new Dest();
             // <xyz or xy> (dimension) (color)
             // (name) <xyz or xy> (dimension) (color)
 
@@ -586,6 +592,10 @@ public class Destination {
                 destArgs = Arrays.copyOf(args, args.length-1);
             }
 
+            if (destArgs.length == 0) {
+                player.sendMessage(CUtl.usage(Assets.cmdUsage.destSet));
+                return;
+            }
             // set the destination
             playerSet(player, getDestArgs(player, destArgs, false), convert);
         }
@@ -608,23 +618,23 @@ public class Destination {
 
         public static final Lang LANG = new Lang("destination.saved.");
 
-        public static CTxT BUTTON = LANG.btn().wrapper().color(Assets.mainColors.saved).click(ClickAction.of(ClickActions.RUN_COMMAND,"/dest saved"))
-                .hover(HoverAction.of(new CTxT(Assets.cmdUsage.destSaved).color(Assets.mainColors.saved).append("\n").append(LANG.hover())));
+        public static CTxT BUTTON = LANG.btn().wrapper().color(Assets.mainColors.saved).click(ClickEvent.runCommand("/jjwarp dest saved"))
+                .hover(new CTxT(Assets.cmdUsage.destSaved).color(Assets.mainColors.saved).append("\n").append(LANG.hover()));
 
-        public static CTxT GLOBAL_BUTTON = LANG.btn("global").wrapper().color(Assets.mainColors.global).click(ClickAction.of(ClickActions.RUN_COMMAND,"/dest global"))
-                .hover(HoverAction.of(new CTxT(Assets.cmdUsage.destGlobal).color(Assets.mainColors.global).append("\n").append(LANG.hover())));
+        public static CTxT GLOBAL_BUTTON = LANG.btn("global").wrapper().color(Assets.mainColors.global).click(ClickEvent.runCommand("/jjwarp dest global"))
+                .hover(new CTxT(Assets.cmdUsage.destGlobal).color(Assets.mainColors.global).append("\n").append(LANG.hover()));
 
-        public static CTxT ADD_BUTTON = new CTxT("+").wrapper().color(Assets.mainColors.add).click(ClickAction.of(ClickActions.SUGGEST_COMMAND,"/dest add "))
-                .hover(HoverAction.of(new CTxT(Assets.cmdUsage.destAdd).color(Assets.mainColors.add).append("\n")
-                        .append(LANG.hover("add",LANG.hover("add.2").color(Assets.mainColors.add)))));
+        public static CTxT ADD_BUTTON = new CTxT("+").wrapper().color(Assets.mainColors.add).click(ClickEvent.suggestCommand("/jjwarp dest add "))
+                .hover(new CTxT(Assets.cmdUsage.destAdd).color(Assets.mainColors.add).append("\n")
+                        .append(LANG.hover("add",LANG.hover("add.2").color(Assets.mainColors.add))));
 
         public static CTxT SAVE_BUTTON(String cmd) {
-            return new CTxT("+").wrapper().color(Assets.mainColors.add).click(ClickAction.of(ClickActions.SUGGEST_COMMAND,cmd))
-                    .hover(HoverAction.of(LANG.hover("save",LANG.hover("save.2").color(Assets.mainColors.add))));
+            return new CTxT("+").wrapper().color(Assets.mainColors.add).click(ClickEvent.suggestCommand(cmd))
+                    .hover(LANG.hover("save",LANG.hover("save.2").color(Assets.mainColors.add)));
         }
-        public static CTxT EDIT_BUTTON(int click, String cmd) {
-            return new CTxT(Assets.symbols.pencil).wrapper().color(Assets.mainColors.edit).click(ClickAction.of(click,cmd))
-                    .hover(HoverAction.of(LANG.hover("edit",CUtl.LANG.get("destination")).color(Assets.mainColors.edit))).color(Assets.mainColors.edit);
+        public static CTxT EDIT_BUTTON(String cmd) {
+            return new CTxT(Assets.symbols.pencil).wrapper().color(Assets.mainColors.edit).click(ClickEvent.runCommand(cmd))
+                    .hover(LANG.hover("edit",CUtl.LANG.get("destination")).color(Assets.mainColors.edit)).color(Assets.mainColors.edit);
         }
 
         /*
@@ -779,7 +789,7 @@ public class Destination {
                     if (pos == 1) suggester.addAll(getCMDNames(FileData.getGlobal().getDestinations()));
                 }
                 case "add" -> {
-                    return addCMDSuggester(player,pos-1, Helper.trimStart(args,1));
+                    return addCMDSuggester(player,pos-1, Helper.trimStart(args,1),true);
                 }
                 case "edit" -> {
                     return editCMDSuggester(player,true,pos-1, Helper.trimStart(args,1));
@@ -881,7 +891,7 @@ public class Destination {
         }
 
         public static void addCMDExecutor(DPlayer player, String[] args, boolean global) {
-            if (!Helper.checkEnabled(player).saving() && !Helper.checkEnabled(player).globalEditing()) {
+            if (global ? !Helper.checkEnabled(player).globalEditing() : !Helper.checkEnabled(player).saving()) {
                 return;
             }
             // if the arguments are empty, send a usage message and don't execute
@@ -893,7 +903,10 @@ public class Destination {
             add(player,new DestEntry(player,dest.getDestArgs(player,args,true),global));
         }
         public static ArrayList<String> addCMDSuggester(DPlayer player, int pos, String[] args) {
-            if (!Helper.checkEnabled(player).saving() && !Helper.checkEnabled(player).globalEditing()) {
+            return addCMDSuggester(player, pos, args, false);
+        }
+        private static ArrayList<String> addCMDSuggester(DPlayer player, int pos, String[] args, boolean global) {
+            if (global ? !Helper.checkEnabled(player).globalEditing() : !Helper.checkEnabled(player).saving()) {
                 return new ArrayList<>();
             }
             return dest.destSuggester(player,pos,args,true);
@@ -1036,10 +1049,8 @@ public class Destination {
                 if (order > list.size()) order = list.size();
                 // set the index
                 index = order;
-                // add the dest back if empty, setting throws an error
-                if (list.isEmpty()) list.add(getThis());
-                // set the new order in the list
-                else list.set(index,getThis());
+                // Reinsert without overwriting the destination already at this index.
+                list.add(index,getThis());
                 // save the list
                 update();
             }
@@ -1122,7 +1133,7 @@ public class Destination {
             // buttons after the destination
             CTxT buttons = new CTxT(" ");
             // only show edit button if destination isn't global
-            if (!destination.isGlobal()) buttons.append(EDIT_BUTTON(1,"/dest saved edit "+cmdName)).append(" ");
+            if (!destination.isGlobal()) buttons.append(EDIT_BUTTON("/jjwarp dest saved edit "+cmdName)).append(" ");
             buttons.append(dest.setButtons(destination,
                     Dimension.canConvert(player.getDimension(),destination.getDimension())));
 
@@ -1143,7 +1154,7 @@ public class Destination {
 
             player.sendMessage(CUtl.tag().append(LANG.msg("delete",destination.getBadge())));
             // return back to the page that the destination was on
-            if (Return) player.performCommand("dest saved " + listPage.getPageOf(destination));
+            if (Return) player.performCommand("jjwarp dest saved " + listPage.getPageOf(destination));
         }
 
         /**
@@ -1170,7 +1181,7 @@ public class Destination {
             // send a message
             player.sendMessage(CUtl.tag().append(LANG.msg("set",oldName,LANG.get("name"),new CTxT(newName).color(CUtl.s()))));
             // return to the edit screen
-            if (Return) player.performCommand("dest saved edit "+destination.getCMDName());
+            if (Return) player.performCommand("jjwarp dest saved edit "+destination.getCMDName());
         }
 
         /**
@@ -1194,7 +1205,7 @@ public class Destination {
             // send the message
             player.sendMessage(CUtl.tag().append(LANG.msg("set",name,LANG.get("order"),new CTxT(String.valueOf(destination.getOrder())).color(CUtl.s()))));
             // return if needed
-            if (Return) player.performCommand("dest saved edit "+destination.getCMDName());
+            if (Return) player.performCommand("jjwarp dest saved edit "+destination.getCMDName());
         }
         /**
          * edits a destination's location (xyz & dim)
@@ -1222,7 +1233,7 @@ public class Destination {
             // send the message
             player.sendMessage(CUtl.tag().append(LANG.msg("set",name,LANG.get("location"),new CTxT(destination.getNamelessBadge()))));
             // return if needed
-            if (Return) player.performCommand("dest saved edit "+name);
+            if (Return) player.performCommand("jjwarp dest saved edit "+name);
         }
 
         /**
@@ -1254,6 +1265,7 @@ public class Destination {
          * @param name the name of the destination to edit
          */
         public static void colorUI(DPlayer player, String UISettings, String name) {
+            if (player.openSettings("saved")) return;
             DestEntry destination = new DestEntry(player,name,false);
             // if errors were sent (invalid), return
             if (destination.sendErrors()) return;
@@ -1265,8 +1277,8 @@ public class Destination {
             msg.append(LANG.ui("color",name).color(currentColor)).append(line).append("\n");
             // get the command name of the destination
             String cmdName = destination.getCMDName();
-            msg.append(DHud.preset.colorEditor(currentColor,UISettings, DHud.preset.Type.saved,name,"/dest saved edit colorui "+cmdName+" %s"))
-                    .append("\n\n           ").append(CUtl.CButton.back("/dest saved edit "+cmdName)).append(line);
+            msg.append(DHud.preset.colorEditor(currentColor,UISettings, DHud.preset.Type.saved,name,"/jjwarp dest saved edit colorui "+cmdName+" %s"))
+                    .append("\n\n           ").append(CUtl.CButton.back("/jjwarp dest saved edit "+cmdName)).append(line);
             player.sendMessage(msg);
         }
 
@@ -1275,6 +1287,7 @@ public class Destination {
          * @param destination the destination to edit
          */
         public static void editUI(DPlayer player, DestEntry destination) {
+            if (player.openSettings("saved")) return;
             // if errors were sent (invalid), return
             if (destination.sendErrors()) return;
             ListPage<Dest> listPage = new ListPage<>(new ArrayList<>(destination.getList()),PER_PAGE);
@@ -1287,28 +1300,28 @@ public class Destination {
             msg
                     // order
                     .append(" ").append(new CTxT("#"+destination.getOrder()).wrapper().color(CUtl.p())
-                            .hover(HoverAction.of(LANG.hover("edit",LANG.get("order").color(CUtl.p()))))
-                            .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,"/dest saved edit-r order "+cmdName+" ")))
+                            .hover(LANG.hover("edit",LANG.get("order").color(CUtl.p())))
+                            .click(ClickEvent.suggestCommand("/jjwarp dest saved edit-r order "+cmdName+" ")))
                     // name
                     .append(" ").append(new CTxT(destination.getName()).wrapper().color(CUtl.s())
-                            .hover(HoverAction.of(LANG.hover("edit",LANG.get("name").color(CUtl.s()))))
-                            .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,"/dest saved edit-r name "+cmdName+" ")))
+                            .hover(LANG.hover("edit",LANG.get("name").color(CUtl.s())))
+                            .click(ClickEvent.suggestCommand("/jjwarp dest saved edit-r name "+cmdName+" ")))
                     // color
                     .append(" ").append(new CTxT(Assets.symbols.square).wrapper().color(destination.getColor())
-                            .hover(HoverAction.of(LANG.hover("edit",LANG.get("color").color(destination.getColor()))))
-                            .click(ClickAction.of(ClickActions.RUN_COMMAND, "/dest saved edit colorui "+cmdName)))
+                            .hover(LANG.hover("edit",LANG.get("color").color(destination.getColor())))
+                            .click(ClickEvent.runCommand("/jjwarp dest saved edit colorui "+cmdName)))
                     // location
                     .append("\n\n ").append(new CTxT(Assets.symbols.pencil).wrapper().color(Assets.mainColors.edit)
-                            .hover(HoverAction.of(LANG.hover("edit",LANG.get("location").color(Assets.mainColors.edit))))
-                            .click(ClickAction.of(ClickActions.SUGGEST_COMMAND, "/dest saved edit-r location "+cmdName+" ")))
+                            .hover(LANG.hover("edit",LANG.get("location").color(Assets.mainColors.edit)))
+                            .click(ClickEvent.suggestCommand("/jjwarp dest saved edit-r location "+cmdName+" ")))
                     .append(" ").append(new CTxT(destination.getNamelessBadge()))
                     .append("\n   ");
             // SEND BUTTON
             if (Helper.checkEnabled(player).send()) {
                 msg.append(social.send.LANG.btn().wrapper().color(Assets.mainColors.send)
-                        .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,"/dest saved send "+cmdName+" "))
-                        .hover(HoverAction.of(new CTxT("/dest saved send "+cmdName+" <player>").color(Assets.mainColors.send)
-                                .append("\n").append(social.send.LANG.hover("saved"))))).append(" ");
+                        .click(ClickEvent.suggestCommand("/jjwarp dest saved send "+cmdName+" "))
+                        .hover(new CTxT("/jjwarp dest saved send "+cmdName+" <player>").color(Assets.mainColors.send)
+                                .append("\n").append(social.send.LANG.hover("saved")))).append(" ");
             }
             // SET & CONVERT BUTTON
             msg
@@ -1316,10 +1329,10 @@ public class Destination {
                             Dimension.canConvert(player.getDimension(),destination.getDimension()))).append(" ")
                     .append("\n\n ")
                     .append(LANG.btn("delete").wrapper().color(DColors.DELETE)
-                            .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,"/dest saved delete-r "+cmdName))
-                            .hover(HoverAction.of(LANG.hover("delete",LANG.btn("delete").color(DColors.DELETE))))).append(" ")
+                            .click(ClickEvent.suggestCommand("/jjwarp dest saved delete-r "+cmdName))
+                            .hover(LANG.hover("delete",LANG.btn("delete").color(DColors.DELETE)))).append(" ")
                     //BACK
-                    .append(CUtl.CButton.back("/dest saved "+ listPage.getPageOf(destination)))
+                    .append(CUtl.CButton.back("/jjwarp dest saved "+ listPage.getPageOf(destination)))
                     .append(line);
             player.sendMessage(msg);
         }
@@ -1329,6 +1342,7 @@ public class Destination {
          * @param pg page to show
          */
         public static void UI(DPlayer player, int pg) {
+            if (player.openSettings("saved")) return;
             ListPage<Dest> listPage = new ListPage<>(new ArrayList<>(getList(player)),PER_PAGE);
             // build the message
             CTxT msg = new CTxT(" "), line = new CTxT("\n                                             ").strikethrough(true);
@@ -1341,7 +1355,7 @@ public class Destination {
                         // BADGE
                         .append(entry.getBadge()).append(" ")
                         // EDIT
-                        .append(EDIT_BUTTON(1,"/dest saved edit " + cmdName)).append(" ")
+                        .append(EDIT_BUTTON("/jjwarp dest saved edit " + cmdName)).append(" ")
                         // SET & convert
                         .append(dest.setButtons(entry,
                                 Dimension.canConvert(player.getDimension(), entry.getDimension())))
@@ -1354,15 +1368,15 @@ public class Destination {
             msg.append("\n ");
             // add global button if enabled
             if (Helper.checkEnabled(player).global()) msg.append(new CTxT(Assets.symbols.global).wrapper().color(Assets.mainColors.global)
-                    .hover(HoverAction.of(LANG.hover("global").color(Assets.mainColors.global)))
-                    .click(ClickAction.of(ClickActions.RUN_COMMAND,"/dest global")));
+                    .hover(LANG.hover("global").color(Assets.mainColors.global))
+                    .click(ClickEvent.runCommand("/jjwarp dest global")));
             // else add button
             else msg.append(ADD_BUTTON);
             msg
                     // nav buttons
-                    .append(" ").append(listPage.getNavButtons(pg,"/dest saved "))
+                    .append(" ").append(listPage.getNavButtons(pg,"/jjwarp dest saved "))
                     // back button
-                    .append(" ").append(CUtl.CButton.back("/dest"))
+                    .append(" ").append(CUtl.CButton.back("/jjwarp dest"))
                     .append(line);
             player.sendMessage(msg);
         }
@@ -1372,6 +1386,7 @@ public class Destination {
          * @param pg page to show
          */
         public static void globalUI(DPlayer player, int pg) {
+            if (player.openSettings("global")) return;
             ListPage<Dest> listPage = new ListPage<>(new ArrayList<>(FileData.getGlobal().getDestinations()), PER_PAGE);
             // build the message
             CTxT msg = new CTxT(" "), line = new CTxT("\n                                             ").strikethrough(true);
@@ -1394,12 +1409,12 @@ public class Destination {
             msg.append("\n ")
                     // LOCAL BUTTON
                     .append(new CTxT(Assets.symbols.local).wrapper().color(Assets.mainColors.saved)
-                            .hover(HoverAction.of(LANG.hover("local").color(Assets.mainColors.saved)))
-                            .click(ClickAction.of(ClickActions.RUN_COMMAND, "/dest saved")))
+                            .hover(LANG.hover("local").color(Assets.mainColors.saved))
+                            .click(ClickEvent.runCommand("/jjwarp dest saved")))
                     // nav buttons
-                    .append(" ").append(listPage.getNavButtons(pg, "/dest global "))
+                    .append(" ").append(listPage.getNavButtons(pg, "/jjwarp dest global "))
                     // back button
-                    .append(" ").append(CUtl.CButton.back("/dest"))
+                    .append(" ").append(CUtl.CButton.back("/jjwarp dest"))
                     .append(line);
             player.sendMessage(msg);
         }
@@ -1411,8 +1426,8 @@ public class Destination {
         public static final Lang LANG = new Lang("destination.lastdeath.");
 
         public static CTxT BUTTON = LANG.btn().wrapper().color(Assets.mainColors.lastdeath)
-                .click(ClickAction.of(ClickActions.RUN_COMMAND,"/dest lastdeath"))
-                .hover(HoverAction.of(new CTxT(Assets.cmdUsage.destLastdeath).color(Assets.mainColors.lastdeath).append("\n").append(LANG.hover())));
+                .click(ClickEvent.runCommand("/jjwarp dest lastdeath"))
+                .hover(new CTxT(Assets.cmdUsage.destLastdeath).color(Assets.mainColors.lastdeath).append("\n").append(LANG.hover()));
 
         public static void CMDExecutor(DPlayer player, String[] args) {
             if (!Helper.checkEnabled(player).lastdeath()) return;
@@ -1447,6 +1462,7 @@ public class Destination {
          * @param pg pg to display
          */
         public static void UI(DPlayer player, int pg) {
+            if (player.openSettings("lastdeath")) return;
             Helper.ListPage<Loc> listPage = new Helper.ListPage<>((ArrayList<Loc>)player.getPData().getDEST().getLastdeath(),PER_PAGE);
             CTxT msg = new CTxT(""), line = new CTxT("\n                                   ").strikethrough(true);
             msg.append(" ").append(LANG.ui().color(Assets.mainColors.lastdeath)).append(line).append("\n ");
@@ -1454,7 +1470,7 @@ public class Destination {
             for (Loc loc: listPage.getPage(pg)) {
                 String dim = loc.getDimension();
                 msg.append(loc.getBadge()).append("\n  ")
-                        .append(saved.SAVE_BUTTON("/dest add \""+Dimension.getName(dim).toLowerCase()+"_death\" "+loc.toCMD()+" \""+Dimension.getColor(dim)+"\""))
+                        .append(saved.SAVE_BUTTON("/jjwarp dest add \""+Dimension.getName(dim).toLowerCase()+"_death\" "+loc.toCMD()+" \""+Dimension.getColor(dim)+"\""))
                         .append(" ").append(dest.setButtons(new Dest(loc,null,null),
                                 Dimension.canConvert(player.getDimension(),dim)));
                 msg.append("\n ");
@@ -1464,8 +1480,8 @@ public class Destination {
             msg.append("\n ");
             //button nav if there are more last deaths than what can fit on one page
             if (listPage.getList().size() > PER_PAGE)
-                    msg.append(listPage.getNavButtons(pg,"/dest lastdeath ")).append(" ");
-            msg.append(CUtl.CButton.back("/dest")).append(line);
+                    msg.append(listPage.getNavButtons(pg,"/jjwarp dest lastdeath ")).append(" ");
+            msg.append(CUtl.CButton.back("/jjwarp dest")).append(line);
             player.sendMessage(msg);
         }
     }
@@ -1489,15 +1505,23 @@ public class Destination {
             public static final Lang LANG = new Lang("destination.send.");
 
             public static CTxT BUTTON = LANG.btn().wrapper().color(Assets.mainColors.send)
-                    .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,"/dest send "))
-                    .hover(HoverAction.of(new CTxT(Assets.cmdUsage.destSend).color(Assets.mainColors.send).append("\n").append(LANG.hover())));
+                    .click(ClickEvent.suggestCommand("/jjwarp dest send "))
+                    .hover(new CTxT(Assets.cmdUsage.destSend).color(Assets.mainColors.send).append("\n").append(LANG.hover()));
 
             public static void CMDExecutor(DPlayer player, String[] args) {
                 // enabled check
                 if (!Helper.checkEnabled(player).send()) return;
+                if (args.length == 0 || args[0].isBlank()) {
+                    player.sendMessage(CUtl.usage(Assets.cmdUsage.destSend));
+                    return;
+                }
                 // send <IGN>
                 if (args.length == 1) {
                     logic(player,args[0],new Dest(player,null,null));
+                    return;
+                }
+                if (args[1].equalsIgnoreCase("saved") && args.length != 3) {
+                    player.sendMessage(CUtl.usage(Assets.cmdUsage.destSend));
                     return;
                 }
                 // send <IGN> <name>
@@ -1562,12 +1586,12 @@ public class Destination {
                     player.sendMessage(CUtl.LANG.err("player", new CTxT(targetPlayer).color(CUtl.s())));
                     return;
                 }
-                if (target == player) {
+                if (target.equals(player)) {
                     player.sendMessage(LANG.err("self"));
                     return;
                 }
-                // target doesn't have sending enabled
-                if (!Helper.checkEnabled(player).send()) {
+                // Check both endpoints before sharing a location.
+                if (!player.allows("send") || !target.allows("send")) {
                     player.sendMessage(LANG.err("target_disabled",new CTxT(target.getName()).color(CUtl.s())));
                     return;
                 }
@@ -1593,12 +1617,15 @@ public class Destination {
                 // add the cooldown
                 player.getPCache().setSocialCooldown(FileData.getConfig().getSocial().getCooldown());
 
-                player.sendMessage(CUtl.tag().append(LANG.msg("sent",new CTxT(target.getName()).color(CUtl.s()),
-                        new CTxT("\n ").append(dest.getBadge()))));
-
-                target.sendMessage(CUtl.tag().append(LANG.msg("sent_target",new CTxT(player.getName()).color(CUtl.s()),getSendTxt(target,dest))));
-
-                DHud.inbox.addDest(target,player,999,dest);
+                Dest shared = new Dest(dest);
+                target.runOwned(() -> {
+                    if (!target.allows("send") || !player.allows("send")) return;
+                    DHud.inbox.addDest(target, player, 999, shared);
+                    target.sendMessage(CUtl.tag().append(LANG.msg("sent_target",
+                            new CTxT(player.getName()).color(CUtl.s()), getSendTxt(target, shared))));
+                    player.runOwned(() -> player.sendMessage(CUtl.tag().append(LANG.msg("sent",
+                            new CTxT(target.getName()).color(CUtl.s()), new CTxT("\n ").append(shared.getBadge())))));
+                });
             }
 
             /**
@@ -1616,7 +1643,7 @@ public class Destination {
                 String dimCMD = Suggester.wrapQuotes(dest.getDimension());
                 // ADD
                 if (Helper.checkEnabled(player).saving())
-                    txt.append(saved.SAVE_BUTTON("/dest saved add "+ nameCMD +" "+dest.getXYZ()+" "+dimCMD+" "+colorCMD)).append(" ");
+                    txt.append(saved.SAVE_BUTTON("/jjwarp dest saved add "+ nameCMD +" "+dest.getXYZ()+" "+dimCMD+" "+colorCMD)).append(" ");
                 // SET & CONVERT
                 txt.append(Destination.dest.setButtons(dest,
                         Dimension.canConvert(player.getDimension(),dest.getDimension())));
@@ -1633,10 +1660,10 @@ public class Destination {
 
                 return new CTxT("")
                         .append(LANG.btn().wrapper().color(Assets.mainColors.track)
-                                .click(ClickAction.of(ClickActions.SUGGEST_COMMAND,"/dest track set"))
-                                .hover(HoverAction.of(new CTxT(Assets.cmdUsage.destTrack).color(Assets.mainColors.track).append("\n").append(LANG.hover()))))
-                        .append(new CTxT(Assets.symbols.x).wrapper().color(color).click(ClickAction.of(x? 1:0,"/dest track clear"))
-                                .hover(HoverAction.of(new CTxT(Assets.cmdUsage.destTrackClear).color(color).append("\n").append(LANG.hover("clear")))));
+                                .click(ClickEvent.suggestCommand("/jjwarp dest track set"))
+                                .hover(new CTxT(Assets.cmdUsage.destTrack).color(Assets.mainColors.track).append("\n").append(LANG.hover())))
+                        .append(new CTxT(Assets.symbols.x).wrapper().color(color).click(x ? ClickEvent.runCommand("/jjwarp dest track clear") : null)
+                                .hover(new CTxT(Assets.cmdUsage.destTrackClear).color(color).append("\n").append(LANG.hover("clear"))));
             }
 
             public static void CMDExecutor(DPlayer player, String[] args) {
@@ -1717,7 +1744,10 @@ public class Destination {
                 // get from cache, called from loop
                 String track = player.getPCache().getDEST().getTracking();
                 if (track == null) return new DPlayer();
-                return new DPlayer(track);
+                DPlayer target = new DPlayer(track);
+                String key = target.trackingKey();
+                return key != null && key.equals(player.getPCache().getDEST().grant()) && player.allows("track")
+                        ? target : new DPlayer();
             }
 
             /**
@@ -1766,9 +1796,14 @@ public class Destination {
              * @param target the target
              */
             public static void set(DPlayer player, DPlayer target) {
-                // if online, use UUID, if not use the target NAME
-                if (FileData.getConfig().getOnline()) player.getPData().getDEST().setTracking(target.getUUID());
-                else player.getPData().getDEST().setTracking(target.getName());
+                String key = target.trackingKey();
+                if (key != null && target.allows("instant")) grant(player, target, key);
+            }
+
+            private static void grant(DPlayer player, DPlayer target, String key) {
+                if (key == null || !key.equals(target.trackingKey()) || !player.allows("track")) return;
+                String id = FileData.getConfig().getOnline() ? target.getUUID() : target.getName();
+                player.getPData().getDEST().setTracking(id, key);
                 // get both players as CTxT
                 CTxT playerTxT = new CTxT(player.getName()).color(CUtl.s()), targetTxT = new CTxT(target.getName()).color(CUtl.s());
                 // send messages to both target and tracker
@@ -1794,12 +1829,12 @@ public class Destination {
                     player.sendMessage(LANG.err("self"));
                     return;
                 }
-                if (!(boolean) player.getPData().getDEST().getSetting(Setting.features__track)) {
+                if (!player.allows("track") || !target.allows("track")) {
                     player.sendMessage(LANG.err("target_disabled",target.getHighlightedName()));
                     return;
                 }
                 // tracking request already pending
-                if (DHud.inbox.search(player, DHud.inbox.Type.track_pending,"player_name",target_string) != null) {
+                if (DHud.inbox.search(player, DHud.inbox.Type.track_pending,"player_uuid",target.getUUID()) != null) {
                     player.sendMessage(LANG.err("pending",target.getHighlightedName()));
                     return;
                 }
@@ -1814,10 +1849,8 @@ public class Destination {
                 // add the cooldown
                 player.getPCache().setSocialCooldown(FileData.getConfig().getSocial().getCooldown());
 
-                // target has instant tracking
-                if (Enums.get(player.getPData().getDEST().getSetting(Setting.features__track_request_mode),Setting.TrackingRequestMode.class)
-                        .equals(Setting.TrackingRequestMode.instant)) {
-                    set(player,target);
+                if (target.allows("instant")) {
+                    set(player, target);
                     return;
                 }
                 // add the tracking to the inbox
@@ -1828,11 +1861,11 @@ public class Destination {
 
                 target.sendMessage(CUtl.tag().append(LANG.msg("request_target",player.getHighlightedName())).append("\n ")
                         .append(CUtl.LANG.btn("accept").wrapper().color(DColors.YES)
-                                .click(ClickAction.of(ClickActions.RUN_COMMAND,"/dest track accept "+player.getName()))
-                                .hover(HoverAction.of(CUtl.LANG.hover("accept")))).append(" ")
+                                .click(ClickEvent.runCommand("/jjwarp dest track accept "+player.getName()))
+                                .hover(CUtl.LANG.hover("accept"))).append(" ")
                         .append(CUtl.LANG.btn("deny").wrapper().color(DColors.NO)
-                                .click(ClickAction.of(ClickActions.RUN_COMMAND,"/dest track deny "+player.getName()))
-                                .hover(HoverAction.of(CUtl.LANG.hover("deny")))));
+                                .click(ClickEvent.runCommand("/jjwarp dest track deny "+player.getName()))
+                                .hover(CUtl.LANG.hover("deny"))));
             }
 
             /**
@@ -1850,58 +1883,48 @@ public class Destination {
                     player.sendMessage(CUtl.LANG.err("player",new CTxT(tracker).color(CUtl.s())));
                     return;
                 }
-                if (player == target) {
+                if (player.equals(target)) {
                     player.sendMessage(LANG.err("self"));
                     return;
                 }
 
-                // get the entry from the player inbox
-                // tracK_request if accept or deny, track_pending if canceling
-                HashMap<String, String> entry = DHud.inbox.search(player, DHud.inbox.Type.track_request,"player_name", tracker);
-                if (type.equals(ProcessType.cancel)) entry = DHud.inbox.search(player, DHud.inbox.Type.track_pending,"player_name", tracker);
-
-                // entry doesn't exist
+                boolean cancel = type == ProcessType.cancel;
+                var localType = cancel ? DHud.inbox.Type.track_pending : DHud.inbox.Type.track_request;
+                var opposite = cancel ? DHud.inbox.Type.track_request : DHud.inbox.Type.track_pending;
+                var entry = DHud.inbox.search(player, localType, "player_uuid", target.getUUID());
                 if (entry == null) {
-                    player.sendMessage(LANG.err("none",target.getHighlightedName()));
+                    player.sendMessage(LANG.err("none", target.getHighlightedName()));
                     return;
                 }
-                // get the ID
-                String ID = entry.get("id");
-                // the IDs don't match - SYNC ERROR
-                if (DHud.inbox.search(target, null,"id", ID) ==null) {
-                    DHud.inbox.removeEntry(player,entry);
-                    player.sendMessage(CUtl.tag().append("SYNC ERROR - REPORT IT! (ID-MISMATCH)"));
-                    return;
-                }
-                // if the target has tracking turned off - SYNC ERROR
-                if (!(boolean) player.getPData().getDEST().getSetting(Setting.features__track)) {
-                    DHud.inbox.removeEntry(player,entry);
-                    player.sendMessage(CUtl.tag().append("SYNC ERROR - REPORT IT! (TARGET-TRACK-OFF)"));
-                    return;
-                }
-
-                // remove from both inboxes
-                DHud.inbox.delete(player,ID,false);
-                DHud.inbox.delete(target,ID,false);
-
-                //different message based on the type
-                if (type.equals(ProcessType.accept)) {
-                    set(target,player);
-                } else if (type.equals(ProcessType.deny)) {
-                    target.sendMessage(CUtl.tag().append(LANG.msg("denied",player.getHighlightedName())));
-                    player.sendMessage(CUtl.tag().append(LANG.msg("deny",target.getHighlightedName())));
-                } else if (type.equals(ProcessType.cancel)) {
-                    player.sendMessage(CUtl.tag().append(LANG.msg("cancel",target.getHighlightedName())));
-                    target.sendMessage(CUtl.tag().append(LANG.msg("canceled",player.getHighlightedName())));
-                }
-                if (Return) player.performCommand("dhud inbox");
+                String id = entry.get("id");
+                String acceptedKey = player.trackingKey();
+                DHud.inbox.removeEntry(player, entry);
+                target.runOwned(() -> {
+                    var match = DHud.inbox.search(target, opposite, "id", id);
+                    if (match == null || !player.getUUID().equals(match.get("player_uuid"))) {
+                        player.sendMessage(LANG.err("none", target.getHighlightedName()));
+                        return;
+                    }
+                    DHud.inbox.removeEntry(target, match);
+                    if (type == ProcessType.accept) {
+                        if (!target.allows("track") || !player.allows("track")) return;
+                        grant(target, player, acceptedKey);
+                    } else if (type == ProcessType.deny) {
+                        target.sendMessage(CUtl.tag().append(LANG.msg("denied", player.getHighlightedName())));
+                        player.sendMessage(CUtl.tag().append(LANG.msg("deny", target.getHighlightedName())));
+                    } else {
+                        player.sendMessage(CUtl.tag().append(LANG.msg("cancel", target.getHighlightedName())));
+                        target.sendMessage(CUtl.tag().append(LANG.msg("canceled", player.getHighlightedName())));
+                    }
+                });
+                if (Return) player.performCommand("jjwarp inbox");
             }
             /**
              * logic for sending temporary tracking messages to player
              */
             public static void logic(DPlayer player) {
                 // if there isn't an entry in the tracking
-                if (!getTarget(player).isValid()) return;
+                if (!hasTargetEntry(player)) return;
                 // INFO (null if not sent, not if otherwise)
                 // tracking.offline = target offline
                 // tracking.dimension = not in same dimension & cant convert (trail cold)
@@ -1912,7 +1935,7 @@ public class Destination {
                     Destination.social.track.clear(player, 2);
                     return;
                 }
-                DPlayer target = Destination.social.track.getTarget(player);
+                DPlayer target = new DPlayer(player.getPCache().getDEST().getTracking());
                 // clear if tracking oneself, dunno how its possible, but it happened before
                 if (target.equals(player)) {
                     Destination.social.track.clear(player);
@@ -1931,7 +1954,7 @@ public class Destination {
                     return;
                 }
                 // target turned off tracking
-                if (!Helper.checkEnabled(player).track()) {
+                if (!target.allows("track") || !java.util.Objects.equals(target.trackingKey(), player.getPCache().getDEST().grant())) {
                     Destination.social.track.clear(player,3);
                     return;
                 }
@@ -1996,9 +2019,9 @@ public class Destination {
          * the main button for destination SETTINGS
          */
         public static CTxT BUTTON = CUtl.LANG.btn("settings").wrapper().color(Assets.mainColors.setting)
-                .click(ClickAction.of(ClickActions.RUN_COMMAND,"/dest settings"))
-                .hover(HoverAction.of(new CTxT(Assets.cmdUsage.destSettings).color(Assets.mainColors.setting).append("\n")
-                        .append(CUtl.LANG.hover("settings",CUtl.LANG.get("destination")))));
+                .click(ClickEvent.runCommand("/jjwarp dest settings"))
+                .hover(new CTxT(Assets.cmdUsage.destSettings).color(Assets.mainColors.setting).append("\n")
+                        .append(CUtl.LANG.hover("settings",CUtl.LANG.get("destination"))));
         public static void CMDExecutor(DPlayer player, String[] args) {
             // UI
             if (args.length == 0) {
@@ -2177,10 +2200,10 @@ public class Destination {
         public static CTxT resetBtn(DPlayer player, Setting setting) {
             CTxT msg = new CTxT(Assets.symbols.x).wrapper().color(DColors.DISABLED);
             if (canBeReset(player,setting)) {
-                msg.color(DColors.RESET).click(ClickAction.of(ClickActions.RUN_COMMAND, "/dest settings reset-r " + setting))
-                        .hover(HoverAction.of(CUtl.LANG.hover("reset.settings",
+                msg.color(DColors.RESET).click(ClickEvent.runCommand("/jjwarp dest settings reset-r " + setting))
+                        .hover(CUtl.LANG.hover("reset.settings",
                                 CUtl.LANG.hover("reset.fill").color(DColors.RESET),
-                                LANG.get(setting.toString()).color(CUtl.s()))));
+                                LANG.get(setting.toString()).color(CUtl.s())));
             }
             return msg;
         }
@@ -2194,15 +2217,15 @@ public class Destination {
             CTxT button = new CTxT("");
             if (setting.equals(Setting.none)) return button;
             // if boolean setting add the toggle button
-            if (Setting.bool().contains(setting)) button.append(CUtl.toggleBtn(state,"/dest settings set-r "+setting+" ")).append(" ");
+            if (Setting.bool().contains(setting)) button.append(CUtl.toggleBtn(state,"/jjwarp dest settings set-r "+setting+" ")).append(" ");
             // autoclear
             if (setting.equals(Setting.autoclear)) {
                 // get int values of the doubles in the PlayerData files to look better
                 button.append(new CTxT(String.valueOf((int) player.getPData().getDEST().getSetting(Setting.get(setting+"_rad")))).wrapper()
-                        .color(CUtl.toggleColor(state)).click(ClickAction.of(ClickActions.SUGGEST_COMMAND,"/dest settings set-r "+setting+"_rad "))
-                        .hover(HoverAction.of(LANG.get(Setting.autoclear_rad+".ui").color(CUtl.toggleColor(state)).append("\n")
+                        .color(CUtl.toggleColor(state)).click(ClickEvent.suggestCommand("/jjwarp dest settings set-r "+setting+"_rad "))
+                        .hover(LANG.get(Setting.autoclear_rad+".ui").color(CUtl.toggleColor(state)).append("\n")
                                 .append(LANG.hover("set.custom",LANG.get(Setting.autoclear_rad.toString()))).append("\n")
-                                .append(LANG.get(setting+"_rad.hover").color(DColors.DESCRIPTION)))));
+                                .append(LANG.get(setting+"_rad.hover").color(DColors.DESCRIPTION))));
             }
             // track mode
             if (setting.equals(Setting.features__track)) {
@@ -2210,17 +2233,17 @@ public class Destination {
                 TrackingRequestMode mode = Enums.get(player.getPData().getDEST().getSetting(type),TrackingRequestMode.class);
                 TrackingRequestMode nextMode = Enums.next(mode,TrackingRequestMode.class);
                 button.append(new CTxT(mode.getSymbol()).wrapper().color(CUtl.s())
-                        .click(ClickAction.of(ClickActions.RUN_COMMAND,"/dest settings set-r "+type+" "+nextMode))
-                        .hover(HoverAction.of(LANG.get(type+".ui").color(CUtl.s()).append(" - ").append(LANG.get(type+"."+mode)).append("\n")
+                        .click(ClickEvent.runCommand("/jjwarp dest settings set-r "+type+" "+nextMode))
+                        .hover(LANG.get(type+".ui").color(CUtl.s()).append(" - ").append(LANG.get(type+"."+mode)).append("\n")
                                 .append(LANG.get(type+"."+mode+".info").color(DColors.DESCRIPTION)).append("\n\n")
-                                .append(LANG.hover("set",LANG.get(type.toString()),LANG.get(type+"."+nextMode).color(CUtl.s()))))));
+                                .append(LANG.hover("set",LANG.get(type.toString()),LANG.get(type+"."+nextMode).color(CUtl.s())))));
             }
             // particles
             if (Setting.particles().contains(setting)) {
                 String color = (String) player.getPData().getDEST().getSetting(Setting.get(setting+"_color"));
                 button.append(new CTxT(Assets.symbols.pencil).wrapper().color(color)
-                        .click(ClickAction.of(ClickActions.RUN_COMMAND,"/dest settings colorui "+setting+"_color "+ DHud.preset.DEFAULT_UI_SETTINGS))
-                        .hover(HoverAction.of(LANG.hover("set.color",LANG.get(setting.toString()).color(color)))));
+                        .click(ClickEvent.runCommand("/jjwarp dest settings colorui "+setting+"_color "+ DHud.preset.DEFAULT_UI_SETTINGS))
+                        .hover(LANG.hover("set.color",LANG.get(setting.toString()).color(color))));
             }
             return button;
         }
@@ -2230,6 +2253,7 @@ public class Destination {
          * @param setting the particle color to edit
          */
         public static void colorUI(DPlayer player, String UISettings, Setting setting) {
+            if (player.openSettings("navigation")) return;
             // return if not a color setting
             if (!Setting.colors().contains(setting)) return;
             String currentColor = (String) player.getPData().getDEST().getSetting(setting);
@@ -2239,8 +2263,8 @@ public class Destination {
                             // get the base particle color name by removing _color
                             LANG.get(setting.toString().replace("_color","")+".ui")).color(currentColor))
                     .append(line).append("\n")
-                    .append(DHud.preset.colorEditor(currentColor,UISettings, DHud.preset.Type.dest,setting.toString(),"/dest settings colorui "+setting+" %s"))
-                    .append("\n\n           ").append(CUtl.CButton.back("/dest settings")).append(line);
+                    .append(DHud.preset.colorEditor(currentColor,UISettings, DHud.preset.Type.dest,setting.toString(),"/jjwarp dest settings colorui "+setting+" %s"))
+                    .append("\n\n           ").append(CUtl.CButton.back("/jjwarp dest settings")).append(line);
             player.sendMessage(msg);
         }
         /**
@@ -2262,6 +2286,7 @@ public class Destination {
          * @param aboveTxT the TxT to show above the UI
          */
         public static void UI(DPlayer player, CTxT aboveTxT) {
+            if (player.openSettings("navigation")) return;
             CTxT msg = new CTxT(""), line = new CTxT("\n                                ").strikethrough(true);
             if (aboveTxT != null) msg.append(aboveTxT).append("\n");
             msg.append(" ").append(LANG.ui().color(Assets.mainColors.setting)).append(line).append("\n");
@@ -2269,41 +2294,41 @@ public class Destination {
             msg.append(" ").append(LANG.ui("category.destination").color(CUtl.p())).append(":\n  ");
             msg     //AUTOCLEAR
                     .append(resetBtn(player, Setting.autoclear)).append(" ")
-                    .append(LANG.get(Setting.autoclear.toString()).hover(HoverAction.of(LANG.get(Setting.autoclear.toString()).append("\n")
+                    .append(LANG.get(Setting.autoclear.toString()).hover(LANG.get(Setting.autoclear.toString()).append("\n")
                                     .append(LANG.get(Setting.autoclear+".info").color(DColors.DESCRIPTION)).append("\n")
                                     .append(LANG.get(Setting.autoclear+".info.2").color(DColors.DESCRIPTION).italic(true)).append("\n")
                                     .append(LANG.get(Setting.autoclear_rad+".ui")).append("\n")
-                                    .append(LANG.get(Setting.autoclear_rad+".info").color(DColors.DESCRIPTION)))))
+                                    .append(LANG.get(Setting.autoclear_rad+".info").color(DColors.DESCRIPTION))))
                     .append(": ").append(getButtons(player, Setting.autoclear)).append("\n  ");
             msg     //AUTOCONVERT
                     .append(resetBtn(player, Setting.autoconvert)).append(" ")
-                    .append(LANG.get(Setting.autoconvert.toString()).hover(HoverAction.of(LANG.get(Setting.autoconvert.toString()).append("\n")
+                    .append(LANG.get(Setting.autoconvert.toString()).hover(LANG.get(Setting.autoconvert.toString()).append("\n")
                             .append(LANG.get(Setting.autoconvert+".info").color(DColors.DESCRIPTION)).append("\n ")
-                            .append(LANG.get(Setting.autoconvert+".info.2").color(DColors.DESCRIPTION)))))
+                            .append(LANG.get(Setting.autoconvert+".info.2").color(DColors.DESCRIPTION))))
                     .append(": ").append(getButtons(player, Setting.autoconvert)).append("\n  ");
             msg     //YLEVEL
                     .append(resetBtn(player, Setting.ylevel)).append(" ")
-                    .append(LANG.get(Setting.ylevel+".ui").hover(HoverAction.of(LANG.get(Setting.ylevel+".ui").append("\n")
+                    .append(LANG.get(Setting.ylevel+".ui").hover(LANG.get(Setting.ylevel+".ui").append("\n")
                             .append(LANG.get(Setting.autoconvert+".info",
                                     LANG.get(Setting.autoconvert+".info_2").color(CUtl.s()),
-                                    LANG.get(Setting.autoconvert+".info_2").color(CUtl.s())).color(DColors.DESCRIPTION)))))
+                                    LANG.get(Setting.autoconvert+".info_2").color(CUtl.s())).color(DColors.DESCRIPTION))))
                     .append(": ").append(getButtons(player, Setting.ylevel)).append("\n ");
             //PARTICLES
             msg.append(LANG.ui("category.particles").color(CUtl.p())).append(":\n  ");
             msg     //DESTINATION
                     .append(resetBtn(player, Setting.particles__dest)).append(" ")
-                    .append(LANG.get(Setting.particles__dest+".ui").hover(HoverAction.of(LANG.get(Setting.particles__dest+".ui").append("\n")
-                            .append(LANG.get(Setting.particles__dest+".info").color(DColors.DESCRIPTION)))))
+                    .append(LANG.get(Setting.particles__dest+".ui").hover(LANG.get(Setting.particles__dest+".ui").append("\n")
+                            .append(LANG.get(Setting.particles__dest+".info").color(DColors.DESCRIPTION))))
                     .append(": ").append(getButtons(player, Setting.particles__dest)).append("\n  ");
             msg     //LINE
                     .append(resetBtn(player, Setting.particles__line)).append(" ")
-                    .append(LANG.get(Setting.particles__line+".ui").hover(HoverAction.of(LANG.get(Setting.particles__line+".ui").append("\n")
-                            .append(LANG.get(Setting.particles__line+".info").color(DColors.DESCRIPTION)))))
+                    .append(LANG.get(Setting.particles__line+".ui").hover(LANG.get(Setting.particles__line+".ui").append("\n")
+                            .append(LANG.get(Setting.particles__line+".info").color(DColors.DESCRIPTION))))
                     .append(": ").append(getButtons(player, Setting.particles__line)).append("\n  ");
             msg     //TRACK
                     .append(resetBtn(player, Setting.particles__tracking)).append(" ")
-                    .append(LANG.get(Setting.particles__tracking+".ui").hover(HoverAction.of(LANG.get(Setting.particles__tracking+".ui").append("\n")
-                            .append(LANG.get(Setting.particles__tracking+".info").color(DColors.DESCRIPTION)))))
+                    .append(LANG.get(Setting.particles__tracking+".ui").hover(LANG.get(Setting.particles__tracking+".ui").append("\n")
+                            .append(LANG.get(Setting.particles__tracking+".info").color(DColors.DESCRIPTION))))
                     .append(": ").append(getButtons(player, Setting.particles__tracking)).append("\n ");
             // only show if needed
             if (FileData.getConfig().getSocial().getEnabled() || FileData.getConfig().getDestination().getLastDeath().getSaving()) {
@@ -2312,22 +2337,22 @@ public class Destination {
                 if (FileData.getConfig().getSocial().getEnabled()) {
                     msg     //SEND
                             .append(resetBtn(player, Setting.features__send)).append(" ")
-                            .append(LANG.get(Setting.features__send+".ui").hover(HoverAction.of(LANG.get(Setting.features__send+".ui").append("\n")
-                                    .append(LANG.get(Setting.features__send+".info").color(DColors.DESCRIPTION)))))
+                            .append(LANG.get(Setting.features__send+".ui").hover(LANG.get(Setting.features__send+".ui").append("\n")
+                                    .append(LANG.get(Setting.features__send+".info").color(DColors.DESCRIPTION))))
                             .append(": ").append(getButtons(player, Setting.features__send)).append("\n  ");
                     msg     //TRACK
                             .append(resetBtn(player, Setting.features__track)).append(" ")
-                            .append(LANG.get(Setting.features__track+".ui").hover(HoverAction.of(LANG.get(Setting.features__track+".ui").append("\n")
+                            .append(LANG.get(Setting.features__track+".ui").hover(LANG.get(Setting.features__track+".ui").append("\n")
                                     .append(LANG.get(Setting.features__track+".info").color(DColors.DESCRIPTION)).append("\n")
                                     .append(LANG.get(Setting.features__track_request_mode+".ui")).append("\n")
-                                    .append(LANG.get(Setting.features__track_request_mode+".info").color(DColors.DESCRIPTION)))))
+                                    .append(LANG.get(Setting.features__track_request_mode+".info").color(DColors.DESCRIPTION))))
                             .append(": ").append(getButtons(player, Setting.features__track)).append("\n  ");
                 }
                 if (FileData.getConfig().getDestination().getLastDeath().getSaving()) {
                     msg     //LASTDEATH
                             .append(resetBtn(player, Setting.features__lastdeath)).append(" ")
-                            .append(LANG.get(Setting.features__lastdeath.toString()).hover(HoverAction.of(LANG.get(Setting.features__lastdeath.toString()).append("\n")
-                                    .append(LANG.get(Setting.features__lastdeath+".info").color(DColors.DESCRIPTION)))))
+                            .append(LANG.get(Setting.features__lastdeath.toString()).hover(LANG.get(Setting.features__lastdeath.toString()).append("\n")
+                                    .append(LANG.get(Setting.features__lastdeath+".info").color(DColors.DESCRIPTION))))
                             .append(": ").append(getButtons(player, Setting.features__lastdeath)).append("\n ");
                 }
             }
@@ -2343,22 +2368,23 @@ public class Destination {
                 if (!FileData.getConfig().getSocial().getEnabled() && (t.equals(Setting.features__send) || t.equals(Setting.features__track))) continue;
                 resetOn = canBeReset(player,t);
             }
-            if (resetOn) reset.color(DColors.RESET).click(ClickAction.of(ClickActions.RUN_COMMAND,"/dest settings reset-r all"))
-                    .hover(HoverAction.of(CUtl.LANG.hover("reset.settings",CUtl.LANG.hover("reset.fill").color(DColors.RESET),CUtl.LANG.btn("all").color(CUtl.s()))));
+            if (resetOn) reset.color(DColors.RESET).click(ClickEvent.runCommand("/jjwarp dest settings reset-r all"))
+                    .hover(CUtl.LANG.hover("reset.settings",CUtl.LANG.hover("reset.fill").color(DColors.RESET),CUtl.LANG.btn("all").color(CUtl.s())));
             // bottom row
-            msg.append("\n     ").append(reset).append("  ").append(CUtl.CButton.back("/dest")).append(line);
+            msg.append("\n     ").append(reset).append("  ").append(CUtl.CButton.back("/jjwarp dest")).append(line);
             player.sendMessage(msg);
         }
     }
 
     public static CTxT BUTTON = LANG.btn().wrapper().color(Assets.mainColors.dest)
-            .click(ClickAction.of(ClickActions.RUN_COMMAND,"/dest"))
-            .hover(HoverAction.of(new CTxT(Assets.cmdUsage.dest).color(Assets.mainColors.dest).append("\n").append(LANG.hover())));
+            .click(ClickEvent.runCommand("/jjwarp dest"))
+            .hover(new CTxT(Assets.cmdUsage.dest).color(Assets.mainColors.dest).append("\n").append(LANG.hover()));
 
     /**
      * main chatUI for the destination
      */
     public static void UI(DPlayer player) {
+        if (player.openSettings("dest")) return;
         CTxT msg = new CTxT(" "), line = new CTxT("\n                                  ").strikethrough(true);
         msg.append(LANG.ui("commands").color(Assets.mainColors.dest)).append(line).append("\n ");
         // lmao this is a mess but is it the best way to do it? dunno
@@ -2420,7 +2446,7 @@ public class Destination {
             } else msg.append("   ");
         }
         //back
-        msg.append(CUtl.CButton.back("/dhud")).append(line);
+        msg.append(CUtl.CButton.back("/jjwarp")).append(line);
         player.sendMessage(msg);
     }
 }

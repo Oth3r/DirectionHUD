@@ -1,35 +1,41 @@
-name: DirectionHUD
-description: On screen HUD plugin that has many customizable features. Save coordinates, see death locations, track players, all at a glance!
+name: JiuJiuwarp
+description: 全服玩家传送点与导航。
 website: https://github.com/Oth3r/DirectionHUD
 version: '${version}'
 author: "Oth3r"
 main: one.oth3r.directionhud.DirectionHUD
 api-version: 26.2
 folia-supported: true
-depend: [OtterLib]
+depend: [JiuJiuLib]
+softdepend: [WorldGuard, Vault, PlaceholderAPI, JiuJiuEco]
 libraries:
   - org.apache.commons:commons-configuration2:2.15.1
 commands:
-  destination:
-    description: "Handles everything to do with destinations, tracking, and sharing."
-    aliases: "dest"
-  hud:
-    description: "Handles all one.oth3r.directionhud.common.HUD actions"
-  directionhud:
-    description: "Base command"
-    aliases: "dhud"
+  jjwarp:
+    description: 全服传送点
+    usage: "/jjwarp [create|go|list|help|reload]"
 permissions:
   directionhud.hud:
-    description: "Permissions for the '/hud' command"
+    description: 使用信息栏
     default: true
   directionhud.destination:
-    description: "Permissions for the '/destination' command"
+    description: 使用目的地
     default: true
   directionhud.destination.global-saving:
-    description: "Permissions for saving global destinations"
+    description: 保存全局目的地
     default: op
   directionhud.destination.saving:
-    description: "Permissions for saving destinations"
+    description: 保存个人目的地
     default: true
   directionhud.reload:
-    description: "Permissions for the reload command. (Requires directionhud permissions)"
+    description: 重新加载坐标配置
+    default: op
+  jjcoor.board:
+    description: 浏览和收藏玩家坐标
+    default: true
+  jjcoor.publish:
+    description: 发布自己的坐标
+    default: true
+  jjcoor.moderate:
+    description: 下架其他玩家的公开坐标
+    default: op

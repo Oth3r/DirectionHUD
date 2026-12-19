@@ -5,19 +5,20 @@ import net.kyori.adventure.text.Component;
 import one.oth3r.directionhud.common.Destination;
 import one.oth3r.directionhud.common.hud.Hud;
 import one.oth3r.directionhud.common.utils.Helper;
+import com.artillexstudios.jiujiuwarps.utils.Tasks;
 
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 
 public class BossBarManager {
-    private final Map<DPlayer, BossBar> bossBars = new HashMap<>();
+    private final Map<DPlayer, BossBar> bossBars = new ConcurrentHashMap<>();
 
     /**
      * creates a bossbar for the player
      */
     public void addPlayer(DPlayer player) {
         if (bossBars.get(player) == null) {
-            BossBar bossBar = BossBar.bossBar(Component.text("DirectionHUD"),1, BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
+            BossBar bossBar = BossBar.bossBar(Component.text("啾啾坐标"),1, BossBar.Color.WHITE, BossBar.Overlay.PROGRESS);
             player.getPlayer().showBossBar(bossBar);
             bossBars.put(player, bossBar);
         }
@@ -71,6 +72,15 @@ public class BossBarManager {
             bossBar.overlay(BossBar.Overlay.PROGRESS);
         }
     }
+    public void clear() {
+        bossBars.forEach((owner, bar) -> {
+            var player = owner.getPlayer();
+            if (!player.isOnline()) return;
+            Tasks.player(player, () -> player.hideBossBar(bar));
+        });
+        bossBars.clear();
+    }
+
     private float getProgress(int current, double max) {
         double progress = (double) current/max;
         if (current > max) progress = 1.0;

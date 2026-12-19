@@ -1,5 +1,6 @@
 package one.oth3r.directionhud.common.template;
 
+import one.oth3r.directionhud.common.files.FileData;
 import one.oth3r.directionhud.common.Destination;
 import one.oth3r.directionhud.common.files.dimension.Dimension;
 import one.oth3r.directionhud.common.hud.Hud;
@@ -10,6 +11,31 @@ import one.oth3r.directionhud.common.utils.*;
 import one.oth3r.directionhud.utils.CTxT;
 
 public abstract class PlayerTemplate {
+    public boolean openSettings(String page) { return false; }
+    public String trackingKey() {
+        return allows("track") ? getUUID() + ":" + getPCache().getDEST().revision() : null;
+    }
+
+    public boolean allows(String feature) {
+        if (!isValid() || !one.oth3r.directionhud.common.files.FileData.socialEnabled()) return false;
+        var options = getPCache().getDEST().getDestSettings().getFeatures();
+        return switch (feature) {
+            case "track" -> options.getTrack();
+            case "instant" -> options.getTrack() && "instant".equals(options.getTrackRequestMode());
+            case "send" -> options.getSend();
+            default -> false;
+        };
+    }
+    public void settingsChanged() {}
+
+    public void reloadDataOwned() { runOwned(this::reloadData); }
+    public void reloadData() {
+        one.oth3r.directionhud.utils.DPlayer player = (one.oth3r.directionhud.utils.DPlayer) this;
+        one.oth3r.directionhud.common.Events.playerSoftLeave(player);
+        one.oth3r.directionhud.common.Events.playerJoin(player);
+    }
+
+    public void runOwned(Runnable action) { action.run(); }
     @Override
     public String toString() {
         return "DirectionHUD Player: "+getName();
@@ -112,7 +138,12 @@ public abstract class PlayerTemplate {
      */
     public abstract CachedPData getPCache();
 
+    public boolean hudVisible() {
+        return FileData.hudDisplayEnabled() && Boolean.TRUE.equals(getPCache().getHud().getSetting().getState());
+    }
+
     public void updateHUD() {
+        if (!FileData.hudDisplayEnabled()) return;
         // if toggled off
         if (!(boolean) this.getPCache().getHud().getSetting(Hud.Setting.state)) {
             //if actionbar send empty to clear else remove bossbar
@@ -133,6 +164,7 @@ public abstract class PlayerTemplate {
     public abstract void sendHUDPackets(ModuleInstructions instructions);
 
     public void displayHUD(CTxT message) {
+        if (!FileData.hudDisplayEnabled()) return;
         if (message.toString().isEmpty()) {
             //if the HUD is enabled but there is no output, flip the tag
             if (this.getPCache().getMsg("hud.enabled_but_off") == 0) {

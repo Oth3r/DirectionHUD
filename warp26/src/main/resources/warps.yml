@@ -1,0 +1,201 @@
+# 文档： https://docs.artillex-studios.com/axplayerwarps.html
+
+prefix: "<gradient:#33EEBB:#3388BB><b>啾啾传送点</b></gradient> &7» "
+
+database:
+  # 数据库类型，可选h2、mysql、postgresql；本维护版已验证H2。
+  type: "h2"
+
+  # 以下连接设置仅用于MySQL或PostgreSQL；外部数据库需单独验收。
+  address: 127.0.0.1
+  port: 3306
+  database: admin
+  username: admin
+  password: 'admin'
+  pool:
+    maximum-pool-size: 10
+    minimum-idle: 10
+    maximum-lifetime: 1800000
+    keepalive-time: 0
+    connection-timeout: 5000
+
+# 玩家入口统一为 /jjwarp。
+# 管理命令别名，修改后需重启。
+admin-command-aliases: ["jjwarpadmin"]
+
+# 是否使用更严格的Brigadier指令解析与参数提示。
+# 使用直接传送或包含特殊字符的名称时建议关闭；必要时给名称加英文双引号。
+# 修改后需重启。
+enable-brigadier-support: false
+
+# 玩家刷新界面的最短间隔，单位毫秒。
+# 不建议设置过低，以免频繁创建展示物品。
+gui-refresh-cooldown-milliseconds: 500
+
+# 后台菜单筛选与排序线程数，范围1～8。
+# 通常保持2；展示物品仍在玩家所属线程生成。
+# 修改后需重启。
+gui-loading-threads: 2
+
+# 发布统一通过 config.yml 的 publish-cost 收取 J 点。
+warp-naming:
+  # 是否区分名称大小写；开启后myWarp与mywarp是不同名称。
+  case-sensitive: false
+  # 是否允许空格；开启后可能影响指令补全。
+  allow-spaces: false
+  # 是否仅允许下列字符。
+  allowed-characters:
+    enabled: false
+    # 允许字符直接连写，不加分隔符。
+    list: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ_-"
+  length:
+    min: 1
+    max: 18
+  # 禁止使用的名称。
+  # 可使用下列通配符写法：
+  # - 'name' # 仅禁止完全相同的名称
+  # - 'name*' # 禁止此前缀
+  # - '*name' # 禁止此后缀
+  # - '*name*' # 禁止包含此文字
+  disallowed:
+    - "*banned_warp_name*"
+
+# 禁止创建传送点的世界。
+# 支持上方warp-naming.disallowed相同的通配符。
+disallowed-worlds:
+  - "blacklisted_world_name"
+
+# 未指定图标时使用的默认材质。
+# PLAYER_HEAD使用在线采集的主人皮肤；缺少皮肤时显示默认头颅。
+default-material: "PLAYER_HEAD"
+
+# 是否检查目的地脚下、脚部与头部方块的安全性。
+check-unsafe-warps: true
+
+# 危险或付费传送的确认时限，单位毫秒，最多保留5分钟。
+confirmation-milliseconds: 10000
+
+# 传送等待秒数。
+# 等待时移动将取消传送。
+# jiujiuwarps.delay-bypass权限可跳过等待。
+teleport-delay-seconds: 0
+
+warp-description:
+  # 描述最多行数。
+  max-lines: 3
+  # 描述每行最多字符数。
+  max-line-length: 50
+  default: "主人还没有填写地点介绍。"
+
+# 默认界面，可选categories（分类）或warps（全部传送点）。
+# 不使用分类时设为warps。
+default-gui: "categories"
+
+# 成功传送后由控制台执行的指令，不写开头斜杠。
+# 支持传送点占位符及玩家名%player%。
+# 示例：
+# - "say %player% 已传送至 %name% 玩家传送点！"
+# 添加指令时将空列表[]改为下方列表形式。
+teleport-commands: []
+
+# 地标类型按以下顺序显示；仅可更改名称，关闭分类请在 landmarks.yml 设置 features.categories: false。
+categories:
+  building:
+    name: "建筑"
+  pvp:
+    name: "竞技"
+  event:
+    name: "活动"
+  fun:
+    name: "休闲"
+
+# 可用排序方式及各自开关。
+# forwards为正向排序，例如评分从高到低。
+# backwards为反向排序，例如评分从低到高。
+# 关闭后不再出现在排序切换中。
+# 仅一个排序项可设default: true作为默认。
+sorting:
+  alphabetical:
+    forwards:
+      enabled: true
+      default: true
+      name: "名称正序"
+    backwards:
+      enabled: true
+      name: "名称倒序"
+  visits:
+    forwards:
+      enabled: true
+      name: "访客最多"
+    backwards:
+      enabled: true
+      name: "访客最少"
+  rating:
+    forwards:
+      enabled: true
+      name: "评分最高"
+    backwards:
+      enabled: true
+      name: "评分最低"
+  rating_count:
+    forwards:
+      enabled: true
+      name: "评价最多"
+    backwards:
+      enabled: true
+      name: "评价最少"
+  favorites:
+    forwards:
+      enabled: true
+      name: "收藏最多"
+    backwards:
+      enabled: true
+      name: "收藏最少"
+  distance:
+    forwards:
+      enabled: true
+      name: "距离最近"
+    backwards:
+      enabled: true
+      name: "距离最远"
+  creation_date:
+    forwards:
+      enabled: true
+      name: "最新创建"
+    backwards:
+      enabled: true
+      name: "最早创建"
+
+# https://docs.oracle.com/en/java/javase/17/docs/api/java.base/java/text/SimpleDateFormat.html
+# 日期格式示例：
+# - 日/月/年：dd/MM/yyyy HH:mm:ss
+# - 月/日/年：MM/dd/yyyy h:mm:ss a
+# - 年/月/日：yyyy/MM/dd HH:mm:ss
+date-format: "yyyy/MM/dd HH:mm:ss"
+
+# 1：时:分:秒，例如01:25:35。
+# 2：简短格式，例如20m。
+# 3：文字格式，例如01h 25m 35s。
+timer-format: 1
+
+# 保留上游配置兼容项；本维护版已关闭原版更新通知。
+update-notifier:
+  # 原版控制台通知选项，本维护版不启用。
+  enabled: true
+  # 原版登录通知选项，本维护版不启用。
+  on-join: true
+
+# 是否输出详细调试日志。
+# 仅排查问题时开启。
+debug: false
+
+# 配置版本，请勿手动修改。
+version: 9
+# 性能保护：队列满时拒绝新请求，不在玩家区域线程等待。修改容量后需重启。
+performance:
+  # 数据库待执行任务容量，范围64～65536。
+  database-queue-capacity: 8192
+  # GUI排序任务容量，范围16～4096；每名玩家只保留最新加载。
+  gui-queue-capacity: 256
+  # 请求过多时的彩色玩家提示。
+  busy-message: "&c操作繁忙，请稍后再试。"

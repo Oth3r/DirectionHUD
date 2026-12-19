@@ -1,0 +1,214 @@
+# 文档： https://docs.artillex-studios.com/axplayerwarps.html
+# 物品配置文档： https://docs.artillex-studios.com/item-builder.html
+
+title: "&0&l啾啾传送点 · &8编辑 · %warp%"
+# 界面行数，可选1～6。
+rows: 5
+# 界面自动刷新间隔。
+# 单位为游戏刻，20刻约1秒。
+# 设为-1关闭自动刷新。
+auto-update-ticks: -1
+
+# ----- 固定按钮 -----
+
+# 可添加装饰项，使用互不冲突的槽位。
+filler:
+  name: " "
+  slot:
+    - "0-9"
+    - "17-18"
+    - "26-27"
+    - "35-44"
+  type: LIME_STAINED_GLASS_PANE
+
+delete:
+  slot: 0
+  name: "&#EE0000&l删除传送点"
+  type: TNT
+  lore:
+    - " "
+    - " &f点击删除此传送点。"
+    - " &#FFAAAA此操作无法撤销，请谨慎操作。"
+    - " "
+    - "&#EE0000&l蹲下 + 右键 &#DDDDDD» &#FFAAAA删除传送点"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+
+name-icon:
+  slot: 4
+  # 以下名称使用小型大写装饰字符。
+  name: "&#33EEBB&l名称与图标"
+  type: ANVIL
+  lore:
+    - " "
+    - "&#33EEBB当前名称："
+    - "&#444444❙ &#BBFFDD%name%"
+    - "&#AAAAAA重命名后，原名称将释放，"
+    - "&#AAAAAA其他玩家可以使用原名称。"
+    - " "
+    - "&#33EEBB当前图标："
+    - "&#444444❙ &#BBFFDD%icon%"
+    - "&#AAAAAA点击下方背包内的物品，"
+    - "&#AAAAAA即可将其设为此点的图标。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD重命名传送点"
+    - "&#33EEBB&l点击背包物品 &#DDDDDD» &#BBFFDD更换图标"
+    - "&#33EEBB&l蹲下 + 右键 &#DDDDDD» &#BBFFDD恢复默认图标"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+
+back:
+  slot: 8
+  name: "&#33EEBB&l返回"
+  type: BARRIER
+  lore:
+    - " "
+    - " &f点击返回"
+    - " &f上一级菜单。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD返回上一级"
+  actions:
+    - "[BACK]"
+    - "[SOUND] ui.button.click|1|1"
+
+description:
+  slot: 20
+  name: "&#33EEBB&l地点介绍"
+  type: PAPER
+  lore:
+    - " "
+    - "&#33EEBB当前描述："
+    - " &#444444❙ &f%description%"
+    - " "
+    - "&#33EEBB&l左键 &#DDDDDD» &#BBFFDD添加一行描述"
+    - "&#33EEBB&l右键 &#DDDDDD» &#BBFFDD删除末行描述"
+    - "&#33EEBB&l蹲下 + 右键 &#DDDDDD» &#BBFFDD清空描述"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+
+category:
+  slot: 21
+  name: "&#33EEBB&l传送分类"
+  type: HOPPER
+  lore:
+    - " "
+    - "&#33EEBB当前分类："
+    - " &#444444❙ &#BBFFDD%category%"
+    - " "
+    - "&#33EEBB&l左键 &#DDDDDD» &#BBFFDD上一个分类"
+    - "&#33EEBB&l右键 &#DDDDDD» &#BBFFDD下一个分类"
+    - "&#33EEBB&l蹲下 + 右键 &#DDDDDD» &#BBFFDD取消分类"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+
+location:
+  slot: 22
+  name: "&#33EEBB&l传送位置"
+  type: ENDER_PEARL
+  lore:
+    - " "
+    - "&#33EEBB传送位置："
+    - " &#444444❙ &#BBFFDD%world%, %x%, %y%, %z%"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD更新为当前位置"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+
+access:
+  slot: 23
+  name: "&#33EEBB&l访问权限"
+  type: TRIPWIRE_HOOK
+  lore:
+    - " "
+    - "&#33EEBB当前状态："
+    - " &#444444❙ &#BBFFDD%access%"
+    - " "
+    - "&#33EEBB&l左键 &#DDDDDD» &#BBFFDD上一个状态"
+    - "&#33EEBB&l右键 &#DDDDDD» &#BBFFDD下一个状态"
+    - "&#33EEBB&l蹲下 + 右键 &#DDDDDD» &#BBFFDD恢复默认权限"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+
+price:
+  slot: 24
+  name: "&#33EEBB&l传送费用"
+  type: GOLD_NUGGET
+  lore:
+    - " "
+    - "&#33EEBB当前费用："
+    - " &#444444❙ &#BBFFDD%price-full%"
+    - " "
+    - "&#33EEBB&l左键 &#DDDDDD» &#BBFFDD上一种货币"
+    - "&#33EEBB&l右键 &#DDDDDD» &#BBFFDD下一种货币"
+    - "&#33EEBB&l蹲下 + 左键 &#DDDDDD» &#BBFFDD修改费用"
+    - "&#33EEBB&l蹲下 + 右键 &#DDDDDD» &#BBFFDD设为免费"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+
+transfer:
+  slot: 36
+  name: "&#33EEBB&l转让所有权"
+  type: DIAMOND
+  lore:
+    - " "
+    - "&#33EEBB当前主人："
+    - " &#444444❙ &#BBFFDD%owner%"
+    - " "
+    - "&#33EEBB此操作无法撤销，请谨慎操作。"
+    - " "
+    - "&#33EEBB&l蹲下 + 右键 &#DDDDDD» &#BBFFDD转让所有权"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+
+whitelist:
+  slot: 39
+  name: "&#33EEBB&l白名单"
+  type: WHITE_CANDLE
+  lore:
+    - "&#AAAAAA设为白名单模式时，"
+    - "&#AAAAAA仅白名单内的玩家可以使用。"
+    - " "
+    - " &f当前已添加"
+    - " &#BBFFDD%whitelisted% &f位白名单玩家。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD编辑白名单"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+
+blacklist:
+  slot: 41
+  name: "&#33EEBB&l黑名单"
+  type: BLACK_CANDLE
+  lore:
+    - "&#AAAAAA黑名单内的玩家"
+    - "&#AAAAAA无法使用此传送点。"
+    - " "
+    - " &f当前已添加"
+    - " &#BBFFDD%blacklisted% &f位黑名单玩家。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD编辑黑名单"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+
+bank:
+  slot: 44
+  name: "&#33EEBB&l传送点收益"
+  type: RAW_GOLD
+  lore:
+    - "&#AAAAAA启用收费传送后，"
+    - "&#AAAAAA获得的收益会存放在这里。"
+    - " "
+    - "&#33EEBB当前收益："
+    - " &#444444❙ &#BBFFDD%earned_money%"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD提取收益"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+
+#decoration-example:
+#  slot: 10
+#  type: STONE
+#  name: "&e装饰示例"
+#  actions:
+#    - "[MENU] close"
+#    - "[MESSAGE] &#FF0000提示示例"

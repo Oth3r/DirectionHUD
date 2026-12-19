@@ -1,8 +1,6 @@
 package one.oth3r.directionhud.common.utils;
 
-import one.oth3r.directionhud.DirectionHUD;
 import one.oth3r.directionhud.utils.CTxT;
-import one.oth3r.otterlib.file.ResourceReader;
 
 public abstract class DirectionHudData {
     protected final String PRIMARY;
@@ -11,7 +9,6 @@ public abstract class DirectionHudData {
     protected final boolean isMod;
     protected String configDirectory;
     protected String dataDirectory;
-    protected ResourceReader defaultLanguageLocation;
 
     protected boolean isClient;
     protected boolean isServerStarted;
@@ -25,7 +22,6 @@ public abstract class DirectionHudData {
         this.isServerStarted = false;
         this.dataDirectory = "";
         this.configDirectory = "";
-        this.defaultLanguageLocation = new ResourceReader("assets/directionhud/lang/", DirectionHUD.class.getClassLoader());
     }
 
     public abstract CTxT getCTxTFromObj(Object obj);
@@ -38,6 +34,8 @@ public abstract class DirectionHudData {
         // only clear the data directory, because the config dir should always be the same
         dataDirectory = "";
     }
+
+    public boolean defaultHudDisplay() { return true; }
 
     public boolean isMod() {
         return isMod;
@@ -91,7 +89,4 @@ public abstract class DirectionHudData {
         this.configDirectory = configDirectory;
     }
 
-    public ResourceReader getDefaultLanguageLocation() {
-        return defaultLanguageLocation;
-    }
 }

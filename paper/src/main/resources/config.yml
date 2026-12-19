@@ -1,0 +1,11 @@
+# 每人最多保存的坐标数（1～500），仅统计公开坐标。已有记录不会因降低上限被删除。
+max-places: 30
+# 每次发布扣除的 J 点（非负整数，默认 500，0 免费）。编辑免费，删除不退款。
+publish-cost: 500
+# 保存、删除、收藏之间的最短间隔，100～5000 毫秒。
+cooldown-ms: 400
+# 禁止发布的世界名，例如 [dungeon, staff]。不影响已有坐标的删除。
+blocked-worlds: []
+# 音量 0～1，0 静音。前缀后接 click、select、page、back、success、error。
+volume: 0.4
+sound-prefix: 'jiujiu_mall_manage_20261124:ui.'
