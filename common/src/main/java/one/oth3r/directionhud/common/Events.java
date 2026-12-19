@@ -58,7 +58,7 @@ public class Events {
         if (!PlayerData.loaded(player)) PlayerData.addPlayer(player);
 
         // add the bossbar on player join to fix duplicate boss bar issue on spigot
-        if (player.getPCache().getHud().getSetting().getType().equals(Hud.Setting.DisplayType.bossbar.toString())) {
+        if (player.hudVisible() && player.getPCache().getHud().getSetting().getType().equals(Hud.Setting.DisplayType.bossbar.toString())) {
             DirectionHUD.getData().getBossBarManager().addPlayer(player);
         }
     }

@@ -35,6 +35,8 @@ public abstract class DirectionHudData {
         dataDirectory = "";
     }
 
+    public boolean defaultHudDisplay() { return true; }
+
     public boolean isMod() {
         return isMod;
     }

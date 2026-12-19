@@ -17,6 +17,28 @@ import java.util.logging.Logger;
 public class DirectionHUD extends com.artillexstudios.jiujiuwarps.JiuJiuWarps implements PluginMessageListener {
     public static Logger LOGGER;
     private volatile PlaceBoard board;
+    private AutoCloseable unloadHook;
+
+    private boolean prepareUnload() {
+        var current = board;
+        var queue = getThreadedQueue();
+        if (current != null ? !current.prepareUnload() : queue != null && !queue.freezeIfIdle()) return false;
+        // PlugMan may fail after asking, or another listener may cancel disable.
+        // Only resume the very same enabled instance. Normal disable cancels the task.
+        Runnable resume = () -> {
+            if (!isEnabled() || current != board || queue != getThreadedQueue()) return;
+            if (current != null) current.resumeAfterVeto();
+            else if (queue != null) queue.resumeIfFrozen();
+        };
+        try {
+            com.artillexstudios.jiujiuwarps.utils.Tasks.globalDelayed(resume, 20);
+        } catch (RuntimeException failure) {
+            resume.run();
+            getLogger().warning("无法安排卸载保护检查，本次不卸载地标插件。");
+            return false;
+        }
+        return true;
+    }
 
     public void publish(org.bukkit.entity.Player player){ if(board!=null) board.publish(player); }
     public void warpCommand(org.bukkit.entity.Player player,String action,String name){if(board!=null)board.command(player,action,name);}
@@ -57,6 +79,7 @@ public class DirectionHUD extends com.artillexstudios.jiujiuwarps.JiuJiuWarps im
         LOGGER = this.getLogger();
 
         Events.serverStart();
+        getLogger().info("全服常驻 HUD " + (one.oth3r.directionhud.common.files.FileData.hudDisplayEnabled() ? "已启用" : "已关闭"));
 
         saveDefaultConfig();
         Landmarks.init(this);
@@ -69,6 +92,13 @@ public class DirectionHUD extends com.artillexstudios.jiujiuwarps.JiuJiuWarps im
             }
         }
         super.enable();
+        if (getServer().getPluginManager().isPluginEnabled("PlugManX")) {
+            try {
+                unloadHook = WarpUnload.install(this, this::prepareUnload);
+            } catch (ReflectiveOperationException | LinkageError | RuntimeException error) {
+                getLogger().warning("PlugManX 卸载保护接入失败，交易期间请勿热加载。" + error);
+            }
+        }
         DHUDCommand handler = new DHUDCommand();
         var root = Objects.requireNonNull(getCommand("jjwarp"));
         root.setExecutor(handler);
@@ -87,8 +117,14 @@ public class DirectionHUD extends com.artillexstudios.jiujiuwarps.JiuJiuWarps im
 
     @Override
     public void disable() {
+        if (unloadHook != null) {
+            try { unloadHook.close(); }
+            catch (Exception error) { getLogger().warning("PlugManX 卸载钩子清理失败："+error); }
+            unloadHook=null;
+        }
         if (board != null) { board.close(); board = null; }
         Landmarks.stop();
+        getData().getBossBarManager().clear();
         WarpBridge.ready=false;
         super.disable();
         PlayerLoops.stop();
@@ -102,7 +138,6 @@ public class DirectionHUD extends com.artillexstudios.jiujiuwarps.JiuJiuWarps im
         } finally {
             one.oth3r.directionhud.common.files.playerdata.PlayerFiles.stop();
             getData().getClientPlayers().clear();
-            getData().getBossBarManager().clear();
             getData().setPlugin(null);
         }
     }

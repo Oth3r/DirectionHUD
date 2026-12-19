@@ -20,6 +20,23 @@ public final class BoundedTaskQueue {
     private final Semaphore slots;
     private final int capacity;
     private volatile boolean accepting = true;
+    private boolean closing;
+
+    /**
+     * Atomically stops new database reservations after an idle check.
+     * PlugManX calls this only after the board has quiesced. It closes the
+     * race between the check and the plugin's onDisable callback.
+     */
+    public synchronized boolean freezeIfIdle() {
+        if (!accepting || slots.availablePermits() != capacity || !executor.getQueue().isEmpty()) return false;
+        accepting = false;
+        return true;
+    }
+
+    /** A later veto or cancelled command must not leave an enabled plugin frozen. */
+    public synchronized void resumeIfFrozen() {
+        if (!closing) accepting = true;
+    }
     private final ThreadLocal<Reservation> admission = new ThreadLocal<>();
 
     public BoundedTaskQueue(String name, int capacity, Logger logger) {
@@ -88,7 +105,7 @@ public final class BoundedTaskQueue {
 
     private synchronized void releaseSlot() {
         slots.release();
-        if (!accepting && slots.availablePermits() == capacity) executor.shutdown();
+        if (closing && slots.availablePermits() == capacity) executor.shutdown();
     }
 
     public boolean hasCapacity() {
@@ -97,9 +114,15 @@ public final class BoundedTaskQueue {
 
     public int pending() { return executor.getQueue().size(); }
 
-    public synchronized void closeAfterDrain(Runnable closeDatabase) {
-        accepting = false;
-        if (slots.availablePermits() == capacity) { executor.shutdown(); closeDatabase.run(); return; }
+    public void closeAfterDrain(Runnable closeDatabase) {
+        boolean idle;
+        synchronized (this) {
+            if (closing) return;
+            closing = true;
+            accepting = false;
+            idle = slots.availablePermits() == capacity;
+        }
+        if (idle) { executor.shutdown(); closeDatabase.run(); return; }
         Thread closer = new Thread(() -> {
             try {
                 if (!executor.awaitTermination(Duration.ofSeconds(30).toMillis(), TimeUnit.MILLISECONDS)) {

@@ -21,6 +21,14 @@ class BoundedTaskQueueTest {
         release.countDown();
         assertTrue(closed.await(3,TimeUnit.SECONDS));
     }
+    @Test void idleFreezeRejectsNewReservationsBeforeUnload() {
+        var queue=queue();
+        assertTrue(queue.freezeIfIdle());
+        assertNull(queue.reserve());
+        assertThrows(RejectedExecutionException.class,()->queue.submit(()->{}));
+        queue.closeAfterDrain(()->{});
+    }
+
     @Test void reservedPaymentWriteCanFinishAfterStopBegins() throws Exception {
         var queue=queue(); var slot=queue.reserve(); var closed=new CountDownLatch(1); var saved=new AtomicInteger();
         assertNotNull(slot); queue.closeAfterDrain(closed::countDown);

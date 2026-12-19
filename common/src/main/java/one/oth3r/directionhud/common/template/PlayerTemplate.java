@@ -1,5 +1,6 @@
 package one.oth3r.directionhud.common.template;
 
+import one.oth3r.directionhud.common.files.FileData;
 import one.oth3r.directionhud.common.Destination;
 import one.oth3r.directionhud.common.files.dimension.Dimension;
 import one.oth3r.directionhud.common.hud.Hud;
@@ -137,7 +138,12 @@ public abstract class PlayerTemplate {
      */
     public abstract CachedPData getPCache();
 
+    public boolean hudVisible() {
+        return FileData.hudDisplayEnabled() && Boolean.TRUE.equals(getPCache().getHud().getSetting().getState());
+    }
+
     public void updateHUD() {
+        if (!FileData.hudDisplayEnabled()) return;
         // if toggled off
         if (!(boolean) this.getPCache().getHud().getSetting(Hud.Setting.state)) {
             //if actionbar send empty to clear else remove bossbar
@@ -158,6 +164,7 @@ public abstract class PlayerTemplate {
     public abstract void sendHUDPackets(ModuleInstructions instructions);
 
     public void displayHUD(CTxT message) {
+        if (!FileData.hudDisplayEnabled()) return;
         if (message.toString().isEmpty()) {
             //if the HUD is enabled but there is no output, flip the tag
             if (this.getPCache().getMsg("hud.enabled_but_off") == 0) {

@@ -26,6 +26,8 @@ public class PluginData extends DirectionHudData {
         };
     }
 
+    @Override public boolean defaultHudDisplay() { return false; }
+
     public BossBarManager getBossBarManager() {
         return bossBarManager;
     }

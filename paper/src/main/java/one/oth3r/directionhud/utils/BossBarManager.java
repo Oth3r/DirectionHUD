@@ -5,6 +5,7 @@ import net.kyori.adventure.text.Component;
 import one.oth3r.directionhud.common.Destination;
 import one.oth3r.directionhud.common.hud.Hud;
 import one.oth3r.directionhud.common.utils.Helper;
+import com.artillexstudios.jiujiuwarps.utils.Tasks;
 
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
@@ -72,15 +73,10 @@ public class BossBarManager {
         }
     }
     public void clear() {
-        // During hot unload this plugin can no longer submit entity tasks. Let
-        // the required, still enabled library host only the final hide operation.
-        var library = org.bukkit.Bukkit.getPluginManager().getPlugin("JiuJiuLib");
         bossBars.forEach((owner, bar) -> {
             var player = owner.getPlayer();
             if (!player.isOnline()) return;
-            if (org.bukkit.Bukkit.isOwnedByCurrentRegion(player)) player.hideBossBar(bar);
-            else if (library != null && library.isEnabled() && !org.bukkit.Bukkit.isStopping())
-                player.getScheduler().run(library, ignored -> player.hideBossBar(bar), null);
+            Tasks.player(player, () -> player.hideBossBar(bar));
         });
         bossBars.clear();
     }

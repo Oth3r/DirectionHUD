@@ -1,6 +1,7 @@
 package one.oth3r.directionhud;
 
 import com.google.gson.Gson;
+import com.artillexstudios.jiujiuwarps.utils.BoundedTaskQueue;
 import city.jiujiu.lib.services.CurrencyService;
 import one.oth3r.directionhud.common.files.JsonStorage;
 import java.io.IOException;
@@ -89,6 +90,52 @@ final class SharedPlaces implements AutoCloseable {
     private final ThreadPoolExecutor worker = new ThreadPoolExecutor(1,1,30,TimeUnit.SECONDS,
             new ArrayBlockingQueue<>(64),r -> Thread.ofPlatform().daemon().name("JJCoordinates-share").unstarted(r));
     private final boolean connected;
+    private final Object lifecycle = new Object();
+    private volatile boolean stopping;
+    private volatile boolean closed;
+    private int outstanding;
+
+    private void enqueue(Runnable action) {
+        synchronized (lifecycle) {
+            if (stopping || closed) throw new RejectedExecutionException("坐标写入正在停止。");
+            outstanding++;
+            try {
+                worker.execute(() -> {
+                    try {
+                        if (!stopping) action.run();
+                    } finally {
+                        synchronized (lifecycle) {
+                            outstanding--;
+                        }
+                    }
+                });
+            } catch (RuntimeException | Error failure) {
+                outstanding--;
+                throw failure;
+            }
+        }
+    }
+
+    boolean prepareUnload(BoundedTaskQueue database) {
+        synchronized (lifecycle) {
+            if (closed) return false;
+            if (stopping) return false;
+            if (outstanding != 0) return false;
+            // reserve() takes the same short lock as freezeIfIdle(). Neither
+            // worker can start a new transaction after this decision.
+            if (database != null && !database.freezeIfIdle()) return false;
+            stopping = true;
+            return true;
+        }
+    }
+
+    void resumeAfterVeto(BoundedTaskQueue database) {
+        synchronized (lifecycle) {
+            if (closed || !stopping) return;
+            if (database != null) database.resumeIfFrozen();
+            stopping = false;
+        }
+    }
     SharedPlaces(Path file, Logger log) throws IOException {
         this(file,log,false);
     }
@@ -128,6 +175,7 @@ final class SharedPlaces implements AutoCloseable {
         }catch(java.io.UncheckedIOException failure){throw failure.getCause();}
     }
     void settle(UUID user,UUID target,String action,int price,String unit,CurrencyService wallet,Commit commit)throws IOException{
+        if (stopping) throw new IllegalArgumentException("插件正在停用，本次未扣费。");
         String label=unit.equals("u")?" U点":" J点";
         Path receipt=file.resolveSibling("pending-"+user+".json");
         if(Files.exists(receipt))throw new IllegalArgumentException("上一笔费用待核对，请联系管理员。");
@@ -138,6 +186,11 @@ final class SharedPlaces implements AutoCloseable {
                 "time",System.currentTimeMillis())),StandardOpenOption.CREATE_NEW);
         boolean settled=false;
         try {
+            if (stopping) {
+                // No withdrawal was attempted. Only remove the receipt we just created.
+                settled=true;
+                throw new IllegalArgumentException("插件正在停用，本次未扣费。");
+            }
             var payment=wallet.withdrawAndGetBalance(user,unit,price);
             if(!payment.success()){
                 if(!"Insufficient funds".equals(payment.failureReason()))
@@ -145,6 +198,7 @@ final class SharedPlaces implements AutoCloseable {
                 settled=true;
                 throw new IllegalArgumentException(label+"不足，需要 "+price+label+"。");
             }
+            if (stopping) throw new IllegalStateException("停用期间钱包返回扣款成功，已保留凭据待核对");
             try {
                 commit.run();
                 settled=true;
@@ -152,6 +206,7 @@ final class SharedPlaces implements AutoCloseable {
                 for(Throwable cause=failure;cause!=null;cause=cause.getCause()){
                     if(cause instanceof PaidWrite.Uncertain)throw new IllegalStateException("数据库提交结果未知",cause);
                 }
+                if (stopping) throw new IllegalStateException("停用期间保存失败，已保留凭据待核对",failure);
                 log.severe("坐标保存失败 "+target+": "+failure);
                 settled=wallet.depositAndGetBalance(user,unit,price).success();
                 if(!settled)throw new IllegalStateException("退款未确认");
@@ -175,11 +230,12 @@ final class SharedPlaces implements AutoCloseable {
     }
     void submit(org.bukkit.entity.Player player,UnaryOperator<State> edit,Place added,int price,CurrencyService wallet,String unit,String category,Place target,Consumer<String> done) {
         try {
-            worker.execute(() -> {
+            enqueue(() -> {
                 String error = null;
                 try {
                     State before=connected && target!=null?WarpBridge.single(player,target):read(player);
                     State changed = edit.apply(before);
+                    if (stopping) return;
                     Commit persist=()->{
                         if(connected)WarpBridge.persist(player,before,changed,added,category);
                         else JsonStorage.replace(file,json.toJson(changed));
@@ -193,9 +249,11 @@ final class SharedPlaces implements AutoCloseable {
                     log.severe("坐标保存失败："+failed);
                     error = "保存失败，请稍后再试。";
                 }
-                done.accept(error);
+                if (!stopping) done.accept(error);
             });
-        } catch (RejectedExecutionException busy) { done.accept("保存繁忙，请稍后再试。"); }
+        } catch (RejectedExecutionException busy) {
+            if (!closed) done.accept("保存繁忙，请稍后再试。");
+        }
     }
     private final Map<UUID,Long> votes=new ConcurrentHashMap<>();
     void prune(long now){votes.entrySet().removeIf(x->x.getValue()<=now);}
@@ -210,11 +268,11 @@ final class SharedPlaces implements AutoCloseable {
     }
     void promote(UUID user,Place target,String action,int amount,CurrencyService wallet,BiConsumer<String,Long> done){
         try {
-            worker.execute(()->{
+            enqueue(()->{
                 boolean vote="up".equals(action) || "down".equals(action);
                 // The dialog may be stale. Recheck on the serial writer before any debit.
                 long remaining=vote?voteRemaining(user):0;
-                if(remaining>0){done.accept(null,remaining);return;}
+                if(remaining>0){if(!stopping)done.accept(null,remaining);return;}
                 String error=null;
                 try {
                     if(amount<=0 || !WarpBridge.ready || WarpBridge.resolve(target)==null
@@ -222,17 +280,28 @@ final class SharedPlaces implements AutoCloseable {
                     HeatStore.get(target).change(action,System.currentTimeMillis());
                     charge(user,target.id(),action,amount,"j",wallet,()->
                         com.artillexstudios.jiujiuwarps.JiuJiuWarps.getThreadedQueue().submit(()->HeatStore.change(target,user,action)).join());
-                    if(vote)startVoteCooldown(user,Landmarks.voteSeconds());
+                    if(vote && !stopping)startVoteCooldown(user,Landmarks.voteSeconds());
                 }catch(IllegalArgumentException failure){error=failure.getMessage();}
                 catch(Exception | LinkageError failure){log.warning("地标交易失败："+failure);error="交易失败，请稍后再试。";}
-                done.accept(error,0L);
+                if (!stopping) done.accept(error,0L);
             });
-        }catch(RejectedExecutionException failure){done.accept("保存繁忙，请稍后再试。",0L);}
+        }catch(RejectedExecutionException failure){
+            if (!closed) done.accept("保存繁忙，请稍后再试。",0L);
+        }
     }
     @Override public void close() {
+        synchronized (lifecycle) {
+            if (closed) return;
+            closed = true;
+            stopping = true;
+        }
+        // A wallet may be waiting for this very Folia thread. Never join it
+        // or interrupt a debit. Queued edits see stopping before touching data.
         worker.shutdown();
-        try {
-            if (!worker.awaitTermination(10,TimeUnit.SECONDS)) log.severe("坐标写入超时，请检查磁盘。");
-        } catch (InterruptedException interrupted) { Thread.currentThread().interrupt(); }
+        votes.clear();
+    }
+
+    boolean awaitStopped(long timeout, TimeUnit unit) throws InterruptedException {
+        return worker.awaitTermination(timeout, unit);
     }
 }

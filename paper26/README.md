@@ -1,4 +1,10 @@
-# JiuJiuwarp 2.1.11+26.2
+# JiuJiuwarp 2.1.13+26.2
+
+全服常驻 HUD 默认关闭。config.json 的 hud 对象可添加 "display-enabled": true 恢复个人显示设置。省略或设置为 false 时，所有玩家均不显示常驻信息栏，创建表单仍显示坐标、方向和角度。
+
+已安装 PlugManX 3.2.1 时，热重载或卸载会检查地标交易、队列和数据库预留位置。存在未完成任务时拒绝本次操作，结算完成后可重试。直接执行 disable 的命令另有保护。出现后续取消且插件仍启用时，20 tick 后恢复接单。插件停用不再等待钱包。外部强制中断时若出现 pending-*.json，先核对流水与地标数据，不能直接删除凭据或重复扣款。
+
+PlugManX 3.2.1 的公开 API 缺少注销方法，接入前会验证是否能移除本插件的卸载钩子。接入失败时控制台会警告，此时应等交易完成后停服更新。
 
 顶踩在确认页显示共用的冷却时间，冷却中再次操作显示剩余整秒（向上取整）。沿用 vote-cooldown-seconds。已有 landmarks.yml 需要设置 features.rating 为 false 才会隐藏星级和评分按钮，历史记录保留。
 
@@ -10,6 +16,8 @@
 
 基于 JiuJiumc/DirectionHUD jiujiu/26.2 d4bfec0 与 JiuJiumc/AxPlayerWarps fix/jiujiuwarps-performance-20261204 3f3f3a6。保留两项目许可。仅包含服务器插件所需 common、paper、warp26 与配套资源，不包括 Fabric 或其他插件源码。
 
-使用 JDK 25、Maven 3.9，在工程根目录执行 mvn -f warp26/pom.xml clean package。输出 warp26/target/JiuJiuwarp.jar。首次构建需访问 pom 中的依赖仓库。paper26/libs/jiujiulib-api-2.4.6.jar 为编译依赖，独立源码 ZIP 附带，GitHub 源码构建需补齐。运行依赖服内已有的 JiuJiuLib，地标统计图标的 CE 子包在 paper26/ce/jj_warp_marks_261218_6d91c2，消息与交互由服务端 Adventure API 提供，资源沿用原坐标 CE 包。
+使用 JDK 25、Maven 3.9.16，在工程根目录执行 `mvn -f warp26/pom.xml clean package`。输出 `warp26/target/JiuJiuwarp.jar`。首次构建需访问 pom 中的依赖仓库。目标为 Folia API 26.2.build.7-beta。
+
+独立源码 ZIP 附带 `paper26/libs/jiujiulib-api-2.4.6.jar` 和 `paper26/libs/PlugManX-3.2.1.jar`，仅供编译和测试，均不会打入插件。直接从 GitHub 构建需自行补齐这两个文件。运行依赖服内已有的 JiuJiuLib，PlugManX 为可选集成。地标统计图标的 CE 子包在 paper26/ce/jj_warp_marks_261218_6d91c2，消息与交互由服务端 Adventure API 提供，资源沿用原坐标 CE 包。
 
 /jjwarp 打开玩家坐标；/jjwarp list 打开地标界面；/jjwarp create 使用相同发布表单；/jjwarpadmin 管理。config.yml 控制 J 点发布价格，landmarks.yml 控制 U 点、置顶、热度、权限组和功能开关，warps.yml 控制数据库及传送。数据库是合并后的唯一写入目标，shared-places.json 只用于首次导入，jjwarp_imports 保存导入标识。

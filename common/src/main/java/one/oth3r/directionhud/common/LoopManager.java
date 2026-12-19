@@ -34,7 +34,7 @@ public class LoopManager {
         private int hud, particles, second;
 
         public static boolean active(DPlayer player) {
-            return (boolean)player.getPCache().getHud().getSetting(Hud.Setting.state)
+            return player.hudVisible()
                     || player.getPCache().getDEST().getTracking()!=null || Destination.dest.get(player).hasXYZ();
         }
         public void idle(DPlayer player) {
@@ -111,8 +111,7 @@ public class LoopManager {
         */
 
         // only update the speed if the module and hud is on AND the speed module is enabled
-        if (FileData.speedEnabled() &&
-                (boolean) player.getPCache().getHud().getSetting(Hud.Setting.state) && player.getPCache().getHud().getModule(Module.SPEED).isEnabled()) {
+        if (player.hudVisible() && FileData.speedEnabled() && player.getPCache().getHud().getModule(Module.SPEED).isEnabled()) {
             CachedPData.SpeedData speedData = player.getPCache().getSpeedData();
 
             Vec pos = player.getVec(), oldPos = speedData.getVec();
@@ -135,8 +134,7 @@ public class LoopManager {
     }
 
     private static void HUDTickLogic(DPlayer player) {
-        // if the HUD is enabled
-        if ((boolean) player.getPCache().getHud().getSetting(Hud.Setting.state)) {
+        if (player.hudVisible()) {
             ModuleInstructions instructions = Hud.build.getModuleInstructions(player);
             // if the client has directionhud and the hud type is the actionBar, send as a packet
           if (DirectionHUD.getData().getClientPlayers().contains(player) &&

@@ -160,7 +160,18 @@ public class JiuJiuWarps extends AxPlugin {
         HeadTextures.clear();
         com.artillexstudios.jiujiuwarps.input.InputListener.inputPlayers.clear();
         GuiUpdater.stop();
-        if (threadedQueue != null) threadedQueue.closeAfterDrain(() -> { if (database != null) database.disable(); WarpManager.clear(); });
+        var queue = threadedQueue;
+        var closingDatabase = database;
+        if (queue != null) queue.closeAfterDrain(() -> {
+            try {
+                if (closingDatabase != null) closingDatabase.disable();
+            } finally {
+                if (threadedQueue == queue) {
+                    one.oth3r.directionhud.WarpBridge.ready = false;
+                    WarpManager.clear();
+                }
+            }
+        });
     }
 
     public void updateFlags() {

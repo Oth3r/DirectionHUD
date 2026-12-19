@@ -5,6 +5,7 @@ import com.google.gson.GsonBuilder;
 import one.oth3r.directionhud.DirectionHUD;
 import one.oth3r.directionhud.PacketHelper;
 import one.oth3r.directionhud.PlayerLoops;
+import com.artillexstudios.jiujiuwarps.utils.Tasks;
 import one.oth3r.directionhud.common.Assets;
 import one.oth3r.directionhud.common.files.playerdata.CachedPData;
 import one.oth3r.directionhud.common.files.playerdata.PlayerData;
@@ -100,11 +101,7 @@ public class DPlayer extends PlayerTemplate {
 
     private void schedule(Runnable action) {
         if (player == null) return;
-        if (Bukkit.isOwnedByCurrentRegion(player)) action.run();
-        else if (DirectionHUD.getData().getPlugin().isEnabled())
-            player.getScheduler().run(DirectionHUD.getData().getPlugin(), ignored -> {
-                if (player.isOnline()) action.run();
-            }, null);
+        Tasks.player(player, action);
     }
 
     @Override
@@ -173,8 +170,11 @@ public class DPlayer extends PlayerTemplate {
 
     public CompletableFuture<String> getRespawnLocationAsync() {
         CompletableFuture<String> future = new CompletableFuture<>();
-
-        var task = player.getScheduler().run(DirectionHUD.getData().getPlugin(), ignored -> {
+        if (player == null) {
+            future.cancel(false);
+            return future;
+        }
+        Tasks.player(player, () -> {
             try {
             Location location = player.getRespawnLocation();
             World world;
@@ -183,8 +183,9 @@ public class DPlayer extends PlayerTemplate {
 
             future.complete(Utl.dim.format(world));
             } catch (RuntimeException ex) { future.completeExceptionally(ex); }
-        }, () -> future.cancel(false));
-        if (task == null) future.cancel(false);
+        }).whenComplete((ignored, error) -> {
+            if (error != null) future.completeExceptionally(error);
+        });
 
         return future;
     }

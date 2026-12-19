@@ -20,6 +20,7 @@ import one.oth3r.directionhud.common.hud.module.*;
 import one.oth3r.directionhud.common.hud.module.Module;
 import one.oth3r.directionhud.common.utils.*;
 import one.oth3r.directionhud.utils.DPlayer;
+import com.artillexstudios.jiujiuwarps.utils.Tasks;
 import org.bukkit.entity.Player;
 import org.bukkit.event.inventory.*;
 import java.util.*;
@@ -33,10 +34,10 @@ final class CoordinateSettings {
     private final GuiService gui;
     private record Pending(String token,long expires,List<Consumer<DialogResponseView>> actions){}
     private final Map<UUID,Pending> pending=new ConcurrentHashMap<>();
-    private final io.papermc.paper.threadedregions.scheduler.ScheduledTask cleanup;
+    private final Tasks.Handle cleanup;
     CoordinateSettings(PlaceBoard b,GuiService g,DirectionHUD plugin){
         board=b;gui=g;
-        cleanup=org.bukkit.Bukkit.getAsyncScheduler().runAtFixedRate(plugin,task->{
+        cleanup=Tasks.asyncRepeating(plugin,()->{
             long now=System.nanoTime();
             pending.values().removeIf(menu->now-menu.expires>=0);
         },30,30,java.util.concurrent.TimeUnit.SECONDS);

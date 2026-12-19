@@ -1,6 +1,7 @@
 package one.oth3r.directionhud;
 
 import com.artillexstudios.jiujiuwarps.JiuJiuWarps;
+import com.artillexstudios.jiujiuwarps.utils.Tasks;
 import com.artillexstudios.jiujiuwarps.warps.*;
 import org.bukkit.Bukkit;
 import org.bukkit.configuration.file.YamlConfiguration;
@@ -14,7 +15,7 @@ import java.util.concurrent.TimeUnit;
 public final class Landmarks {
     private static YamlConfiguration cfg;
     private static final Map<UUID,Long> next = new ConcurrentHashMap<>();
-    private static io.papermc.paper.threadedregions.scheduler.ScheduledTask maintenance;
+    private static Tasks.Handle maintenance;
     private static java.lang.reflect.Method dominion, lookup;
     static void init(DirectionHUD plugin) {
         var file=new File(plugin.getDataFolder(),"landmarks.yml");
@@ -28,7 +29,7 @@ public final class Landmarks {
                 lookup=api.getMethod("getDominion",org.bukkit.Location.class);
             }catch(ReflectiveOperationException|LinkageError e){plugin.getLogger().warning("Dominion 接口不可用，已禁止新建地标。");}
         }
-        maintenance=Bukkit.getAsyncScheduler().runAtFixedRate(plugin,task->{
+        maintenance=Tasks.asyncRepeating(plugin,()->{
             long now=System.currentTimeMillis();
             plugin.pruneBoard(now);
             next.entrySet().removeIf(e->e.getValue()<=now);

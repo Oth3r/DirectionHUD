@@ -33,10 +33,17 @@ public class H2 extends Base {
 
     @Override
     public void disable() {
+        H2Connection current = conn;
+        conn = null;
         try {
-            conn.realClose();
+            if (current != null) current.realClose();
         } catch (Exception ex) {
             ex.printStackTrace();
+        } finally {
+            // H2 registers its shaded Driver in DriverManager. Without an
+            // explicit unload, each PlugMan reload can retain this plugin's
+            // classloader and the database driver indefinitely.
+            org.h2.Driver.unload();
         }
     }
 

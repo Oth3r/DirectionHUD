@@ -41,7 +41,7 @@ public class Config implements CustomFile<Config> {
     @SerializedName("location")
     private Location location = new Location();
     @SerializedName("hud")
-    private Hud hud = new Hud();
+    private volatile Hud hud = new Hud();
     @SerializedName("destination")
     private Destination destination = new Destination();
     @SerializedName("social")
@@ -155,6 +155,12 @@ public class Config implements CustomFile<Config> {
     }
 
     public static class Hud {
+        /**
+         * Controls whether the plugin's persistent action bar, boss bar, and
+         * client HUD are rendered. This does not affect coordinate creation UI.
+         */
+        @SerializedName("display-enabled")
+        private boolean displayEnabled = DirectionHUD.getData().defaultHudDisplay();
         @SerializedName("editing")
         private boolean editing = true;
         @SerializedName("loop-ticks")
@@ -165,6 +171,7 @@ public class Config implements CustomFile<Config> {
         public Hud() {}
 
         public Hud(Hud hud) {
+            this.displayEnabled = hud.displayEnabled;
             this.editing = hud.editing;
             this.loop = hud.loop;
             this.enabledModules = hud.enabledModules;
@@ -172,6 +179,14 @@ public class Config implements CustomFile<Config> {
 
         public Boolean getEditing() {
             return editing;
+        }
+
+        public boolean getDisplayEnabled() {
+            return displayEnabled;
+        }
+
+        public void setDisplayEnabled(boolean displayEnabled) {
+            this.displayEnabled = displayEnabled;
         }
 
         public void setEditing(Boolean editing) {

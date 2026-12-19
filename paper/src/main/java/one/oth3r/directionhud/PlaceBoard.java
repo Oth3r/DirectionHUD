@@ -2,6 +2,7 @@ package one.oth3r.directionhud;
 
 import com.artillexstudios.jiujiuwarps.JiuJiuWarps;
 import com.artillexstudios.jiujiuwarps.category.CategoryManager;
+import com.artillexstudios.jiujiuwarps.utils.Tasks;
 import com.artillexstudios.jiujiuwarps.warps.Warp;
 import com.artillexstudios.jiujiuwarps.warps.WarpManager;
 import static one.oth3r.directionhud.Landmarks.msg;
@@ -98,9 +99,9 @@ final class PlaceBoard implements Listener, AutoCloseable {
     }
     @EventHandler public void joined(PlayerJoinEvent event){captureLater(event.getPlayer());}
     private void captureLater(Player player){
-        player.getScheduler().runDelayed(plugin,task->{
+        Tasks.playerDelayed(player,20,()->{
             if(!closed && player.isOnline())capture(player);
-        },null,20L);
+        });
     }
     private void capture(Player player){
         var profile=player.getPlayerProfile();
@@ -122,9 +123,9 @@ final class PlaceBoard implements Listener, AutoCloseable {
         return Landmarks.on("publish") && Landmarks.inside(p) && p.hasPermission("jiujiuwarps.create") && p.hasPermission("jjcoor.publish") && !excluded.contains(p.getWorld().getName());
     }
     void later(Player p,Runnable action){
-        if(!closed && plugin.isEnabled())p.getScheduler().run(plugin,t->{
+        if(!closed && plugin.isEnabled())Tasks.player(p,()->{
             if(allowed(p))action.run();
-        },null);
+        });
     }
     void settings(Player p,String page){
         if(!allowed(p)){error(p,"暂时无法使用坐标设置。");return;}
@@ -213,11 +214,12 @@ final class PlaceBoard implements Listener, AutoCloseable {
                     State state=store.read(p);
                     Ranking ranking=pageResults(state,user,request);
                     if(closed || requests.get(user)!=ticket)return;
-                    var task=p.getScheduler().run(plugin,t->{
+                    Tasks.player(p,()->{
                         if(requests.remove(user,ticket) && allowed(p) && !prompts.containsKey(user)
                                 && previous==p.getOpenInventory().getTopInventory())render(p,request,state,ranking);
-                    },()->requests.remove(user,ticket));
-                    if(task==null)requests.remove(user,ticket);
+                    }).whenComplete((ignored,error)->{
+                        if(error!=null)requests.remove(user,ticket);
+                    });
                 }catch(RuntimeException ex){
                     requests.remove(user,ticket);
                     if(!closed)plugin.getLogger().warning("地标列表加载失败："+ex);
@@ -526,13 +528,13 @@ final class PlaceBoard implements Listener, AutoCloseable {
     }
     private void announce(Publication notice){
         if(closed || !plugin.isEnabled())return;
-        Bukkit.getGlobalRegionScheduler().run(plugin,task->{
+        Tasks.global(()->{
             if(closed || !plugin.isEnabled())return;
             for(Player recipient:Bukkit.getOnlinePlayers()){
-                recipient.getScheduler().run(plugin,t->{
+                Tasks.player(recipient,()->{
                     if(!closed && plugin.isEnabled() && recipient.isOnline())
                         recipient.sendMessage(notice.message(recipient));
-                },null);
+                });
             }
         });
     }
@@ -873,6 +875,12 @@ final class PlaceBoard implements Listener, AutoCloseable {
         requests.remove(id);
         settings.forget(id);
         prompts.remove(id);cooldown.remove(id);
+    }
+    boolean prepareUnload(){
+        return !closed && store.prepareUnload(JiuJiuWarps.getThreadedQueue());
+    }
+    void resumeAfterVeto(){
+        if(!closed)store.resumeAfterVeto(JiuJiuWarps.getThreadedQueue());
     }
     public void close(){
         closed=true;

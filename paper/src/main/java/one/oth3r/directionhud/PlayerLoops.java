@@ -1,6 +1,6 @@
 package one.oth3r.directionhud;
 
-import io.papermc.paper.threadedregions.scheduler.ScheduledTask;
+import com.artillexstudios.jiujiuwarps.utils.Tasks;
 import one.oth3r.directionhud.common.LoopManager;
 import one.oth3r.directionhud.common.utils.Vec;
 import one.oth3r.directionhud.utils.DPlayer;
@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class PlayerLoops {
     public record Position(Vec vector, String dimension) {}
     private static final ConcurrentHashMap<UUID, PlayerLoops> sessions = new ConcurrentHashMap<>();
-    private static ScheduledTask rainbow;
+    private static Tasks.Handle rainbow;
     private static volatile boolean running;
     private final DPlayer owner;
     private final LoopManager.PlayerClock clock = new LoopManager.PlayerClock();
@@ -118,18 +118,17 @@ public final class PlayerLoops {
             default -> false;
         };
     }
-    private volatile ScheduledTask task;
+    private volatile Tasks.Handle task;
 
     private PlayerLoops(DPlayer owner) { this.owner = owner; }
 
     static void start(Plugin plugin) {
         running = true;
-        rainbow = Bukkit.getGlobalRegionScheduler().runAtFixedRate(plugin,
-                ignored -> LoopManager.tickRainbow(), 1L, 1L);
+        rainbow = Tasks.globalRepeating(plugin, LoopManager::tickRainbow, 1L, 1L);
         for (Player p : Bukkit.getOnlinePlayers()) {
-            p.getScheduler().run(plugin, ignored -> {
+            Tasks.player(p, () -> {
                 if (p.isOnline() && !sessions.containsKey(p.getUniqueId())) join(new DPlayer(p));
-            }, null);
+            });
         }
     }
 
@@ -147,7 +146,7 @@ public final class PlayerLoops {
     private void schedule(long delay) {
         Player p=owner.getPlayer();
         UUID id=p.getUniqueId();
-        task=p.getScheduler().runAtFixedRate(DirectionHUD.getData().getPlugin(), ignored -> {
+        task=Tasks.playerRepeating(p, ignored -> {
             synchronized(this){
                 if(!running || sessions.get(id)!=this || failed){ignored.cancel();return;}
                 if(!ready){finish();return;}
@@ -158,8 +157,7 @@ public final class PlayerLoops {
                 long next=active?1:20;
                 if(delay!=next){ignored.cancel();schedule(next);}
             }
-        },()->sessions.remove(id,this),delay,delay);
-        if(task==null)sessions.remove(id,this);
+        },delay,()->sessions.remove(id,this));
     }
 
     private void capture() {
@@ -177,7 +175,7 @@ public final class PlayerLoops {
     }
 
     private synchronized void cancel() {
-        ScheduledTask current = task;
+        Tasks.Handle current = task;
         if (current != null) current.cancel();
     }
 

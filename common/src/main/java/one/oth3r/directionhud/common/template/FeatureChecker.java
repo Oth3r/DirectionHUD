@@ -20,7 +20,7 @@ public abstract class FeatureChecker {
     }
 
     public boolean hud() {
-        return FileData.getConfig().getHud().getEditing();
+        return FileData.hudDisplayEnabled() && FileData.getConfig().getHud().getEditing();
     }
 
     public abstract boolean reload();
