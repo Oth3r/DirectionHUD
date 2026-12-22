@@ -1,0 +1,7 @@
+# 文档： https://docs.artillex-studios.com/axplayerwarps.html
+
+# 支持的插件列表： https://docs.artillex-studios.com/integrations.html#protection
+hooks: []
+
+# 配置版本，请勿手动修改。
+version: 1

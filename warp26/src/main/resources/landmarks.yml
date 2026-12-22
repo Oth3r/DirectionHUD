@@ -1,0 +1,198 @@
+# 地标功能；改动后重启。旧 config.yml 继续控制 J 点价格、数量、禁用世界、音效。
+features:
+  publish: true
+  # 新建公开地标成功后发全服公告，点击查看详情。编辑、导入和失败不公告。
+  announce-publish: true
+  # 聊天和快捷栏的操作提示复用 CE 票根叹号。没有配套字体时设为 false，显示普通叹号。
+  hint-icon: true
+  # 使用已有的 CE 动态小喇叭。没有 jj_notice_cat_261204 和配套着色器时关闭此项。
+  notice-speaker: true
+  # 使用配套 CE 地标图标字体；没有安装配套资源可设 false，回退为文字和星号。
+  stat-icons: true
+  edit: true
+  delete: true
+  favorites: true
+  search: true
+  categories: true
+  sorting: true
+  # 关闭星级显示及评分操作，保留已有记录。
+  rating: false
+  voting: true
+  pin: true
+  # 中文置顶标签使用已有的粉底团子字形。缺少配套字体时设为 false，改用文字，不影响置顶功能。
+  pin-card: true
+  # 全服坐标分区。需要新版 menu.json 和 places.png；关闭后恢复连续排列，置顶仍优先。
+  pin-section: true
+  teleport: true
+  command-teleport: true
+  pre-commands: true
+  missing-commands: true
+# 头颅悬浮简介每行的估算像素宽度，90～216。126 约为 14 个汉字或 21 个数字。
+lore-width: 126
+# U 点由 PlayerPoints 管理；设为 0 关闭 U 点选项。J 点由 Vault 管理。
+publish-u: 5
+# 顶、踩均消耗 J 点；有效热度各加减 1。0 表示禁用该操作。
+up-j: 10
+down-j: 10
+# 每名玩家顶、踩共用的冷却秒数；成功后开始，0 关闭，最大 3600。
+vote-cooldown-seconds: 30
+# 每次购买三天，未到期不能重复购买；0 表示不开放。
+pin-j: 200
+# 定时清理热度、访问量的周期天数；0 不清理，保留收藏、评分及未过期置顶。
+reset-days: 0
+# 所有传送免费。权限组可用 jjwarp.limit.数量、jjwarp.limit.unlimited 调整上限。
+# 匹配多个传送组时采用最短时间，单位秒，范围 0～3600；普通等待沿用 warps.yml。
+cooldown-seconds: 3
+groups:
+  vip:
+    permission: jjwarp.vip
+    delay: 0
+    cooldown: 0
+# 为 true 时必须位于 Dominion 领地内，插件不可用时禁止新建。沿用 config.yml 的 blocked-worlds。
+dominion-only: false
+# 1～18 个字符，按不区分大小写的子串屏蔽。
+min-name: 1
+max-name: 18
+blocked-names: []
+# 以玩家身份按序执行，不写斜杠，仅替换 %player% 和 %id%；传送前任一命令失败则中止。
+before-commands: []
+warpErrorCommand: []
+# zh、en 或 auto（按玩家客户端选择）；仅使用普通文字。覆盖文字后重启。
+language: zh
+messages:
+  zh:
+    type-label: "坐标类型："
+    author-label: "发布玩家："
+    # 公告按标题、地标名、来源、玩家、查看按钮组合，按钮自动添加方括号。
+    notice-title: "发现新地标"
+    notice-from: "来自"
+    notice-button: "去看看"
+    travel: "传送"
+    edit: "编辑"
+    delete: "删除"
+    fav: "收藏"
+    unfav: "取消收藏"
+    publish: "发布坐标"
+    manage: "管理地标"
+    search: "搜索坐标"
+    query: "地点或玩家名"
+    details: "点击查看详情"
+    find: "搜索"
+    save: "保存"
+    remove: "删除坐标"
+    moderate: "下架坐标"
+    name: "名称"
+    note: "简介（选填）"
+    location: "将当前位置公开给全服玩家"
+    required: "请填写坐标名称。"
+    pininfo: "购买后置顶 3 天"
+    # %s 自动替换成配置的冷却秒数或实际剩余秒数。
+    vote-shared: "顶踩共用 %s 秒冷却"
+    vote-remaining: "顶踩冷却还剩 %s 秒"
+    gain: "地标热度 +1"
+    loss: "地标热度 −1"
+    invalid: "当前位置不能发布。"
+    noresults: "没有匹配的坐标。"
+    success: "已保存修改"
+    added: "已收藏"
+    removed: "已取消收藏"
+    confirm: "确认支付"
+    post: "发布"
+    until: "置顶至"
+    deltext: "确认移除「%s」及相关收藏？"
+    left: "左键"
+    right: "右键下架"
+    published: "已公开坐标，花费"
+    deleted: "已移除坐标"
+    type: 地标类型
+    all: 全部类型
+    order: 排序
+    hot: 热度优先
+    newest: 最新发布
+    oldest: 最早发布
+    visits: 访问
+    heat: 热度
+    # 开启评分时，尚未收到评分的地标显示此文案，星号自动添加。
+    unrated: 暂无评分
+    stars: 评分
+    detail: 详情
+    pin: 置顶 3 天
+    pinned: 置顶中
+    # 悬浮标题自动加方括号；详情提示自动带上 Shift 和左键。
+    lore-badge: 置顶卡
+    lore-detail: 查看详情
+    up: 顶
+    down: 踩
+    back: 返回
+    disabled: 该功能暂不可用。
+    busy: 操作太快，请稍后再试。
+    cooldown: 请等待 %s 秒后再传送
+    done: 操作成功
+    rule: 仅供展示建筑。共享资源并开放掉落物拾取权限让萌新获利，系统将清空岛屿。
+    style: 名称与简介统一白色，名称加粗。
+  en:
+    type-label: "Type: "
+    author-label: "Published by: "
+    notice-title: "New landmark"
+    notice-from: "by"
+    notice-button: "View"
+    travel: "Travel"
+    edit: "Edit"
+    delete: "Delete"
+    fav: "Favorite"
+    unfav: "Unfavorite"
+    publish: "Publish"
+    manage: "Manage"
+    search: "Search"
+    query: "Place or player"
+    details: "Open details on click"
+    find: "Search"
+    save: "Save"
+    remove: "Delete"
+    moderate: "Remove listing"
+    name: "Name"
+    note: "Description (optional)"
+    location: "Publish your current location"
+    required: "Enter a name."
+    pininfo: "Pin this listing for 3 days"
+    vote-shared: "Both votes share a %s s cooldown"
+    vote-remaining: "Vote cooldown: %s s remaining"
+    gain: "Heat +1"
+    loss: "Heat −1"
+    invalid: "This location is not available."
+    noresults: "No matches."
+    success: "Saved"
+    added: "Added to favorites"
+    removed: "Removed from favorites"
+    confirm: "Pay"
+    post: "Publish"
+    until: "Pinned until"
+    deltext: "Delete %s and its favorites?"
+    left: "Left click"
+    right: "Right click to remove"
+    published: "Published for"
+    deleted: "Removed"
+    type: Category
+    all: All categories
+    order: Sort
+    hot: Popular
+    newest: Newest
+    oldest: Oldest
+    visits: Visits
+    heat: Heat
+    unrated: Not rated
+    stars: Rating
+    detail: Details
+    pin: Pin for 3 days
+    pinned: Pinned
+    lore-badge: Pinned
+    lore-detail: View details
+    up: Upvote
+    down: Downvote
+    back: Back
+    disabled: This feature is unavailable.
+    busy: Please wait before trying again.
+    cooldown: Wait %s seconds before teleporting.
+    done: Done
+    rule: Builds only. Sharing drops with pickup enabled for starter profit will wipe your island.
+    style: White text only. Names are bold.

@@ -1,0 +1,8 @@
+plugins { id 'base' }
+version = '2.1.14-dev.1+26.2'
+tasks.register('mergedJar', Exec) {
+    workingDir rootProject.projectDir.parentFile
+    commandLine System.getProperty('os.name').startsWith('Windows') ? 'mvn.cmd' : 'mvn',
+            '-f', 'warp26/pom.xml', 'clean', 'package'
+}
+assemble.dependsOn mergedJar

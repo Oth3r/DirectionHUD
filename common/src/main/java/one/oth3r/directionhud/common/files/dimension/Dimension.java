@@ -5,7 +5,6 @@ import one.oth3r.directionhud.common.Assets;
 import one.oth3r.directionhud.common.utils.Helper.*;
 import one.oth3r.directionhud.utils.CTxT;
 import one.oth3r.directionhud.utils.Utl;
-import one.oth3r.otterlib.chat.hover.HoverAction;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -96,10 +95,10 @@ public class Dimension {
                 .filter(dimension -> dimension.getId().equals(id))
                 .findFirst().orElse(null);
         // if not found
-        if (dim == null) return new CTxT("X").wrapper().hover(HoverAction.of(new CTxT("???")));
+        if (dim == null) return new CTxT("X").wrapper().hover(new CTxT("???"));
         // make the badge
         return new CTxT(String.valueOf(dim.getName().charAt(0)).toUpperCase()).wrapper()
-                .color(dim.getColor()).hover(HoverAction.of(new CTxT(dim.getName()).color(dim.getColor())));
+                .color(dim.getColor()).hover(new CTxT(dim.getName()).color(dim.getColor()));
     }
     public static ArrayList<Pair<String, String>> getRatioPairs() {
         return dimensionSettings.getRatios().stream()

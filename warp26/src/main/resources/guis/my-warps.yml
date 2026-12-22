@@ -1,0 +1,148 @@
+# 文档： https://docs.artillex-studios.com/axplayerwarps.html
+# 物品配置文档： https://docs.artillex-studios.com/item-builder.html
+
+title: "&0&l啾啾传送点 · &8我的传送点 (%page%/%pages%)"
+# 界面行数，可选1～6。
+rows: 6
+# 每页显示的传送点数量，不应超过界面可用槽位。
+page-size: 45
+# 界面自动刷新间隔。
+# 单位为游戏刻，20刻约1秒。
+# 设为-1关闭自动刷新。
+auto-update-ticks: -1
+
+# ----- 传送点展示物品 -----
+
+warp:
+  name: "&#33EEBB&l%name%"
+  lore:
+    - " "
+    - "&#33EEBB地点介绍："
+    - "&#444444❙ &f%description%"
+    - " "
+    - "&#33EEBB基本信息"
+    - "  &#444444❙ &#BBFFDD创建时间： &f%created%"
+    - "  &#444444❙ &#BBFFDD位置： &f%world%, %x%, %y%, %z%"
+    - "  &#444444❙ &#BBFFDD分类： &f%category%"
+    - " "
+    - "&#33EEBB访问统计"
+    - "  &#444444❙ &#BBFFDD独立访客： &f%visitors_unique%"
+    - "  &#444444❙ &#BBFFDD评分： &#FFDD00%rating_stars% &#FFAA00%rating_decimal%"
+    - "  &#444444❙ &#BBFFDD收藏人数： &f%favorites% 人"
+    - " "
+    - "&#33EEBB传送费用： &#BBFFDD%price%"
+    - "&#33EEBB访问权限： &#BBFFDD%access%"
+    - " "
+    - "&#33EEBB&l左键 &#DDDDDD» &#BBFFDD传送"
+    - "&#33EEBB&l右键 &#DDDDDD» &#BBFFDD编辑传送点"
+
+# ----- 固定按钮 -----
+
+my-warps:
+  slot: 45
+  # 以下名称使用小型大写装饰字符。
+  name: "&#33EEBB&l传送点"
+  type: ENDER_EYE
+  lore:
+    - " "
+    - " &f点击查看此分类下的"
+    - " &f&#33EEBB%total_warps% &f个服务器传送点。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD查看全部传送点"
+  actions:
+    - "[MENU] warps"
+    - "[SOUND] ui.button.click|1|1"
+
+sorting:
+  slot: 46
+  material: "GLOWSTONE_DUST"
+  name: "&#33EEBB&l排序方式"
+  lore:
+    - " "
+    - " &#33EEBB当前选择："
+    - "  &#444444❙ &#BBFFDD%sorting_selected%"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD切换排序"
+    - "&#33EEBB&l蹲下 + 点击 &#DDDDDD» &#BBFFDD恢复默认排序"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+
+previous-page:
+  slot: 48
+  material: "ARROW"
+  name: "&#33EEBB&l上一页"
+  lore:
+    - " "
+    - " &f点击返回"
+    - " &f上一页。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD上一页"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+    - "[PAGE] previous"
+
+refresh:
+  slot: 49
+  material: "SUNFLOWER"
+  name: "&#33EEBB&l刷新"
+  lore:
+    - " "
+    - " &f点击"
+    - " &f刷新当前页面。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD刷新页面"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+    - "[REFRESH]"
+
+next-page:
+  slot: 50
+  material: "ARROW"
+  name: "&#33EEBB&l下一页"
+  lore:
+    - " "
+    - " &f点击前往"
+    - " &f下一页。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD下一页"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+    - "[PAGE] next"
+
+category:
+  slot: 52
+  material: "HOPPER"
+  name: "&#33EEBB&l传送分类"
+  lore:
+    - " "
+    - " &#33EEBB当前选择："
+    - "  &#444444❙ &#BBFFDD%category_selected%"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD切换分类"
+    - "&#33EEBB&l蹲下 + 点击 &#DDDDDD» &#BBFFDD取消分类筛选"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+
+search:
+  slot: 53
+  material: "SPYGLASS"
+  name: "&#33EEBB&l搜索传送点"
+  lore:
+    - " "
+    - " &f输入传送点名称或主人名称，"
+    - " &f查找你想去的地点。"
+    - " "
+    - "&#33EEBB当前搜索： &#BBFFDD%search%"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD搜索"
+    - "&#33EEBB&l蹲下 + 点击 &#DDDDDD» &#BBFFDD清除搜索"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+
+#decoration-example:
+#  slot: 10
+#  type: STONE
+#  name: "&e装饰示例"
+#  actions:
+#    - "[MENU] close"
+#    - "[MESSAGE] &#FF0000提示示例"

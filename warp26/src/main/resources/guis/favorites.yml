@@ -1,0 +1,112 @@
+# 文档： https://docs.artillex-studios.com/axplayerwarps.html
+# 物品配置文档： https://docs.artillex-studios.com/item-builder.html
+
+title: "&0&l啾啾传送点 · &8我的收藏 (%page%/%pages%)"
+# 界面行数，可选1～6。
+rows: 5
+# 每页显示的传送点数量，不应超过界面可用槽位。
+page-size: 21
+# 界面自动刷新间隔。
+# 单位为游戏刻，20刻约1秒。
+# 设为-1关闭自动刷新。
+auto-update-ticks: -1
+
+# ----- 固定按钮 -----
+
+warp:
+  name: "&#33EEBB&l%name%"
+  lore:
+    - " "
+    - "&#33EEBB地点介绍："
+    - "&#444444❙ &f%description%"
+    - " "
+    - "&#33EEBB基本信息"
+    - "  &#444444❙ &#BBFFDD主人： &f%owner%"
+    - "  &#444444❙ &#BBFFDD创建时间： &f%created%"
+    - "  &#444444❙ &#BBFFDD位置： &f%world%, %x%, %y%, %z%"
+    - "  &#444444❙ &#BBFFDD分类： &f%category%"
+    - " "
+    - "&#33EEBB访问统计"
+    - "  &#444444❙ &#BBFFDD独立访客： &f%visitors_unique%"
+    - "  &#444444❙ &#BBFFDD评分： &#FFDD00%rating_stars% &#FFAA00%rating_decimal%"
+    - "  &#444444❙ &#BBFFDD收藏人数： &f%favorites% 人"
+    - " "
+    - "&#33EEBB传送费用： &#BBFFDD%price%"
+    - "&#33EEBB访问权限： &#BBFFDD%access%"
+    - " "
+    - "&#33EEBB&l左键 &#DDDDDD» &#BBFFDD传送"
+    - "&#33EEBB&l右键 &#DDDDDD» &#BBFFDD评分与收藏"
+
+# 可添加装饰项，使用互不冲突的槽位。
+filler:
+  name: " "
+  slot:
+    - "0-9"
+    - "17-18"
+    - "26-27"
+    - "35-44"
+  type: LIME_STAINED_GLASS_PANE
+
+back:
+  slot: 4
+  name: "&#33EEBB&l返回"
+  type: BARRIER
+  lore:
+    - " "
+    - " &f点击返回"
+    - " &f上一级菜单。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD返回上一级"
+  actions:
+    - "[BACK]"
+    - "[SOUND] ui.button.click|1|1"
+
+previous-page:
+  slot: 39
+  material: "ARROW"
+  name: "&#33EEBB&l上一页"
+  lore:
+    - " "
+    - " &f点击返回"
+    - " &f上一页。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD上一页"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+    - "[PAGE] previous"
+
+refresh:
+  slot: 40
+  material: "SUNFLOWER"
+  name: "&#33EEBB&l刷新"
+  lore:
+    - " "
+    - " &f点击"
+    - " &f刷新当前页面。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD刷新页面"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+    - "[REFRESH]"
+
+next-page:
+  slot: 41
+  material: "ARROW"
+  name: "&#33EEBB&l下一页"
+  lore:
+    - " "
+    - " &f点击前往"
+    - " &f下一页。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD下一页"
+  actions:
+    - "[SOUND] ui.button.click|1|1"
+    - "[PAGE] next"
+
+#decoration-example:
+#  slot: 10
+#  type: STONE
+#  name: "&e装饰示例"
+#  actions:
+#    - "[MENU] close"
+#    - "[MESSAGE] &#FF0000提示示例"

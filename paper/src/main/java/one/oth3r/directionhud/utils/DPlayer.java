@@ -4,6 +4,8 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import one.oth3r.directionhud.DirectionHUD;
 import one.oth3r.directionhud.PacketHelper;
+import one.oth3r.directionhud.PlayerLoops;
+import com.artillexstudios.jiujiuwarps.utils.Tasks;
 import one.oth3r.directionhud.common.Assets;
 import one.oth3r.directionhud.common.files.playerdata.CachedPData;
 import one.oth3r.directionhud.common.files.playerdata.PlayerData;
@@ -16,12 +18,13 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.util.RayTraceResult;
 
-import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 
 public class DPlayer extends PlayerTemplate {
+    private static final Gson PACKETS = new GsonBuilder().disableHtmlEscaping().create();
     private org.bukkit.entity.Player player;
+    private PlayerLoops.Position remote;
     @Override
     public boolean equals(Object obj) {
         if (this == obj) {
@@ -31,11 +34,19 @@ public class DPlayer extends PlayerTemplate {
             return false;
         }
         DPlayer other = (DPlayer) obj;
-        return Objects.equals(player, other.player);
+        return player == other.player;
     }
     @Override
     public int hashCode() {
-        return Objects.hash(player);
+        return System.identityHashCode(player);
+    }
+
+    @Override public boolean openSettings(String page) {
+        if(player==null)return false;
+        DirectionHUD plugin=DirectionHUD.getPlugin(DirectionHUD.class);
+        if(!plugin.hasBoard() || !player.hasPermission("jjcoor.board") || !player.hasPermission("directionhud.destination"))return false;
+        runOwned(()->plugin.openSettings(player,page));
+        return true;
     }
 
     public DPlayer() {}
@@ -45,13 +56,52 @@ public class DPlayer extends PlayerTemplate {
     }
 
     public DPlayer(String identifier) {
-        if (identifier.contains("-")) player = Bukkit.getPlayer(UUID.fromString(identifier));
-        else player = Bukkit.getPlayer(identifier);
+        if (identifier == null || identifier.isBlank()) return;
+        if (identifier.length() == 36 && identifier.contains("-")) {
+            try { player = Bukkit.getPlayer(UUID.fromString(identifier)); }
+            catch (IllegalArgumentException malformed) { return; }
+        } else player = Bukkit.getPlayerExact(identifier);
+        if (player != null && !Bukkit.isOwnedByCurrentRegion(player)) {
+            remote = PlayerLoops.snapshot(player);
+            if (remote == null) player = null;
+        }
     }
 
     @Override
     public boolean isValid() {
         return player != null;
+    }
+
+    @Override
+    public String trackingKey() {
+        return player == null || !one.oth3r.directionhud.common.files.FileData.socialEnabled()
+                ? null : PlayerLoops.trackingKey(player);
+    }
+
+    @Override
+    public boolean allows(String feature) {
+        return player != null && one.oth3r.directionhud.common.files.FileData.socialEnabled()
+                && PlayerLoops.allows(player, feature);
+    }
+
+    @Override
+    public void settingsChanged() { PlayerLoops.refresh(this); }
+
+    @Override
+    public void reloadData() { PlayerLoops.reload(this); }
+
+    @Override
+    public void runOwned(Runnable action) {
+        if (player == null || !PlayerLoops.ready(player)) return;
+        schedule(() -> { if (PlayerLoops.ready(player)) action.run(); });
+    }
+
+    @Override
+    public void reloadDataOwned() { schedule(this::reloadData); }
+
+    private void schedule(Runnable action) {
+        if (player == null) return;
+        Tasks.player(player, action);
     }
 
     @Override
@@ -61,7 +111,8 @@ public class DPlayer extends PlayerTemplate {
 
     @Override
     public void sendMessage(CTxT message) {
-        player.sendMessage(message.b());
+        var text = message.b();
+        runOwned(() -> one.oth3r.directionhud.WarpMessages.chat(player,text));
     }
 
     @Override
@@ -83,8 +134,7 @@ public class DPlayer extends PlayerTemplate {
     public void sendPDataPackets() {
         // if player has DirectionHUD on client, send pData to client
         if (DirectionHUD.getData().getClientPlayers().contains(this)) {
-            Gson gson = new GsonBuilder().disableHtmlEscaping().create();
-            PacketHelper.sendPacket(this,Assets.packets.PLAYER_DATA,gson.toJson(this.getPData()));
+            PacketHelper.sendPacket(this,Assets.packets.PLAYER_DATA,PACKETS.toJson(this.getPData()));
         }
     }
 
@@ -120,15 +170,21 @@ public class DPlayer extends PlayerTemplate {
 
     public CompletableFuture<String> getRespawnLocationAsync() {
         CompletableFuture<String> future = new CompletableFuture<>();
-
-        Bukkit.getGlobalRegionScheduler().run(DirectionHUD.getData().getPlugin(), task -> {
-            // Perform logic on the global thread
+        if (player == null) {
+            future.cancel(false);
+            return future;
+        }
+        Tasks.player(player, () -> {
+            try {
             Location location = player.getRespawnLocation();
             World world;
             if (location == null) world = Bukkit.getWorlds().getFirst();
             else world = location.getWorld();
 
             future.complete(Utl.dim.format(world));
+            } catch (RuntimeException ex) { future.completeExceptionally(ex); }
+        }).whenComplete((ignored, error) -> {
+            if (error != null) future.completeExceptionally(error);
         });
 
         return future;
@@ -136,7 +192,7 @@ public class DPlayer extends PlayerTemplate {
 
     @Override
     public String getDimension() {
-        return Utl.dim.format(player.getWorld());
+        return remote != null && !Bukkit.isOwnedByCurrentRegion(player) ? remote.dimension() : Utl.dim.format(player.getWorld());
     }
 
     @Override
@@ -215,12 +271,14 @@ public class DPlayer extends PlayerTemplate {
 
     @Override
     public Vec getVec() {
-        return new Vec(player.getLocation().getX(),player.getLocation().getY(),player.getLocation().getZ());
+        if (remote != null && !Bukkit.isOwnedByCurrentRegion(player)) return remote.vector();
+        Location loc = player.getLocation();
+        return new Vec(loc.getX(), loc.getY(), loc.getZ());
     }
 
     @Override
     public Loc getLoc() {
-        if (isValid()) return new Loc(new DPlayer(player));
+        if (isValid()) return new Loc(this);
         else return new Loc();
     }
 

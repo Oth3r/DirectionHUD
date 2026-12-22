@@ -46,25 +46,25 @@ public class Assets {
     }
 
     public static class cmdUsage {
-        public static final String hud = "/hud";
-        public static final String hudColor = "/hud color";
-        public static final String hudModules = "/hud modules (order, toggle, reset)";
-        public static final String hudModulesReset = "/hud modules reset <all, module> (confirm)";
-        public static final String hudSettings = "/hud settings";
-        public static final String dest = "/dest | /destination";
-        public static final String destAdd = "... add <name> (x) (y) (z) (dimension) (color)";
-        public static String destSet = "/dest set <x> (y) <z> (dimension) (convert)";
-        public static final String destLastdeath = "/dest lastdeath";
-        public static final String destClear = "/dest clear";
-        public static String destSaved = "/dest saved (add, delete, edit, set, send)";
-        public static String destGlobal = "/dest global (set) (name)";
-        public static String destGlobalPerms = "/dest global (add, delete, edit, set)";
-        public static final String destSettings = "/dest settings";
-        public static final String destSend = "/dest send <IGN> (name) (x) (y) (z) (dimension) (color)";
-        public static final String destTrack = "/dest track (set, accept, deny, cancel) <IGN> | /dest track clear";
-        public static final String destTrackClear = "/dest track clear";
-        public static final String reload = "/dhud reload";
-        public static final String inbox = "/dhud inbox";
+        public static final String hud = "/jjwarp hud";
+        public static final String hudColor = "/jjwarp hud color";
+        public static final String hudModules = "/jjwarp hud modules (order, toggle, reset)";
+        public static final String hudModulesReset = "/jjwarp hud modules reset <all 或模块标识> (confirm)";
+        public static final String hudSettings = "/jjwarp hud settings";
+        public static final String dest = "/jjwarp dest";
+        public static final String destAdd = "... add <名称> (x) (y) (z) (维度) (颜色)";
+        public static String destSet = "/jjwarp dest set <x> (y) <z> (维度) (convert)";
+        public static final String destLastdeath = "/jjwarp dest lastdeath";
+        public static final String destClear = "/jjwarp dest clear";
+        public static String destSaved = "/jjwarp dest saved (add, delete, edit, set, send)";
+        public static String destGlobal = "/jjwarp dest global (set) (名称)";
+        public static String destGlobalPerms = "/jjwarp dest global (add, delete, edit, set)";
+        public static final String destSettings = "/jjwarp dest settings";
+        public static final String destSend = "/jjwarp dest send <玩家名> (名称) (x) (y) (z) (维度) (颜色)";
+        public static final String destTrack = "/jjwarp dest track (set, accept, deny, cancel) <玩家名> | /jjwarp dest track clear";
+        public static final String destTrackClear = "/jjwarp dest track clear";
+        public static final String reload = "/jjwarp reload";
+        public static final String inbox = "/jjwarp inbox";
     }
 
     public static class symbols {

@@ -12,9 +12,7 @@ import one.oth3r.directionhud.common.utils.Helper;
 import one.oth3r.directionhud.common.utils.Lang;
 import one.oth3r.directionhud.utils.CTxT;
 import one.oth3r.directionhud.utils.DPlayer;
-import one.oth3r.otterlib.chat.click.ClickAction;
-import one.oth3r.otterlib.chat.click.ClickActions;
-import one.oth3r.otterlib.chat.hover.HoverAction;
+import net.kyori.adventure.text.event.ClickEvent;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -51,8 +49,7 @@ public class ModuleManager {
      */
     public static ArrayList<BaseModule> removeDisabledModules(ArrayList<BaseModule> modules) {
         return new ArrayList<>(modules.stream()
-                .filter(module -> Boolean.TRUE.equals(FileData.getConfig().getHud().getEnabledModules()
-                        .get(module.moduleType)))
+                .filter(module -> FileData.enabled(module.moduleType))
                 .toList());
     }
 
@@ -79,10 +76,10 @@ public class ModuleManager {
             BaseModule mod = player.getPData().getHud().getModule(module);
 
             if (!mod.hasSettings()) {
-                return new ActionResult(false, Setting.LANG.error("no_settings", new CTxT(module.getName()).color(CUtl.s())));
+                return new ActionResult(false, Setting.LANG.error("no_settings", new CTxT(module.displayName()).color(CUtl.s())));
             }
             if (!canResetSettings(mod)) {
-                return new ActionResult(false, LANG.error("reset.already_reset", new CTxT(module.getName()).color(CUtl.s())));
+                return new ActionResult(false, LANG.error("reset.already_reset", new CTxT(module.displayName()).color(CUtl.s())));
             }
 
             // the module to reset to
@@ -95,7 +92,7 @@ public class ModuleManager {
             // set the module to the reset one (saves)
             player.getPData().getHud().setModule(resetModule);
 
-            return new ActionResult(true, LANG.msg("reset", new CTxT(module.toString()).color(CUtl.s())));
+            return new ActionResult(true, LANG.msg("reset", new CTxT(module.displayName()).color(CUtl.s())));
         }
 
         /**
@@ -146,11 +143,11 @@ public class ModuleManager {
             // build the message
             CTxT msg = LANG.msg("state",
                             LANG.msg("state.disabled").color(DColors.OFF),
-                            new CTxT(module.toString()).color(CUtl.s())).append(" ")
+                            new CTxT(module.displayName()).color(CUtl.s())).append(" ")
                     .append(new CTxT(Assets.symbols.arrows.leftEnd).color(Assets.mainColors.back).wrapper()
-                            .click(ClickAction.of(ClickActions.RUN_COMMAND, "/hud modules enable "+module.getName()+" "+order)) // enable the module at the order it was at
-                            .hover(HoverAction.of(Hud.modules.Disabled.LANG.hover("undo").color(Assets.mainColors.back).append("\n")
-                                    .append(Hud.modules.Disabled.LANG.hover("undo.click",new CTxT(module.getName()).color(CUtl.s()))))));
+                            .click(ClickEvent.runCommand("/jjwarp hud modules enable "+module.getName()+" "+order)) // enable the module at the order it was at
+                            .hover(Hud.modules.Disabled.LANG.hover("undo").color(Assets.mainColors.back).append("\n")
+                                    .append(Hud.modules.Disabled.LANG.hover("undo.click",new CTxT(module.displayName()).color(CUtl.s())))));
 
             return new ActionResult(true, msg, "module", Order.getModuleAt(player,order-1).toString());
         }
@@ -184,12 +181,12 @@ public class ModuleManager {
             // build the message
             CTxT msg = LANG.msg("state",
                     LANG.msg("state.enabled").color(DColors.ON),
-                    new CTxT(module.toString()).color(CUtl.s())).append(" ")
+                    new CTxT(module.displayName()).color(CUtl.s())).append(" ")
                     // edit pencil
                     .append(new CTxT(Assets.symbols.pencil).wrapper().color(Assets.mainColors.edit)
-                            .click(ClickAction.of(ClickActions.RUN_COMMAND,"/hud modules edit "+module.getName()))
-                            .hover(HoverAction.of(LANG.hover("edit").color(Assets.mainColors.edit)
-                                    .append("\n").append(LANG.hover("edit.click",new CTxT(module.getName()).color(CUtl.s()))))));
+                            .click(ClickEvent.runCommand("/jjwarp hud modules edit "+module.getName()))
+                            .hover(LANG.hover("edit").color(Assets.mainColors.edit)
+                                    .append("\n").append(LANG.hover("edit.click",new CTxT(module.displayName()).color(CUtl.s())))));
 
             return new ActionResult(true, msg, "page", String.valueOf(page)); // return the page of the module
         }
@@ -253,7 +250,7 @@ public class ModuleManager {
 
             // set the order of module to <>
             CTxT msg = LANG.msg("order",
-                    new CTxT(module.toString()).color(CUtl.s()),
+                    new CTxT(module.displayName()).color(CUtl.s()),
                     new CTxT(String.valueOf(order)).color(CUtl.s()));
 
             return new ActionResult(true, msg);

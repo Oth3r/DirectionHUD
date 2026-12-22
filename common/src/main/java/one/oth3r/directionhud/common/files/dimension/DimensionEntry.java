@@ -50,7 +50,14 @@ public class DimensionEntry {
     }
 
     public String getName() {
-        return name;
+        if (name == null || !one.oth3r.directionhud.common.files.FileData.simplifiedChinese()) return name;
+        return switch (name) {
+            case "Overworld" -> "主世界";
+            case "Nether" -> "下界";
+            case "End" -> "末地";
+            case "Worlds lobby" -> "大厅";
+            default -> name;
+        };
     }
 
     public void setName(String name) {

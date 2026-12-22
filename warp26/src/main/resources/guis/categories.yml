@@ -1,0 +1,134 @@
+# 文档： https://docs.artillex-studios.com/axplayerwarps.html
+# 物品配置文档： https://docs.artillex-studios.com/item-builder.html
+
+title: "&0&l啾啾传送点 · &8传送分类"
+# 界面行数，可选1～6。
+rows: 6
+# 界面自动刷新间隔。
+# 单位为游戏刻，20刻约1秒。
+# 设为-1关闭自动刷新。
+auto-update-ticks: -1
+
+# ----- 固定按钮 -----
+
+# 可添加装饰项，使用互不冲突的槽位。
+filler:
+  name: " "
+  slot:
+    - "0-10"
+    - "16-18"
+    - "26-27"
+    - "35-36"
+    - "44-53"
+  type: LIME_STAINED_GLASS_PANE
+
+favorites:
+  slot: 0
+  # 以下名称使用小型大写装饰字符。
+  name: "&#33EEBB&l我的收藏"
+  type: GOLDEN_APPLE
+  lore:
+    - " "
+    - " &f点击查看你收藏的 &#BBFFDD%favorite_warps% &f个传送点，"
+    - " &f快速找到喜欢的地点。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD打开收藏"
+  actions:
+    - "[MENU] favorites"
+    - "[SOUND] ui.button.click|1|1"
+
+category-all:
+  slot: 4
+  name: "&#33EEBB&l全部传送点"
+  type: ENDER_PEARL
+  lore:
+    - " "
+    - " &f点击查看服务器全部 &#BBFFDD%total_warps%"
+    - " &f个可用传送点。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD查看全部传送点"
+  actions:
+    - "[CATEGORY] all"
+    - "[SOUND] ui.button.click|1|1"
+
+recents:
+  slot: 8
+  name: "&#33EEBB&l最近访问"
+  type: CLOCK
+  lore:
+    - " "
+    - " &f点击查看你最近"
+    - " &f传送过的地点。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD打开最近访问"
+  actions:
+    - "[MENU] recents"
+    - "[SOUND] ui.button.click|1|1"
+
+category-building:
+  slot: 20
+  name: "&#33EEBB&l建筑"
+  type: OAK_PLANKS
+  lore:
+    - "&#AAAAAA传送分类"
+    - " "
+    - " &f点击查看此分类下的"
+    - " &f全部传送点。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD查看此分类"
+  actions:
+    - "[CATEGORY] building"
+    - "[SOUND] ui.button.click|1|1"
+
+category-pvp:
+  slot: 21
+  name: "&#33EEBB&l竞技"
+  type: TARGET
+  lore:
+    - "&#AAAAAA传送分类"
+    - " "
+    - " &f点击查看此分类下的"
+    - " &f全部传送点。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD查看此分类"
+  actions:
+    - "[CATEGORY] pvp"
+    - "[SOUND] ui.button.click|1|1"
+
+category-event:
+  slot: 23
+  name: "&#33EEBB&l活动"
+  type: DIAMOND
+  lore:
+    - "&#AAAAAA传送分类"
+    - " "
+    - " &f点击查看此分类下的"
+    - " &f全部传送点。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD查看此分类"
+  actions:
+    - "[CATEGORY] event"
+    - "[SOUND] ui.button.click|1|1"
+
+category-fun:
+  slot: 24
+  name: "&#33EEBB&l休闲"
+  type: FIREWORK_ROCKET
+  lore:
+    - "&#AAAAAA传送分类"
+    - " "
+    - " &f点击查看此分类下的"
+    - " &f全部传送点。"
+    - " "
+    - "&#33EEBB&l点击 &#DDDDDD» &#BBFFDD查看此分类"
+  actions:
+    - "[CATEGORY] fun"
+    - "[SOUND] ui.button.click|1|1"
+
+#decoration-example:
+#  slot: 10
+#  type: STONE
+#  name: "&e装饰示例"
+#  actions:
+#    - "[MENU] close"
+#    - "[MESSAGE] &#FF0000提示示例"
