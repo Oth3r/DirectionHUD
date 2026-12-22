@@ -13,6 +13,24 @@ class PlaceLoreTest {
     private static List<Component> labels(SharedPlaces.Place e){
         return PlaceBoard.labels("建筑",e.author(),"坐标类型：","发布玩家：");
     }
+    @Test void listFontIsScopedToBoardWithoutChangingTitleCodes(){
+        for (var tab : SharedPlaces.Tab.values()) {
+            for (boolean split : new boolean[]{false,true}) {
+                var title = PlaceBoard.menuTitle(tab,0,1,split);
+                assertEquals("jj_post_261223:board",title.font().asString());
+                assertEquals(0xffffff,title.color().value());
+                String codes = TEXT.serialize(title);
+                assertEquals(PlaceBoard.title(tab,0,1,split),codes);
+                assertEquals(0xe102+tab.ordinal()*2,codes.charAt(5));
+                assertEquals(tab==SharedPlaces.Tab.ALL && split?0xe13c:0xe10a,codes.charAt(9));
+                assertEquals(0xe10c,codes.charAt(13));
+                assertTrue(codes.endsWith("\ue110\ue111\ue11a\ue110\ue111"));
+            }
+        }
+        assertEquals("jj_coords_261218_c19936a:menu",CoordinateSettings.title(0,List.of(),false).font().asString());
+        String longPage=PlaceBoard.title(SharedPlaces.Tab.ALL,99,100,false);
+        assertTrue(longPage.endsWith("\ue124\ue124\ue111\ue110\ue110\ue11a\ue111\ue110\ue110"));
+    }
     @Test void iconModePreservesZerosAndUsesOnlyTheSelectedGlyphs(){
         var row=PlaceBoard.stats(true,"访问",3,"热度",0,"暂无评分",0);
         assertEquals("\ue001 访问 3  \ue002 热度 0  \ue003 暂无评分",TEXT.serialize(row));

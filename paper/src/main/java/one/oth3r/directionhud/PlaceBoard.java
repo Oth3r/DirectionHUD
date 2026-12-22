@@ -46,6 +46,8 @@ import java.util.function.*;
 final class PlaceBoard implements Listener, AutoCloseable {
     private static final int MINT=0xA2E4DD, GOLD=0xFFDE99, GRAY=0xB2A9C8, WHITE=0xDBE7F4;
     private static final Key FONT=Key.key("jj_coords_261218_c19936a:menu");
+    // Only the board title changes. The settings page and pin-card offsets still use FONT.
+    private static final Key BOARD_FONT=Key.key("jj_post_261223:board");
     private static final Key MOUSE=Key.key("jiujiu_mouse_20261118:icons");
     private static final Key MARKS=Key.key("jj_warp_marks_261218_6d91c2:stats");
     private static final Component PAW=mark("\ue001"), FLAME=mark("\ue002"), STAR=mark("\ue003");
@@ -142,7 +144,7 @@ final class PlaceBoard implements Listener, AutoCloseable {
     private static char glyph(int index){return (char)(0xe100+index);}
     static Component menuTitle(Tab tab,int page,int pages,boolean split){
         // Inventory titles default to dark gray, which tints the entire bitmap.
-        return Component.text(title(tab,page,pages,split),TextColor.color(0xFFFFFF)).font(FONT);
+        return Component.text(title(tab,page,pages,split),TextColor.color(0xFFFFFF)).font(BOARD_FONT);
     }
 
     static String title(Tab tab,int page,int pages,boolean split){
